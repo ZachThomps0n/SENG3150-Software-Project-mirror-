@@ -10,6 +10,6 @@ Once they are install you can run
 This will run the front end in development mode, it will provide a localhost link for you to click.
 
 
-#Spring Boot:
+# Spring Boot:
 Open the folder in VS Code, or other IDE, run the 'SoftwareProjectAppliaction.java'.
 
