@@ -1,6 +1,7 @@
 import { createApp } from "vue";
 import { createPinia } from "pinia";
 import router from "./router/router";
+import "./assets/style.scss";
 import App from "./App.vue";
 
 import "bootstrap/dist/css/bootstrap-grid.min.css";
