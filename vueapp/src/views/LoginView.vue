@@ -1,4 +1,10 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import LoginForm from "../components/LoginForm.vue";
+</script>
 <template>
-  <div class="card">welcome</div>
+  <div class="d-flex align-items-center justify-content-center">
+    <div class="card">
+      <LoginForm />
+    </div>
+  </div>
 </template>
