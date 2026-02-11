@@ -1,0 +1,19 @@
+CREATE SCHEMA IF NOT EXISTS user_information;
+CREATE SCHEMA IF NOT EXISTS schedules;
+CREATE SCHEMA IF NOT EXISTS course_information;
+
+CREATE TABLE IF NOT EXISTS user_information.users (
+    user_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    password VARCHAR(255) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_information.user_info (
+    user_id BIGINT UNSIGNED,
+    email VARCHAR(200) NOT NULL,
+    firstName VARCHAR(200) NOT NULL,
+    lastName VARCHAR(200),
+    phoneNumber VARCHAR(200),
+    PRIMARY KEY (user_id),
+    CONSTRAINT fk_user FOREIGN KEY (user_id) REFERENCES user_information.users(user_id) ON DELETE CASCADE
+);
+
