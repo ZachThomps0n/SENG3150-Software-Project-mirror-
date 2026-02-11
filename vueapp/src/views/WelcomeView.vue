@@ -5,9 +5,7 @@
       <p class="subtitle">Study Smart. Build better study sessions.</p>
 
       <div class="buttons">
-        <RouterLink to="/dashboard" class="btn-primary">
-          Get Started
-        </RouterLink>
+       <RouterLink to="/suggestions" class="btn-primary">Get Started</RouterLink>
 
         <RouterLink to="/" class="btn-ghost">
           Log In

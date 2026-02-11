@@ -11,7 +11,11 @@
       <nav class="tabs" aria-label="Main navigation">
         <RouterLink to="/welcome" class="tab">Home</RouterLink>
         <RouterLink to="/dashboard" class="tab">Dashboard</RouterLink>
+        <RouterLink to="/suggestions" class="tab">AI</RouterLink>
         <RouterLink to="/focus" class="tab">Focus Mode</RouterLink>
+        <RouterLink to="/plans" class="tab">Plans</RouterLink>
+        <RouterLink to="/sessions/new" class="tab">New Session</RouterLink>
+        <RouterLink to="/reflection" class="tab">Reflection</RouterLink>
       </nav>
 
       <!-- Login button far right -->
