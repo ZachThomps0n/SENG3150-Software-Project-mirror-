@@ -1,12 +1,17 @@
 <template>
   <main class="page">
     <section class="card hero">
-      <h1>StudyFlow</h1>
-      <p>Structure your study. Stay in control.</p>
+      <h1>StudyBuddy</h1>
+      <p class="subtitle">Study Smart. Build better study sessions.</p>
 
       <div class="buttons">
-        <RouterLink to="/dashboard" class="btn btn--primary">Get Started</RouterLink>
-        <button class="btn btn--secondary" type="button">Log In</button>
+        <RouterLink to="/dashboard" class="btn-primary">
+          Get Started
+        </RouterLink>
+
+        <RouterLink to="/" class="btn-ghost">
+          Log In
+        </RouterLink>
       </div>
 
       <ul class="bullets">
@@ -19,53 +24,42 @@
 </template>
 
 <style scoped>
-.hero h1 {
-  margin: 0 0 6px;
-  font-size: 34px;
+.hero {
+  text-align: center;
+  padding: 40px 24px;
 }
 
-.hero p {
-  margin: 0 0 16px;
-  color: #374151;
+.hero h1 {
+  font-size: 48px;
+  font-weight: 900;
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  margin-bottom: 24px;
+  opacity: 0.85;
+  font-size: 18px;
 }
 
 .buttons {
   display: flex;
-  gap: 12px;
-  margin: 14px 0 18px;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 30px;
   flex-wrap: wrap;
 }
 
-.btn {
-  padding: 10px 14px;
-  border-radius: 10px;
-  font-weight: 700;
-  border: 1px solid transparent;
-  cursor: pointer;
-}
-
-.btn--primary {
-  background: var(--nav-blue);
-  color: var(--text-white);
-}
-
-.btn--primary:hover {
-  background: var(--nav-blue-hover);
-}
-
-.btn--secondary {
-  background: white;
-  border-color: #d1d5db;
-  color: #111827;
-}
-
-.btn--secondary:hover {
-  background: #f9fafb;
-}
-
 .bullets {
-  margin: 0;
-  padding-left: 18px;
-  color: #374151;
+  list-style: none;
+  padding: 0;
+  margin: 0 auto;
+  max-width: 420px;
+  text-align: left;
+}
+
+.bullets li {
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.15);
+  opacity: 0.9;
 }
 </style>

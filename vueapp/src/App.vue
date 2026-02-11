@@ -1,9 +1,28 @@
 <script setup lang="ts">
-import AppSidebar from "./components/AppSidebar.vue";
+import TopNav from "./components/TopNav.vue";
+import AppFooter from "./components/AppFooter.vue";
 </script>
 
 <template>
-  <router-view />
+  <div class="app-layout">
+    <TopNav />
+
+    <main class="app-content">
+      <router-view />
+    </main>
+
+    <AppFooter />
+  </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.app-layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-content {
+  flex: 1;
+}
+</style>
