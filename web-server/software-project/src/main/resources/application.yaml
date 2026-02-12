@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: software-project
+  jpa:
+    show-sql: true
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.jdbc.Driver
+#   security:
+#     user:
+#       name: admin
+#       password: admin123
+#JWR configurations
+#   jwt-secret: my-secret-key
+#   jwt:
+#     #secret: my-secret-key
+#     access-expiration-ms: 300000 #5 mins
+#     refresh-expiration-ms: 3600000 # 1 hours
+
+# Enable HTTPS
+# server:
+#   port: 8443
+#   ssl:
+#     enabled: true
+#     key-store: classpath:serverkey.jks
+#     key-store-password: P@ssword
+#     key-store-type: JKS
+#     key-alias: myserver

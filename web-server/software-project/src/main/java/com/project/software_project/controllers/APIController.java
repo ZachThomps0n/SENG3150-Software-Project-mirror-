@@ -2,26 +2,34 @@ package com.project.software_project.controllers;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.CrossOrigin;
+
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.servlet.http.Cookie;
-import jakarta.servlet.http.HttpServletRequest;
+import com.project.software_project.dtos.LoginRequest;
+import com.project.software_project.dtos.SignupRequest;
+
+import com.project.software_project.service.LoginService;
+
+
 import jakarta.servlet.http.HttpServletResponse;
 
 
 @RestController
-@RequestMapping("/api")
 public class APIController {
-    
+
+    @Autowired
+    private LoginService loginService;
+
     @PostMapping("/login")
-    public ResponseEntity<?> login() {
-        return null;
+    public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletResponse response) {
+        return loginService.login(request, response);
+    }
+
+    @PostMapping("/signup")
+    public ResponseEntity<?> signup(@RequestBody SignupRequest request, HttpServletResponse response) {
+        return loginService.signup(request, response);
     }
 }

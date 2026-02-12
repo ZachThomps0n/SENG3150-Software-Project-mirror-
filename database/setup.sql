@@ -17,3 +17,6 @@ CREATE TABLE IF NOT EXISTS user_information.user_info (
     CONSTRAINT fk_user FOREIGN KEY (user_id) REFERENCES user_information.users(user_id) ON DELETE CASCADE
 );
 
+GRANT ALL PRIVILEGES ON user_information.* TO 'appuser'@'%';
+GRANT ALL PRIVILEGES ON schedules.* TO 'appuser'@'%';
+GRANT ALL PRIVILEGES ON course_information.* TO 'appuser'@'%';
