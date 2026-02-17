@@ -1,0 +1,330 @@
+<script setup lang="ts">
+import { computed, ref } from "vue";
+
+type Energy = "Low" | "Medium" | "High";
+
+type ActivityKey =
+  | "Read/skim notes"
+  | "Summarise notes"
+  | "Flashcards"
+  | "Review mistakes"
+  | "Practice questions"
+  | "Watch lecture/video"
+  | "Assignment tasks"
+  | "Break/reset";
+
+type PlanItem = { activity: ActivityKey; minutes: number; note?: string };
+
+const duration = ref(60);
+const energy = ref<Energy>("Medium");
+const goal = ref("Exam prep");
+
+const suggestion = ref<PlanItem[]>([]);
+const generated = ref(false);
+
+const totalMinutes = computed(() =>
+  suggestion.value.reduce((sum, i) => sum + i.minutes, 0)
+);
+
+function clamp(n: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, n));
+}
+
+function buildSuggestion(): PlanItem[] {
+  const d = clamp(Number(duration.value) || 60, 10, 180);
+
+  // Simple weights by energy/goal. (MVP: deterministic, explainable)
+  const isExam = goal.value.toLowerCase().includes("exam");
+  const isAssign = goal.value.toLowerCase().includes("assign");
+
+  // Base blocks
+  const blocks: PlanItem[] = [];
+
+  // Always start with a short "setup" (mentally reduces friction)
+  blocks.push({ activity: "Read/skim notes", minutes: energy.value === "Low" ? 8 : 6 });
+
+  if (energy.value === "Low") {
+    blocks.push({ activity: "Flashcards", minutes: 10 });
+    blocks.push({ activity: "Break/reset", minutes: 5 });
+    blocks.push({ activity: "Summarise notes", minutes: 12 });
+    blocks.push({ activity: "Break/reset", minutes: 5 });
+    blocks.push({ activity: isAssign ? "Assignment tasks" : "Practice questions", minutes: 15 });
+  } else if (energy.value === "Medium") {
+    blocks.push({ activity: isExam ? "Practice questions" : "Summarise notes", minutes: 18 });
+    blocks.push({ activity: "Review mistakes", minutes: 10 });
+    blocks.push({ activity: "Break/reset", minutes: 5 });
+    blocks.push({ activity: "Flashcards", minutes: 12 });
+    blocks.push({ activity: isAssign ? "Assignment tasks" : "Practice questions", minutes: 15 });
+  } else {
+    // High energy = deeper work + more practice
+    blocks.push({ activity: "Practice questions", minutes: 22 });
+    blocks.push({ activity: "Review mistakes", minutes: 12 });
+    blocks.push({ activity: "Break/reset", minutes: 5 });
+    blocks.push({ activity: isAssign ? "Assignment tasks" : "Practice questions", minutes: 20 });
+    blocks.push({ activity: "Summarise notes", minutes: 10 });
+  }
+
+  // Adjust total to match duration (add/remove from the last work block)
+  const currentTotal = blocks.reduce((s, b) => s + b.minutes, 0);
+  const diff = d - currentTotal;
+
+  if (diff !== 0) {
+    // Find the last non-break block to adjust
+    for (let i = blocks.length - 1; i >= 0; i--) {
+      if (blocks[i].activity !== "Break/reset") {
+        blocks[i].minutes = clamp(blocks[i].minutes + diff, 5, 120);
+        break;
+      }
+    }
+  }
+
+  // Add quick notes (helps explainability)
+  return blocks.map((b) => ({
+    ...b,
+    note:
+      b.activity === "Practice questions"
+        ? "Aim for accuracy over speed."
+        : b.activity === "Review mistakes"
+        ? "Write 1–2 key fixes per mistake."
+        : b.activity === "Break/reset"
+        ? "Stand up + water."
+        : undefined,
+  }));
+}
+
+function generate() {
+  suggestion.value = buildSuggestion();
+  generated.value = true;
+}
+
+/**
+ * Placeholder “Apply” action:
+ * Later, we connect this to:
+ * - a Pinia store (draft plan)
+ * - or route to Session Builder with prefilled items
+ */
+function applyToDraft() {
+  alert("Applied to draft (hook up to Session Builder next).");
+}
+</script>
+
+<template>
+  <main class="page suggestions">
+    <header class="header">
+      <h1>AI Suggestions</h1>
+      <p class="sub">Generate a session structure — you can edit everything.</p>
+    </header>
+
+    <section class="card panel">
+      <div class="controls">
+        <label class="field">
+          <span>Duration (minutes)</span>
+          <input type="number" v-model="duration" min="10" max="180" />
+        </label>
+
+        <label class="field">
+          <span>Energy level</span>
+          <select v-model="energy">
+            <option>Low</option>
+            <option>Medium</option>
+            <option>High</option>
+          </select>
+        </label>
+
+        <label class="field grow">
+          <span>Goal / output</span>
+          <input v-model="goal" placeholder="e.g. Exam prep, Notes, Assignment" />
+        </label>
+
+        <button class="btn-primary" type="button" @click="generate">
+          Generate suggestion
+        </button>
+      </div>
+    </section>
+
+    <section v-if="generated" class="card panel">
+      <div class="topRow">
+        <h2>Suggested plan</h2>
+        <div class="meta">Total: <strong>{{ totalMinutes }}</strong> mins</div>
+      </div>
+
+      <ol class="list">
+        <li v-for="(item, idx) in suggestion" :key="idx" class="item">
+          <div class="left">
+            <div class="name">{{ item.activity }}</div>
+            <div v-if="item.note" class="note">{{ item.note }}</div>
+          </div>
+
+          <div class="right">
+            <span class="mins">{{ item.minutes }}m</span>
+          </div>
+        </li>
+      </ol>
+
+      <div class="actions">
+        <button class="btn-ghost" type="button" @click="generate">
+          Regenerate
+        </button>
+        <button class="btn-primary" type="button" @click="applyToDraft">
+          Apply to draft plan
+        </button>
+      </div>
+
+      <p class="hint">
+        You stay in control — apply this to your draft, then edit activities and times before Focus Mode.
+      </p>
+    </section>
+  </main>
+</template>
+
+<style scoped>
+.suggestions {
+  color: #fff;
+}
+
+.header h1 {
+  margin: 0 0 6px;
+  color: #fff;
+}
+
+.sub {
+  margin: 0 0 16px;
+  opacity: 0.85;
+}
+
+.panel {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  border-radius: 16px;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: 170px 160px 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+
+@media (max-width: 900px) {
+  .controls {
+    grid-template-columns: 1fr;
+  }
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field span {
+  font-size: 13px;
+  font-weight: 800;
+  opacity: 0.9;
+}
+
+.field input,
+.field select {
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(0, 0, 0, 0.16);
+  color: #fff;
+  padding: 10px 12px;
+  outline: none;
+}
+
+.field input::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.grow {
+  min-width: 0;
+}
+
+.btn-primary {
+  background: #ffffff;
+  color: #1e3a8a;
+  border: none;
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  background: #e5e7eb;
+}
+
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  padding: 11px 14px;
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.topRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.meta {
+  opacity: 0.9;
+}
+
+.list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 10px;
+}
+
+.item {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.name {
+  font-weight: 900;
+}
+
+.note {
+  margin-top: 4px;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.mins {
+  font-weight: 900;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.hint {
+  margin: 12px 0 0;
+  font-size: 13px;
+  opacity: 0.85;
+}
+</style>
