@@ -1,6 +1,7 @@
 CREATE SCHEMA IF NOT EXISTS user_information;
 CREATE SCHEMA IF NOT EXISTS schedules;
 CREATE SCHEMA IF NOT EXISTS course_information;
+CREATE SCHEMA IF NOT EXISTS meta;
 
 CREATE TABLE IF NOT EXISTS user_information.users (
     user_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -15,6 +16,13 @@ CREATE TABLE IF NOT EXISTS user_information.user_info (
     phoneNumber VARCHAR(200),
     PRIMARY KEY (user_id),
     CONSTRAINT fk_user FOREIGN KEY (user_id) REFERENCES user_information.users(user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS meta.migrations (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    version_id VARCHAR(255) NOT NULL,
+    description VARCHAR(255) NOT NULL,
+    executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 GRANT ALL PRIVILEGES ON user_information.* TO 'appuser'@'%';
