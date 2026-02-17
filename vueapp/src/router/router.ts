@@ -43,32 +43,38 @@ const routes: Array<RouteRecordRaw> = [
   { path: "/feedback", name: "Feedback", component: FeedbackView },
 
   { path: "/terms", name: "Terms", component: TermsView },
-<<<<<<< HEAD
-=======
 
   { path: "/suggestions", name: "Suggestions", component: SuggestionsView },
 
   {
-    path: "/plans", name: "plans", component: PlansView,
+    path: "/plans",
+    name: "plans",
+    component: PlansView,
   },
 
   {
-    path: "/plans/:id", name: "planDetail", component: PlanDetailView,
+    path: "/plans/:id",
+    name: "planDetail",
+    component: PlanDetailView,
   },
   {
-    path: "/sessions/new", name: "newSession", component: NewSessionView,
+    path: "/sessions/new",
+    name: "newSession",
+    component: NewSessionView,
   },
   {
-    path: "/sessions/:id/edit", name: "sessionEdit", component: SessionEditView,
+    path: "/sessions/:id/edit",
+    name: "sessionEdit",
+    component: SessionEditView,
   },
 
   {
-    path: "/sessions/:id/summary", name: "sessionSummary", component: SessionSummaryView,
+    path: "/sessions/:id/summary",
+    name: "sessionSummary",
+    component: SessionSummaryView,
   },
 
-{ path: "/reflection", name: "reflection", component: ReflectionView },
-  
->>>>>>> 3750720 (Add reflection, plans, session views and routing)
+  { path: "/reflection", name: "reflection", component: ReflectionView },
 ];
 
 const router = createRouter({
