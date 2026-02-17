@@ -138,7 +138,7 @@ const cells = computed<Cell[]>(() => {
     });
   }
 
-  // Keep a consistent 6-week grid (optional but looks nice)
+  // Keeps a consistent 6-week grid (optional but looks nice)
   while (result.length < 42) {
     const lastCell = result[result.length - 1]!.date;
     const next = new Date(lastCell);
@@ -177,7 +177,7 @@ const selectedLabel = computed(() =>
 </script>
 
 <style scoped>
-/* Works with your global theme; looks good on light backgrounds */
+/* Works with global theme; looks good on light backgrounds */
 .cal {
   background: #ffffff;
   border: 1px solid rgba(15, 23, 42, 0.10);

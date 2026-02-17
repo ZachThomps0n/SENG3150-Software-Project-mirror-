@@ -6,7 +6,7 @@
       </div>
 
       <div class="footer__links">
-        <!-- Use RouterLink for internal pages -->
+        <!-- Using RouterLink for internal pages -->
         <RouterLink to="/feedback">Feedback</RouterLink>
         <RouterLink to="/terms">Terms and Conditions</RouterLink>
 
@@ -61,7 +61,7 @@
   background: rgba(29, 78, 216, 0.08);
 }
 
-/* make active footer links look consistent */
+/* makes active footer links look consistent */
 .footer__links a.router-link-active {
   color: #1d4ed8;
 }
