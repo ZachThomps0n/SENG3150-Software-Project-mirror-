@@ -14,6 +14,7 @@ const subjectsStore = useSubjectsStore();
 // shows only a few items on dashboard
 const dashboardFiles = computed(() => filesStore.recentFiles.slice(0, 3));
 const dashboardSubjects = computed(() => subjectsStore.subjects.slice(0, 2));
+import AddFile from "@/components/AddFile.vue";
 
 /* -------- Calendar state -------- */
 const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -23,7 +24,7 @@ const currentMonth = ref(new Date());
 currentMonth.value = new Date(
   currentMonth.value.getFullYear(),
   currentMonth.value.getMonth(),
-  1
+  1,
 );
 
 // Selected date defaults to today
@@ -52,7 +53,9 @@ function dateKey(d: Date) {
 
 /* -------- Calendar labels -------- */
 const monthLabel = computed(() =>
-  new Intl.DateTimeFormat(undefined, { month: "long" }).format(currentMonth.value)
+  new Intl.DateTimeFormat(undefined, { month: "long" }).format(
+    currentMonth.value,
+  ),
 );
 const yearLabel = computed(() => currentMonth.value.getFullYear());
 
@@ -69,7 +72,7 @@ const calendarCells = computed<Cell[]>(() => {
   const firstOfMonth = new Date(
     currentMonth.value.getFullYear(),
     currentMonth.value.getMonth(),
-    1
+    1,
   );
 
   // JS getDay(): Sun=0..Sat=6 → convert to Mon=0..Sun=6
@@ -101,14 +104,14 @@ function prevMonth() {
   currentMonth.value = new Date(
     currentMonth.value.getFullYear(),
     currentMonth.value.getMonth() - 1,
-    1
+    1,
   );
 }
 function nextMonth() {
   currentMonth.value = new Date(
     currentMonth.value.getFullYear(),
     currentMonth.value.getMonth() + 1,
-    1
+    1,
   );
 }
 function selectDay(d: Date) {
@@ -148,7 +151,7 @@ const sessions = ref<Session[]>([
 const selectedKey = computed(() => dateKey(selectedDate.value));
 
 const selectedDaySessions = computed(() =>
-  sessions.value.filter((s) => s.dateKey === selectedKey.value)
+  sessions.value.filter((s) => s.dateKey === selectedKey.value),
 );
 
 const selectedDayStats = computed(() => {
@@ -156,12 +159,15 @@ const selectedDayStats = computed(() => {
   const count = list.length;
 
   // total focus minutes = focusMinutes * cycles (per session)
-  const totalFocus = list.reduce((sum, s) => sum + s.focusMinutes * s.cycles, 0);
+  const totalFocus = list.reduce(
+    (sum, s) => sum + s.focusMinutes * s.cycles,
+    0,
+  );
 
   // total planned time includes breaks too (optional, but useful)
   const totalPlanned = list.reduce(
     (sum, s) => sum + (s.focusMinutes + s.breakMinutes) * s.cycles,
-    0
+    0,
   );
 
   return { count, totalFocus, totalPlanned };
@@ -173,7 +179,7 @@ const selectedLabel = computed(() =>
     day: "2-digit",
     month: "long",
     year: "numeric",
-  }).format(selectedDate.value)
+  }).format(selectedDate.value),
 );
 
 /* -------- Add session UI -------- */
@@ -231,7 +237,11 @@ function deleteSession(id: string) {
           <p class="card-subtitle">
             Create a structured study session using approved activities.
           </p>
-          <button class="btn-primary" type="button" @click="router.push('/sessions/new')">
+          <button
+            class="btn-primary"
+            type="button"
+            @click="router.push('/sessions/new')"
+          >
             New Session
           </button>
         </section>
@@ -249,16 +259,27 @@ function deleteSession(id: string) {
         <section class="card dash-card">
           <h2 class="card-title">Selected day</h2>
           <p class="muted"><strong>Date:</strong> {{ selectedLabel }}</p>
-          <p class="muted"><strong>Sessions:</strong> {{ selectedDayStats.count }}</p>
-          <p class="muted"><strong>Focus time:</strong> {{ selectedDayStats.totalFocus }} mins</p>
-          <p class="muted"><strong>Total planned:</strong> {{ selectedDayStats.totalPlanned }} mins</p>
+          <p class="muted">
+            <strong>Sessions:</strong> {{ selectedDayStats.count }}
+          </p>
+          <p class="muted">
+            <strong>Focus time:</strong> {{ selectedDayStats.totalFocus }} mins
+          </p>
+          <p class="muted">
+            <strong>Total planned:</strong>
+            {{ selectedDayStats.totalPlanned }} mins
+          </p>
         </section>
 
         <!-- My Files (now shows names but still “dashboard-style”) -->
         <section class="card dash-card files-card">
           <div class="card-head">
             <h2 class="card-title">My Files</h2>
-            <button class="link-pill" type="button" @click="router.push('/files')">
+            <button
+              class="link-pill"
+              type="button"
+              @click="router.push('/files')"
+            >
               View all
             </button>
           </div>
@@ -267,9 +288,14 @@ function deleteSession(id: string) {
             <template v-if="dashboardFiles.length === 0">
               <p class="files-text">
                 No files uploaded yet.<br />
-                Add your notes, quizzes, flashcards, or PDFs in <strong>Files</strong>.
+                Add your notes, quizzes, flashcards, or PDFs in
+                <strong>Files</strong>.
               </p>
-              <button class="btn-ghost small" type="button" @click="router.push('/files')">
+              <button
+                class="btn-ghost small"
+                type="button"
+                @click="router.push('/files')"
+              >
                 Go to Files
               </button>
             </template>
@@ -284,12 +310,18 @@ function deleteSession(id: string) {
                 </li>
               </ul>
 
-              <button class="btn-ghost small" type="button" @click="router.push('/files')">
+              <button
+                class="btn-ghost small"
+                type="button"
+                @click="router.push('/files')"
+              >
                 Upload / Manage files
               </button>
             </template>
           </div>
         </section>
+        <!-- My Files -->
+        <AddFile />
       </div>
 
       <!-- RIGHT column -->
@@ -298,14 +330,28 @@ function deleteSession(id: string) {
         <section class="card dash-card calendar-card">
           <div class="calendar-top">
             <div class="calendar-header">
-              <button class="cal-nav" type="button" @click="prevMonth" aria-label="Previous month">‹</button>
+              <button
+                class="cal-nav"
+                type="button"
+                @click="prevMonth"
+                aria-label="Previous month"
+              >
+                ‹
+              </button>
 
               <div class="calendar-month">
                 <div class="calendar-month__name">{{ monthLabel }}</div>
                 <div class="calendar-month__year">{{ yearLabel }}</div>
               </div>
 
-              <button class="cal-nav" type="button" @click="nextMonth" aria-label="Next month">›</button>
+              <button
+                class="cal-nav"
+                type="button"
+                @click="nextMonth"
+                aria-label="Next month"
+              >
+                ›
+              </button>
             </div>
 
             <button class="btn-primary addBtn" type="button" @click="openAdd">
@@ -327,13 +373,16 @@ function deleteSession(id: string) {
                 active: cell.isSelected,
                 today: cell.isToday,
                 outside: !cell.inMonth,
-                hasSession: sessions.some(s => s.dateKey === cell.key)
+                hasSession: sessions.some((s) => s.dateKey === cell.key),
               }"
               @click="selectDay(cell.date)"
               :aria-label="cell.key"
             >
               <span class="dayNum">{{ cell.date.getDate() }}</span>
-              <span v-if="sessions.some(s => s.dateKey === cell.key)" class="dot" />
+              <span
+                v-if="sessions.some((s) => s.dateKey === cell.key)"
+                class="dot"
+              />
             </button>
           </div>
 
@@ -348,15 +397,24 @@ function deleteSession(id: string) {
             </div>
 
             <div v-else class="sessionItems">
-              <article v-for="s in selectedDaySessions" :key="s.id" class="sessionItem">
+              <article
+                v-for="s in selectedDaySessions"
+                :key="s.id"
+                class="sessionItem"
+              >
                 <div class="sessionItem__main">
                   <div class="sessionItem__name">{{ s.title }}</div>
                   <div class="sessionItem__meta">
-                    Focus {{ s.focusMinutes }}m · Break {{ s.breakMinutes }}m · Cycles {{ s.cycles }}
+                    Focus {{ s.focusMinutes }}m · Break {{ s.breakMinutes }}m ·
+                    Cycles {{ s.cycles }}
                   </div>
                 </div>
 
-                <button class="deleteBtn" type="button" @click="deleteSession(s.id)">
+                <button
+                  class="deleteBtn"
+                  type="button"
+                  @click="deleteSession(s.id)"
+                >
                   Remove
                 </button>
               </article>
@@ -370,29 +428,55 @@ function deleteSession(id: string) {
 
               <label class="field">
                 <span class="field__label">Title</span>
-                <input class="field__input" v-model="formTitle" placeholder="e.g. COMP2230 Revision" />
+                <input
+                  class="field__input"
+                  v-model="formTitle"
+                  placeholder="e.g. COMP2230 Revision"
+                />
               </label>
 
               <div class="fieldRow">
                 <label class="field">
                   <span class="field__label">Focus (minutes)</span>
-                  <input class="field__input" type="number" v-model="formFocus" min="5" max="180" />
+                  <input
+                    class="field__input"
+                    type="number"
+                    v-model="formFocus"
+                    min="5"
+                    max="180"
+                  />
                 </label>
 
                 <label class="field">
                   <span class="field__label">Break (minutes)</span>
-                  <input class="field__input" type="number" v-model="formBreak" min="0" max="60" />
+                  <input
+                    class="field__input"
+                    type="number"
+                    v-model="formBreak"
+                    min="0"
+                    max="60"
+                  />
                 </label>
 
                 <label class="field">
                   <span class="field__label">Cycles</span>
-                  <input class="field__input" type="number" v-model="formCycles" min="1" max="12" />
+                  <input
+                    class="field__input"
+                    type="number"
+                    v-model="formCycles"
+                    min="1"
+                    max="12"
+                  />
                 </label>
               </div>
 
               <div class="modal__actions">
-                <button class="btn-ghost" type="button" @click="cancelAdd">Cancel</button>
-                <button class="btn-primary" type="button" @click="addSession">Save</button>
+                <button class="btn-ghost" type="button" @click="cancelAdd">
+                  Cancel
+                </button>
+                <button class="btn-primary" type="button" @click="addSession">
+                  Save
+                </button>
               </div>
             </div>
           </div>
@@ -402,34 +486,59 @@ function deleteSession(id: string) {
         <section class="card dash-card">
           <div class="card-head">
             <h2 class="card-title">Subjects</h2>
-            <button class="link-pill" type="button" @click="router.push('/subjects')">
+            <button
+              class="link-pill"
+              type="button"
+              @click="router.push('/subjects')"
+            >
               View all
             </button>
           </div>
 
           <div v-if="dashboardSubjects.length === 0" class="empty">
-            No subjects yet. Add your first subject in <strong>Subjects</strong>.
-            <div style="margin-top: 10px;">
-              <button class="btn-ghost small" type="button" @click="router.push('/subjects')">
+            No subjects yet. Add your first subject in
+            <strong>Subjects</strong>.
+            <div style="margin-top: 10px">
+              <button
+                class="btn-ghost small"
+                type="button"
+                @click="router.push('/subjects')"
+              >
                 Go to Subjects
               </button>
             </div>
           </div>
 
           <div v-else class="subjects-grid">
-            <div v-for="s in dashboardSubjects" :key="s.id" class="subject-card">
+            <div
+              v-for="s in dashboardSubjects"
+              :key="s.id"
+              class="subject-card"
+            >
               <h3>{{ s.name }}</h3>
               <div class="subject-actions">
-                <button class="btn-ghost" type="button" @click="router.push(`/subjects/${s.id}`)">
+                <button
+                  class="btn-ghost"
+                  type="button"
+                  @click="router.push(`/subjects/${s.id}`)"
+                >
                   Course Dates
                 </button>
-                <button class="btn-ghost" type="button" @click="router.push(`/subjects/${s.id}`)">
+                <button
+                  class="btn-ghost"
+                  type="button"
+                  @click="router.push(`/subjects/${s.id}`)"
+                >
                   Course Content
                 </button>
               </div>
             </div>
 
-            <button class="btn-ghost small" type="button" @click="router.push('/subjects')">
+            <button
+              class="btn-ghost small"
+              type="button"
+              @click="router.push('/subjects')"
+            >
               + Add / Manage subjects
             </button>
           </div>
@@ -577,7 +686,7 @@ function deleteSession(id: string) {
   margin-top: 10px;
   border-radius: 16px;
   padding: 22px;
-  background: rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.16);
   min-height: 160px;
   display: grid;
@@ -608,7 +717,7 @@ function deleteSession(id: string) {
   gap: 10px;
   padding: 12px 14px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
@@ -703,7 +812,7 @@ function deleteSession(id: string) {
   height: 46px;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.1);
   color: #fff;
   cursor: pointer;
   font-weight: 900;
@@ -779,7 +888,7 @@ function deleteSession(id: string) {
   gap: 12px;
   padding: 12px 14px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
@@ -791,6 +900,20 @@ function deleteSession(id: string) {
   margin-top: 4px;
   font-size: 13px;
   color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.86);
+}
+.deleteBtn {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  border-radius: 12px;
+  padding: 8px 10px;
+  cursor: pointer;
+  font-weight: 800;
+  height: fit-content;
+}
+.deleteBtn:hover {
+  background: rgba(255, 255, 255, 0.24);
 }
 
 .deleteBtn {
@@ -850,7 +973,7 @@ function deleteSession(id: string) {
 .field__input {
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.1);
   color: #fff;
   padding: 12px 14px;
   outline: none;
@@ -886,7 +1009,7 @@ function deleteSession(id: string) {
 }
 
 .subject-card {
-  background: rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 16px;
   padding: 14px;
