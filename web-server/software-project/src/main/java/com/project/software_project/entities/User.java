@@ -23,7 +23,7 @@ import jakarta.persistence.Table;
 @ToString
 @Builder
 @Entity
-@Table(name = "users", catalog  = "user_information")
+@Table(name = "users", catalog = "user_information")
 public class User {
     //Table format to be decided in a future sprint
     @Id
