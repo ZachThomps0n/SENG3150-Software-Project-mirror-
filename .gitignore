@@ -4,7 +4,8 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 .env
-.log
+*.log
+logs/
 
 ### STS ###
 .apt_generated
