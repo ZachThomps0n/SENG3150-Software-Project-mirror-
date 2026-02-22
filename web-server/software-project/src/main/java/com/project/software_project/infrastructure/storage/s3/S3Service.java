@@ -31,13 +31,12 @@ public class S3Service {
      * @return - Valid pre-signed URL
      */
     public String generateURL(String bucket, String key, String contentType) {
-        System.out.println(credentials + " " + System.getProperty("AWS_ACCESS_KEY"));
         PutObjectRequest objectRequest = PutObjectRequest.builder()
             .bucket(bucket)
             .key(key)
             .contentType(contentType)
             .build();
-        System.out.println(objectRequest);
+
         PutObjectPresignRequest presignRequest = PutObjectPresignRequest.builder()
             .signatureDuration(Duration.ofMinutes(200))
             .putObjectRequest(objectRequest)

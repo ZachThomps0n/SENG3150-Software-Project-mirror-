@@ -39,7 +39,6 @@ public class FileService {
     public ResponseEntity<FileDto.UploadResponse> uploadFile(@RequestBody FileDto.UploadRequest request, HttpServletResponse response) {
         FileDto.UploadResponse fileResponse = new FileDto.UploadResponse();
 
-        
         String fileName = request.getFileName();
         String contentType = request.getContentType();
         long size = request.getSize();
@@ -53,18 +52,9 @@ public class FileService {
         //Add search feature to check if existing key exists
         do {
             key = UUID.randomUUID().toString() + "-" + fileName;
-            // key = key.replace(" ", "%20");
         } while(checkDuplicateKey(key));
 
-
-
-
-        
         String uploadURL = s3Service.generateURL(bucket, key, contentType);
-        
-        System.out.println("S3 Key: " + key);
-System.out.println("Upload URL: " + uploadURL);
-System.out.println("Content-Type: " + contentType);
         
         fileResponse.setKey(key);
         fileResponse.setUploadURL(uploadURL);

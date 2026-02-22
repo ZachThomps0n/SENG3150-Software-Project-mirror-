@@ -39,7 +39,7 @@ public class UserService {
         User u = getUserById(user_info.getUser_id());
 
         boolean correctPassword = authService.verifyPassword(password, u.getPassword());
-        System.out.println(correctPassword);
+
         if(correctPassword) {
             return true;
         }
@@ -63,7 +63,6 @@ public class UserService {
 
     @Transactional
     public ResponseEntity<?> signup(@RequestBody SignupRequest request, HttpServletResponse response) {
-        System.out.println(request.getEmail() + " " + request.getPassword());
         String email = request.getEmail();
         String firstName = request.getFirstName();
         String lastName = request.getLastName();
@@ -78,8 +77,6 @@ public class UserService {
         String hashedPassword = authService.hashPassword(password);
         
         u.setPassword(hashedPassword);
-        
-        System.out.println(u);
 
         u_info.setEmail(email);
         u_info.setFirstName(firstName);

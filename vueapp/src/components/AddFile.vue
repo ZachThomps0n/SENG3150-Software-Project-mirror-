@@ -23,7 +23,7 @@ const handleFileUpload = (event: Event) => {
   const target = event.target as HTMLInputElement;
   if (target.files && target.files.length > 0) {
     selectedFile.value = target.files[0];
-    console.log(selectedFile.value);
+
     retrieveSignedURL();
   }
 };
@@ -41,8 +41,6 @@ async function retrieveSignedURL() {
 
   const response = await axios.post(server.value + "/uploadFile", parameters);
 
-  console.log(response);
-
   s3Key.value = response.data.key;
   presignedUrl.value = response.data.uploadURL;
 
@@ -52,29 +50,16 @@ async function retrieveSignedURL() {
 async function uploadToS3() {
   try {
     if (selectedFile.value == null || presignedUrl.value == null) return;
-    console.log(selectedFile.value.type);
 
-    console.log(presignedUrl.value);
-    console.log(selectedFile.value instanceof File);
-    console.log(typeof selectedFile.value);
     await axios.put(presignedUrl.value, selectedFile.value, {
       headers: {
         "Content-Type": selectedFile.value.type,
       },
     });
-
-    console.log("Uploaded file", selectedFile.value);
   } catch (e) {
     console.log(e);
   }
 }
-
-// const handleFileUpload =) = {
-//   const files = event?.target.files;
-// if(files) {
-//   console.log("selected files": files)
-// }
-// }
 </script>
 <template>
   <section class="card dash-card files-card">
