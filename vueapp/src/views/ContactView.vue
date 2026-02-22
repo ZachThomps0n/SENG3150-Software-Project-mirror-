@@ -109,13 +109,6 @@ function submitContact() {
 </template>
 
 <style scoped>
-/* Same blue dashboard style */
-.contact {
-  min-height: calc(100vh - 140px);
-  padding: 40px 18px 70px;
-  background: linear-gradient(180deg, #0b3a8a 0%, #0a57c9 55%, #0a63e0 100%);
-  color: #ffffff;
-}
 
 .contact__header {
   max-width: 1100px;

@@ -140,11 +140,11 @@ function deleteAccount() {
       <section class="section danger">
         <h2>Danger zone</h2>
         <p class="danger-text">
-          You can sign out anytime. Account deletion is permanent.
+          You can log out anytime. Account deletion is permanent.
         </p>
 
         <div class="danger-actions">
-          <button class="outline" @click="signOut">Sign out</button>
+          <button class="outline" @click="signOut">Log out</button>
           <button class="danger-btn" @click="deleteAccount">Delete account</button>
         </div>
       </section>

@@ -71,7 +71,7 @@ onBeforeUnmount(() => {
           @click="toggleMenu"
         >
           <span class="menuAvatar">S</span>
-          <span class="menuLabel">Profile</span>
+          <span class="menuLabel">Menu</span>
           <span class="chev" aria-hidden="true">▾</span>
         </button>
 

@@ -17,6 +17,16 @@ import SessionSummaryView from "../views/SessionSummaryView.vue";
 import ReflectionView from "../views/ReflectionView.vue";
 import AboutView from "../views/AboutView.vue";
 import PrivacyView from "../views/PrivacyView.vue";
+import ContactView from "../views/ContactView.vue";
+import ProfileView from "../views/ProfileView.vue";
+import SettingsView from "../views/SettingsView.vue";
+import HelpView from "../views/HelpView.vue";
+import FAQsView from "../views/FAQsView.vue";
+import FilesView from "../views/FilesView.vue";
+import SubjectsView from "../views/SubjectsView.vue";
+import SubjectDetailView from "../views/SubjectDetailView.vue";
+
+// routes:
 
 const routes: Array<RouteRecordRaw> = [
   // first landing page
@@ -40,15 +50,19 @@ const routes: Array<RouteRecordRaw> = [
 
   { path: "/reflection", name: "Reflection", component: ReflectionView },
 
-{ path: "/profile", name: "profile", component: () => import("../views/ProfileView.vue") },
-{ path: "/settings", name: "settings", component: () => import("../views/SettingsView.vue") },
-{ path: "/help", name: "help", component: () => import("../views/HelpView.vue") },
-{ path: "/faqs", name: "faqs", component: () => import("../views/FAQsView.vue") },
+{ path: "/profile", name: "profile", component: ProfileView },
+{ path: "/settings", name: "settings", component: SettingsView },
+{ path: "/help", name: "help", component: HelpView},
+{ path: "/faqs", name: "faqs", component: FAQsView },
+
+{ path: "/files", name: "files", component: FilesView },
+{ path: "/subjects", name: "subjects", component: SubjectsView },
+{ path: "/subjects/:id", name: "subjectDetail", component: SubjectDetailView },
 
   // footer pages
   { path: "/feedback", name: "Feedback", component: FeedbackView },
   { path: "/terms", name: "Terms", component: TermsView },
-  { path: "/contact", name: "Contact", component: () => import("../views/ContactView.vue") },
+  { path: "/contact", name: "Contact", component: ContactView },
   { path: "/about", name: "About", component: AboutView },
   { path: "/privacy", name: "Privacy", component: PrivacyView },
 

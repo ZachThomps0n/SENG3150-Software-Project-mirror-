@@ -63,7 +63,7 @@ function logout() {
           Account Settings
         </button>
         <button class="danger-btn" @click="logout">
-          Sign Out
+          Log Out
         </button>
       </div>
 

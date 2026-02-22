@@ -113,13 +113,6 @@ function submitFeedback() {
 </template>
 
 <style scoped>
-/* Page background to match dashboard */
-.feedback {
-  min-height: calc(100vh - 140px);
-  padding: 40px 18px 70px;
-  background: linear-gradient(180deg, #0b3a8a 0%, #0a57c9 55%, #0a63e0 100%);
-  color: #ffffff;
-}
 
 .feedback__header {
   max-width: 1100px;
