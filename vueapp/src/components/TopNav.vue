@@ -1,3 +1,46 @@
+<script setup lang="ts">
+import { ref, onMounted, onBeforeUnmount } from "vue";
+import { useRouter } from "vue-router";
+
+const router = useRouter();
+
+const menuOpen = ref(false);
+const menuEl = ref<HTMLElement | null>(null);
+
+function toggleMenu() {
+  menuOpen.value = !menuOpen.value;
+}
+function closeMenu() {
+  menuOpen.value = false;
+}
+
+function onDocClick(e: MouseEvent) {
+  if (!menuOpen.value) return;
+  const target = e.target as Node;
+  if (menuEl.value && !menuEl.value.contains(target)) closeMenu();
+}
+
+function onKeyDown(e: KeyboardEvent) {
+  if (e.key === "Escape") closeMenu();
+}
+
+function logout() {
+  // Later: clear auth state / tokens
+  closeMenu();
+  router.push("/welcome");
+}
+
+onMounted(() => {
+  document.addEventListener("click", onDocClick);
+  document.addEventListener("keydown", onKeyDown);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener("click", onDocClick);
+  document.removeEventListener("keydown", onKeyDown);
+});
+</script>
+
 <template>
   <header class="topnav">
     <div class="topnav__inner">
@@ -7,7 +50,7 @@
         <span class="brand__name">StudyBuddy</span>
       </RouterLink>
 
-      <!-- Tabs Right -->
+      <!-- Tabs -->
       <nav class="tabs" aria-label="Main navigation">
         <RouterLink to="/welcome" class="tab">Home</RouterLink>
         <RouterLink to="/dashboard" class="tab">Dashboard</RouterLink>
@@ -18,8 +61,42 @@
         <RouterLink to="/reflection" class="tab">Reflection</RouterLink>
       </nav>
 
-      <!-- Login button far right -->
-      <RouterLink to="/" class="loginBtn">Log In</RouterLink>
+      <!-- Profile menu -->
+      <div class="menu" ref="menuEl">
+        <button
+          class="menuBtn"
+          type="button"
+          :aria-expanded="menuOpen ? 'true' : 'false'"
+          aria-haspopup="menu"
+          @click="toggleMenu"
+        >
+          <span class="menuAvatar">S</span>
+          <span class="menuLabel">Profile</span>
+          <span class="chev" aria-hidden="true">▾</span>
+        </button>
+
+        <div v-if="menuOpen" class="menuPanel" role="menu">
+          <RouterLink class="menuItem" role="menuitem" to="/profile" @click="closeMenu">
+            Profile
+          </RouterLink>
+          <RouterLink class="menuItem" role="menuitem" to="/settings" @click="closeMenu">
+            Settings
+          </RouterLink>
+          <RouterLink class="menuItem" role="menuitem" to="/help" @click="closeMenu">
+            Help
+          </RouterLink>
+          <RouterLink class="menuItem" role="menuitem" to="/faqs" @click="closeMenu">
+            FAQs
+          </RouterLink>
+
+          <div class="menuDivider"></div>
+
+          <!-- UI-only logout for now -->
+          <button class="menuItem danger" role="menuitem" type="button" @click="logout">
+            Log out
+          </button>
+        </div>
+      </div>
     </div>
   </header>
 </template>
@@ -88,7 +165,6 @@
   color: #1d4ed8;
 }
 
-/* Vue Router adds this class automatically to active links */
 .tab.router-link-active {
   color: #1d4ed8;
 }
@@ -114,6 +190,103 @@
   font-weight: 800;
   text-decoration: none;
   transition: background 0.15s ease;
+}
+
+/* Profile menu */
+.menu {
+  margin-left: 14px;
+  position: relative;
+}
+
+.menuBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  cursor: pointer;
+  font-weight: 800;
+  color: #0f172a;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.menuBtn:hover {
+  background: #f8fafc;
+  border-color: rgba(29, 78, 216, 0.25);
+}
+
+.menuAvatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  color: #ffffff;
+  background: #1d4ed8;
+  font-size: 13px;
+}
+
+.menuLabel {
+  font-weight: 900;
+}
+
+.chev {
+  opacity: 0.7;
+  font-size: 12px;
+}
+
+.menuPanel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: 210px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  border-radius: 14px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+  z-index: 120;
+}
+
+.menuItem {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  font-weight: 800;
+  color: #0f172a;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.menuItem:hover {
+  background: rgba(29, 78, 216, 0.08);
+  color: #1d4ed8;
+}
+
+.menuDivider {
+  height: 1px;
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.menuItem.danger {
+  color: #b91c1c;
+}
+
+.menuItem.danger:hover {
+  background: rgba(239, 68, 68, 0.10);
+  color: #b91c1c;
+}
+
+/* small screens: reduce gap so menu doesn't push off screen */
+@media (max-width: 900px) {
+  .tabs { gap: 12px; }
+  .menuLabel { display: none; } /* keep button compact */
 }
 
 .loginBtn:hover {

@@ -1,3 +1,6 @@
+<script setup lang="ts">
+</script>
+
 <template>
   <footer class="app-footer">
     <div class="footer__inner">
@@ -9,9 +12,9 @@
         <!-- Using RouterLink for internal pages -->
         <RouterLink to="/feedback">Feedback</RouterLink>
         <RouterLink to="/terms">Terms and Conditions</RouterLink>
-
-        <!-- placeholder for now -->
-        <a href="#" @click.prevent>Contact</a>
+        <RouterLink to="/contact">Contact Us</RouterLink>
+        <RouterLink to="/about">About Us</RouterLink>
+        <RouterLink to="/privacy">Privacy Policy</RouterLink>
       </div>
     </div>
   </footer>
