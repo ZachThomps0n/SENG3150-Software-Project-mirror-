@@ -10,4 +10,10 @@ public class FileDto {
         private String contentType;
         private long size;
     }
+
+    @Data 
+    public static class UploadResponse {
+        private String key;
+        private String uploadURL;
+    }
 }

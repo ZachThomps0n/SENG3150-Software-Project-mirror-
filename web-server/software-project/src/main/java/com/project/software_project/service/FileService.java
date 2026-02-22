@@ -16,6 +16,7 @@ import com.project.software_project.dtos.FileDto;
 import com.project.software_project.entities.User;
 import com.project.software_project.entities.UserContent;
 import com.project.software_project.repositories.UserContentRepository;
+import com.project.software_project.infrastructure.storage.s3.S3Service;
 
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.AllArgsConstructor;
@@ -27,16 +28,24 @@ public class FileService {
 
     private static final Logger log = LoggerFactory.getLogger(FileService.class);
 
+    private final String bucket = System.getProperty("AWS_BUCKET");
+
     @Autowired
     private final UserContentRepository userContentRepository;
 
-    public ResponseEntity<?> uploadFile(@RequestBody FileDto.UploadRequest request, HttpServletResponse response) {
+    @Autowired
+    private final S3Service s3Service;
+
+    public ResponseEntity<FileDto.UploadResponse> uploadFile(@RequestBody FileDto.UploadRequest request, HttpServletResponse response) {
+        FileDto.UploadResponse fileResponse = new FileDto.UploadResponse();
+
+        
         String fileName = request.getFileName();
         String contentType = request.getContentType();
         long size = request.getSize();
 
         if (size > 1159767000) {
-            return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body("File is too big");
+            return new ResponseEntity<>(fileResponse, HttpStatus.NOT_ACCEPTABLE);
         }
 
         String key;
@@ -44,13 +53,26 @@ public class FileService {
         //Add search feature to check if existing key exists
         do {
             key = UUID.randomUUID().toString() + "-" + fileName;
+            // key = key.replace(" ", "%20");
         } while(checkDuplicateKey(key));
 
 
-        //INSERT KEY ONCE CHECKED
-        saveS3Key(fileName, contentType, size, key);
 
-        return ResponseEntity.ok("valid");
+
+        
+        String uploadURL = s3Service.generateURL(bucket, key, contentType);
+        
+        System.out.println("S3 Key: " + key);
+System.out.println("Upload URL: " + uploadURL);
+System.out.println("Content-Type: " + contentType);
+        
+        fileResponse.setKey(key);
+        fileResponse.setUploadURL(uploadURL);
+        
+        //Insert key once checked for duplicates
+        saveS3Key(fileName, contentType, size, key);
+        
+        return new ResponseEntity<>(fileResponse, HttpStatus.OK);
     }
 
     public boolean checkDuplicateKey(String key) {

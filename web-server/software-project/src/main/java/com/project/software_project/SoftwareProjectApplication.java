@@ -11,9 +11,16 @@ public class SoftwareProjectApplication {
 	public static void main(String[] args) {
 		Dotenv env = Dotenv.load();
 
+
 		System.setProperty("DB_URL", env.get("DB_URL"));
 		System.setProperty("DB_USERNAME", env.get("DB_USERNAME"));
 		System.setProperty("DB_PASSWORD", env.get("DB_PASSWORD"));
+
+		System.setProperty("AWS_ACCESS_KEY", env.get("AWS_ACCESS_KEY"));
+		System.setProperty("AWS_SECRET_ACCESS_KEY", env.get("AWS_SECRET_ACCESS_KEY"));
+		System.setProperty("AWS_REGION", env.get("AWS_REGION"));
+		System.setProperty("AWS_BUCKET", env.get("AWS_BUCKET"));
+
 		
 		SpringApplication.run(SoftwareProjectApplication.class, args);
 	}

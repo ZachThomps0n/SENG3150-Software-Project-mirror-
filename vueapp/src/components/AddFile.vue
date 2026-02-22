@@ -6,6 +6,9 @@ import axios from "axios";
 const selectedFile = ref<File | null>(null);
 const fileInputRef = ref<HTMLInputElement | null>(null);
 
+const s3Key = ref<string | null>(null);
+const presignedUrl = ref<string | null>(null);
+
 const store = useStore();
 
 const server = computed(() => {
@@ -21,11 +24,11 @@ const handleFileUpload = (event: Event) => {
   if (target.files && target.files.length > 0) {
     selectedFile.value = target.files[0];
     console.log(selectedFile.value);
-    uploadFile();
+    retrieveSignedURL();
   }
 };
 
-async function uploadFile() {
+async function retrieveSignedURL() {
   if (!selectedFile.value) {
     alert("Please select a file first");
     return;
@@ -40,7 +43,30 @@ async function uploadFile() {
 
   console.log(response);
 
-  console.log("Upload working", selectedFile.value);
+  s3Key.value = response.data.key;
+  presignedUrl.value = response.data.uploadURL;
+
+  if (s3Key.value != null && presignedUrl.value != null) uploadToS3();
+}
+
+async function uploadToS3() {
+  try {
+    if (selectedFile.value == null || presignedUrl.value == null) return;
+    console.log(selectedFile.value.type);
+
+    console.log(presignedUrl.value);
+    console.log(selectedFile.value instanceof File);
+    console.log(typeof selectedFile.value);
+    await axios.put(presignedUrl.value, selectedFile.value, {
+      headers: {
+        "Content-Type": selectedFile.value.type,
+      },
+    });
+
+    console.log("Uploaded file", selectedFile.value);
+  } catch (e) {
+    console.log(e);
+  }
 }
 
 // const handleFileUpload =) = {
