@@ -1,14 +1,9 @@
 /* =========================================================
-   StudyBuddy Global Styles (style.scss)
-   - Full-page Home-style gradient background
-   - Consistent cards, buttons, nav, footer, auth, dashboard
+   StudyBuddy Global Styles (src/assets/style.scss)
    ========================================================= */
 
-/* -------------------------
-   0) Design tokens
-   ------------------------- */
 :root {
-  /* Brand blues (match Home gradient) */
+  /* Brand blues (gradient background) */
   --blue-900: #0b3a8a;
   --blue-850: #0a4aa8;
   --blue-800: #0a57c9;
@@ -67,7 +62,6 @@ body {
   margin: 0;
   font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
 
-  /* IMPORTANT: full background like Home */
   background: linear-gradient(
     180deg,
     var(--blue-900) 0%,
@@ -210,14 +204,13 @@ p {
 }
 
 /* Full-width button helper */
+
 .btn-block {
   width: 100%;
 }
 
 /* -------------------------
    5) TopNav (consistent)
-   Works with your TopNav structure:
-   .topnav, .topnav__inner, .brand, .tabs, .tab + menu
    ------------------------- */
 .topnav {
   position: sticky;
@@ -296,7 +289,6 @@ p {
 
 /* -------------------------
    6) Menu button + dropdown
-   (for Profile/Help/FAQs/Settings etc)
    ------------------------- */
 .menu-wrap {
   margin-left: 10px;
@@ -372,7 +364,7 @@ p {
 }
 
 /* -------------------------
-   7) Footer (consistent)
+   7) Footer 
    ------------------------- */
 .app-footer {
   margin-top: auto;
@@ -424,7 +416,6 @@ p {
 
 /* -------------------------
    8) Welcome/Home page
-   (use your existing markup classes)
    ------------------------- */
 .welcome {
   min-height: calc(100vh - 140px);
@@ -461,7 +452,7 @@ p {
   flex-wrap: wrap;
 }
 
-/* keep your welcome button variants */
+
 .btn--primary {
   background: white;
   color: #0b3a8a;
@@ -493,7 +484,6 @@ p {
 
 /* -------------------------
    9) Auth (Login/Signup)
-   Uses: .auth, .auth-card, .auth-left, .auth-right etc
    ------------------------- */
 .auth {
   display: grid;
@@ -627,6 +617,7 @@ p {
 }
 
 /* Auth responsive */
+
 @media (max-width: 900px) {
   .auth-card {
     grid-template-columns: 1fr;
@@ -640,9 +631,7 @@ p {
 }
 
 /* -------------------------
-   10) Dashboard (consistent)
-   Your dashboard can keep its classes:
-   .dashboard-page, .dash-layout, .dash-card, etc
+   10) Dashboard
    ------------------------- */
 .dashboard-page {
   width: min(var(--container), calc(100% - 32px));
@@ -659,6 +648,7 @@ p {
 }
 
 /* Layout */
+
 .dash-layout {
   display: grid;
   gap: 22px;
@@ -678,6 +668,7 @@ p {
 }
 
 /* Dashboard cards (glass) */
+
 .dash-card {
   background: var(--glass);
   border: 1px solid var(--glass-border);
@@ -688,6 +679,7 @@ p {
 }
 
 /* Lists */
+
 .list {
   margin: 0;
   padding-left: 18px;
@@ -695,6 +687,7 @@ p {
 }
 
 /* Files box */
+
 .files-box {
   margin-top: 10px;
   border-radius: 14px;
@@ -713,6 +706,7 @@ p {
 }
 
 /* Calendar */
+
 .calendar-top {
   display: flex;
   align-items: center;
@@ -816,6 +810,7 @@ p {
 }
 
 /* Sessions list */
+
 .sessionList {
   margin-top: 14px;
   padding-top: 14px;
@@ -866,6 +861,7 @@ p {
 }
 
 /* Modal */
+
 .modalOverlay {
   position: fixed;
   inset: 0;
@@ -922,6 +918,7 @@ p {
 }
 
 /* Subjects */
+
 .subjects-grid {
   display: grid;
   gap: 12px;
@@ -945,7 +942,6 @@ p {
 
 /* -------------------------
    11) Simple content pages
-   About / Privacy / Terms / Help / FAQs / Settings / Profile
    ------------------------- */
 .content-page {
   width: min(var(--container), calc(100% - 32px));
@@ -981,6 +977,7 @@ p {
 }
 
 /* Settings form helpers */
+
 .form-grid {
   display: grid;
   gap: 12px;
@@ -1011,7 +1008,7 @@ p {
 }
 
 /* -------------------------
-   12) Responsive: collapse tabs nicely
+   12) Responsive: collapses tabs nicely
    ------------------------- */
 @media (max-width: 900px) {
   .tabs {

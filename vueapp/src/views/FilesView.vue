@@ -179,8 +179,8 @@ function openPreview(fileId: string) {
   flex-wrap: wrap;
   margin-bottom: 16px;
 }
-.title { margin: 0; font-size: 28px; font-weight: 900; color: #0f172a; }
-.sub { margin: 6px 0 0; color: #475569; }
+.title { margin: 0; font-size: 28px; font-weight: 900; color: #fff; }
+.sub { margin: 6px 0 0; color: #fff; }
 
 .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
@@ -188,7 +188,7 @@ function openPreview(fileId: string) {
   display: grid;
   gap: 6px;
   font-size: 12px;
-  color: #64748b;
+  color: #fff;
 }
 select {
   height: 38px;
@@ -266,5 +266,5 @@ select {
   background: rgba(185, 28, 28, 0.06);
 }
 
-.note { margin-top: 12px; color: #64748b; font-size: 13px; }
+.note { margin-top: 12px; color: #fff; font-size: 13px; }
 </style>

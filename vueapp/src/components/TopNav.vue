@@ -57,7 +57,7 @@ onBeforeUnmount(() => {
         <RouterLink to="/suggestions" class="tab">AI</RouterLink>
         <RouterLink to="/focus" class="tab">Focus Mode</RouterLink>
         <RouterLink to="/plans" class="tab">Plans</RouterLink>
-        <RouterLink to="/sessions/new" class="tab">New Session</RouterLink>
+        <RouterLink to="/sessions/new" class="tab">Sessions</RouterLink>
         <RouterLink to="/reflection" class="tab">Reflection</RouterLink>
       </nav>
 
