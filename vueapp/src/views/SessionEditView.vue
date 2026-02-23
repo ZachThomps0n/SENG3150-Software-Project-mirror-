@@ -64,7 +64,7 @@
   .layout { grid-template-columns: 1.5fr 1fr; }
 }
 
-.card-title { margin: 0 0 12px; color: #0b3b86; }
+.card-title { margin: 0 0 12px; color: #fff; }
 
 .blocks { list-style: none; padding: 0; margin: 0; }
 .block {
@@ -76,11 +76,11 @@
   background: rgba(11,59,134,.08);
   margin-bottom: 10px;
 }
-.block-title { font-weight: 800; color: #0b3b86; }
+.block-title { font-weight: 800; color: #fff; }
 .block-meta { color: rgba(0,0,0,.65); }
 
 .field { margin-bottom: 12px; }
-label { display: block; font-weight: 700; margin-bottom: 6px; color: #0b3b86; }
+label { display: block; font-weight: 700; margin-bottom: 6px; color: #fff; }
 .input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(0,0,0,.12); }
 
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }

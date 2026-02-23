@@ -32,7 +32,7 @@ function back() {
 <template>
   <div class="row card-content">
     <div class="d-flex justify-content-center">
-      <h3>Login</h3>
+      <h3>Sign Up</h3>
     </div>
 
     <div class="card-content align-items-center" style="padding: 15px">

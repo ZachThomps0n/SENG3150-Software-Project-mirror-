@@ -1,5 +1,19 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useRouter } from "vue-router";
+
+// File and store stuff:  stores for files + subjects are imported here to show recent items on dashboard. Later, we can move this logic to a separate "dashboardStore" if it gets too complex.
+
+import { useFilesStore } from "../store/filesStore";
+import { useSubjectsStore } from "../store/subjectsStore";
+
+const router = useRouter();
+const filesStore = useFilesStore();
+const subjectsStore = useSubjectsStore();
+
+// shows only a few items on dashboard
+const dashboardFiles = computed(() => filesStore.recentFiles.slice(0, 3));
+const dashboardSubjects = computed(() => subjectsStore.subjects.slice(0, 2));
 
 /* -------- Calendar state -------- */
 const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -217,7 +231,9 @@ function deleteSession(id: string) {
           <p class="card-subtitle">
             Create a structured study session using approved activities.
           </p>
-          <button class="btn-primary" type="button">New Session</button>
+          <button class="btn-primary" type="button" @click="router.push('/sessions/new')">
+            New Session
+          </button>
         </section>
 
         <section class="card dash-card">
@@ -238,14 +254,40 @@ function deleteSession(id: string) {
           <p class="muted"><strong>Total planned:</strong> {{ selectedDayStats.totalPlanned }} mins</p>
         </section>
 
-        <!-- My Files -->
+        <!-- My Files (now shows names but still “dashboard-style”) -->
         <section class="card dash-card files-card">
-          <h2 class="card-title">My Files</h2>
+          <div class="card-head">
+            <h2 class="card-title">My Files</h2>
+            <button class="link-pill" type="button" @click="router.push('/files')">
+              View all
+            </button>
+          </div>
+
           <div class="files-box">
-            <p class="files-text">
-              This will contain PDF views of their documents <br />
-              (e.g. Flash cards, quizzes, notes, etc.)
-            </p>
+            <template v-if="dashboardFiles.length === 0">
+              <p class="files-text">
+                No files uploaded yet.<br />
+                Add your notes, quizzes, flashcards, or PDFs in <strong>Files</strong>.
+              </p>
+              <button class="btn-ghost small" type="button" @click="router.push('/files')">
+                Go to Files
+              </button>
+            </template>
+
+            <template v-else>
+              <ul class="mini-list">
+                <li v-for="f in dashboardFiles" :key="f.id" class="mini-item">
+                  <span class="mini-name">{{ f.name }}</span>
+                  <span class="mini-meta">
+                    {{ new Date(f.uploadedAt).toLocaleDateString() }}
+                  </span>
+                </li>
+              </ul>
+
+              <button class="btn-ghost small" type="button" @click="router.push('/files')">
+                Upload / Manage files
+              </button>
+            </template>
           </div>
         </section>
       </div>
@@ -356,26 +398,40 @@ function deleteSession(id: string) {
           </div>
         </section>
 
-        <!-- Subjects under calendar -->
+        <!-- My Subjects (now shows subject names, links to dedicated pages) -->
         <section class="card dash-card">
-          <h2 class="card-title">Subjects</h2>
+          <div class="card-head">
+            <h2 class="card-title">Subjects</h2>
+            <button class="link-pill" type="button" @click="router.push('/subjects')">
+              View all
+            </button>
+          </div>
 
-          <div class="subjects-grid">
-            <div class="subject-card">
-              <h3>Subject 1</h3>
+          <div v-if="dashboardSubjects.length === 0" class="empty">
+            No subjects yet. Add your first subject in <strong>Subjects</strong>.
+            <div style="margin-top: 10px;">
+              <button class="btn-ghost small" type="button" @click="router.push('/subjects')">
+                Go to Subjects
+              </button>
+            </div>
+          </div>
+
+          <div v-else class="subjects-grid">
+            <div v-for="s in dashboardSubjects" :key="s.id" class="subject-card">
+              <h3>{{ s.name }}</h3>
               <div class="subject-actions">
-                <button class="btn-ghost" type="button">Course Dates</button>
-                <button class="btn-ghost" type="button">Course Content</button>
+                <button class="btn-ghost" type="button" @click="router.push(`/subjects/${s.id}`)">
+                  Course Dates
+                </button>
+                <button class="btn-ghost" type="button" @click="router.push(`/subjects/${s.id}`)">
+                  Course Content
+                </button>
               </div>
             </div>
 
-            <div class="subject-card">
-              <h3>Subject 2</h3>
-              <div class="subject-actions">
-                <button class="btn-ghost" type="button">Course Dates</button>
-                <button class="btn-ghost" type="button">Course Content</button>
-              </div>
-            </div>
+            <button class="btn-ghost small" type="button" @click="router.push('/subjects')">
+              + Add / Manage subjects
+            </button>
           </div>
         </section>
       </div>
@@ -384,22 +440,25 @@ function deleteSession(id: string) {
 </template>
 
 <style scoped>
-/* Blue theme + white text */
-.dashboard-page {
-  min-height: calc(100vh - 120px);
-  padding-top: 24px;
-  color: #fff;
-}
+/* ---------- PAGE BACKGROUND ---------- */
+
+/* Title  */
 .title {
-  margin: 0 0 18px;
+  margin: 0 0 22px;
+  font-size: 40px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
   color: #fff;
 }
 
-/* Layout spacing */
+/* ---------- LAYOUT ---------- */
 .dash-layout {
   display: grid;
   gap: 22px;
+  max-width: 1100px;
+  margin: 0 auto;
 }
+
 @media (min-width: 980px) {
   .dash-layout {
     grid-template-columns: 1.05fr 0.95fr;
@@ -407,6 +466,7 @@ function deleteSession(id: string) {
     align-items: start;
   }
 }
+
 .left-col,
 .right-col {
   display: flex;
@@ -414,25 +474,30 @@ function deleteSession(id: string) {
   gap: 18px;
 }
 
-/* Cards */
+/* ---------- CARDS  ---------- */
 .dash-card {
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(8px);
-  border-radius: 16px;
+  backdrop-filter: blur(10px);
+  border-radius: 18px;
   padding: 18px;
 }
 
+/* Headings in cards */
 .card-title {
   margin: 0 0 8px;
   color: #fff;
+  font-weight: 900;
+  letter-spacing: -0.01em;
 }
+
 .card-subtitle {
   margin: 0 0 12px;
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(255, 255, 255, 0.9);
 }
+
 .muted {
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .list {
@@ -441,55 +506,128 @@ function deleteSession(id: string) {
   color: rgba(255, 255, 255, 0.9);
 }
 
-/* Buttons */
+/* ---------- BUTTONS  ---------- */
 .btn-primary {
-  background: #ffffff;
-  color: #1e3a8a;
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-weight: 800;
   border: none;
-  border-radius: 10px;
-  padding: 10px 14px;
+  cursor: pointer;
+  transition: 0.2s ease;
+  background: #fff;
+  color: #0b3a8a;
+}
+
+.btn-primary:hover {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+/* “ghost” like Home secondary */
+.btn-ghost {
+  padding: 12px 20px;
+  border-radius: 999px;
   font-weight: 800;
   cursor: pointer;
-}
-.btn-primary:hover {
-  background: #e5e7eb;
-}
-
-.btn-ghost {
-  background: rgba(255, 255, 255, 0.18);
+  transition: 0.2s ease;
+  background: rgba(255, 255, 255, 0.12);
+  border: 2px solid rgba(255, 255, 255, 0.55);
   color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 10px;
-  padding: 10px 12px;
-  cursor: pointer;
-  font-weight: 700;
-}
-.btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.28);
 }
 
-/* My Files */
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* smaller pill */
+.btn-ghost.small {
+  padding: 10px 14px;
+}
+
+/* ---------- “view all” pill ---------- */
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.link-pill {
+  padding: 10px 14px;
+  border-radius: 999px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.2s ease;
+  background: rgba(255, 255, 255, 0.12);
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  color: #fff;
+  white-space: nowrap;
+}
+
+.link-pill:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* ---------- MY FILES BOX ---------- */
 .files-card {
   padding-bottom: 22px;
 }
+
 .files-box {
   margin-top: 10px;
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 22px;
-  background: rgba(0, 0, 0, 0.14);
+  background: rgba(255, 255, 255, 0.10);
   border: 1px solid rgba(255, 255, 255, 0.16);
   min-height: 160px;
   display: grid;
   place-items: center;
+  gap: 12px;
 }
+
 .files-text {
   margin: 0;
   text-align: center;
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(255, 255, 255, 0.9);
   line-height: 1.4;
 }
 
-/* Calendar top row */
+/* mini list */
+.mini-list {
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.mini-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.mini-name {
+  font-weight: 900;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-meta {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* ---------- CALENDAR ---------- */
 .calendar-top {
   display: flex;
   align-items: center;
@@ -497,87 +635,103 @@ function deleteSession(id: string) {
   gap: 12px;
   margin-bottom: 10px;
 }
+
 .addBtn {
   white-space: nowrap;
-  padding: 10px 12px;
+  padding: 10px 14px;
 }
 
-/* Calendar */
 .calendar-header {
   display: grid;
   grid-template-columns: 40px 1fr 40px;
   align-items: center;
   gap: 10px;
-  margin-bottom: 0;
 }
+
 .cal-nav {
-  height: 36px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
   font-size: 18px;
   cursor: pointer;
+  transition: 0.2s ease;
 }
+
 .cal-nav:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .calendar-month {
   text-align: center;
 }
+
 .calendar-month__name {
   font-weight: 900;
   color: #fff;
 }
+
 .calendar-month__year {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(255, 255, 255, 0.85);
 }
 
+/* weekdays row */
 .calendar-weekdays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 8px;
-  margin-bottom: 8px;
+  margin: 10px 0 8px;
 }
+
 .weekday {
   text-align: center;
   font-size: 12px;
   color: rgba(255, 255, 255, 0.85);
+  font-weight: 800;
 }
 
+/* grid */
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 8px;
 }
+
 .day {
   height: 46px;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: rgba(255, 255, 255, 0.10);
   color: #fff;
   cursor: pointer;
-  font-weight: 800;
+  font-weight: 900;
   position: relative;
   display: grid;
   place-items: center;
+  transition: 0.2s ease;
 }
+
 .day:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.15);
 }
+
+/* selected = like primary button */
 .day.active {
-  background: #ffffff;
-  color: #1e3a8a;
+  background: #fff;
+  color: #0b3a8a;
 }
+
 .day.today {
   outline: 2px solid rgba(255, 255, 255, 0.85);
   outline-offset: 2px;
 }
+
 .day.outside {
   opacity: 0.45;
 }
+
 .day.hasSession .dot {
   position: absolute;
   bottom: 6px;
@@ -586,69 +740,76 @@ function deleteSession(id: string) {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.85);
 }
+
 .day.active.hasSession .dot {
-  background: rgba(30, 58, 138, 0.85);
-}
-.dayNum {
-  line-height: 1;
+  background: rgba(11, 58, 138, 0.85);
 }
 
 .calendar-selected {
   margin: 12px 0 0;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(255, 255, 255, 0.9);
 }
 
-/* Session list */
+/* ---------- SESSION LIST ---------- */
 .sessionList {
   margin-top: 14px;
   padding-top: 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.18);
 }
+
 .sessionList__title {
   font-weight: 900;
   margin-bottom: 10px;
 }
+
 .empty {
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(255, 255, 255, 0.9);
   padding: 10px 0;
 }
+
 .sessionItems {
   display: grid;
   gap: 10px;
 }
+
 .sessionItem {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px;
-  border-radius: 14px;
-  background: rgba(0, 0, 0, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
+
 .sessionItem__name {
   font-weight: 900;
 }
+
 .sessionItem__meta {
   margin-top: 4px;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.86);
-}
-.deleteBtn {
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.20);
-  color: #fff;
-  border-radius: 12px;
-  padding: 8px 10px;
-  cursor: pointer;
-  font-weight: 800;
-  height: fit-content;
-}
-.deleteBtn:hover {
-  background: rgba(255, 255, 255, 0.24);
+  color: rgba(255, 255, 255, 0.85);
 }
 
-/* Modal */
+.deleteBtn {
+  padding: 10px 14px;
+  border-radius: 999px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.2s ease;
+  background: rgba(255, 255, 255, 0.12);
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  color: #fff;
+  height: fit-content;
+}
+
+.deleteBtn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* ---------- MODAL ---------- */
 .modalOverlay {
   position: fixed;
   inset: 0;
@@ -658,49 +819,59 @@ function deleteSession(id: string) {
   padding: 16px;
   z-index: 999;
 }
+
 .modal {
   width: min(720px, 100%);
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 18px;
   padding: 18px;
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
 }
+
 .modal__title {
   margin: 0 0 14px;
   color: #fff;
+  font-weight: 900;
 }
+
 .field {
   display: grid;
   gap: 6px;
   margin-bottom: 12px;
 }
+
 .field__label {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.86);
-  font-weight: 800;
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 900;
 }
+
 .field__input {
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(0, 0, 0, 0.16);
+  background: rgba(255, 255, 255, 0.10);
   color: #fff;
-  padding: 10px 12px;
+  padding: 12px 14px;
   outline: none;
 }
+
 .field__input::placeholder {
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.65);
 }
+
 .fieldRow {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
+
 @media (max-width: 700px) {
   .fieldRow {
     grid-template-columns: 1fr;
   }
 }
+
 .modal__actions {
   display: flex;
   justify-content: flex-end;
@@ -708,21 +879,25 @@ function deleteSession(id: string) {
   margin-top: 10px;
 }
 
-/* Subjects */
+/* ---------- SUBJECTS ---------- */
 .subjects-grid {
   display: grid;
   gap: 12px;
 }
+
 .subject-card {
-  background: rgba(0, 0, 0, 0.12);
+  background: rgba(255, 255, 255, 0.10);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 14px;
 }
+
 .subject-card h3 {
   margin: 0 0 10px;
   color: #fff;
+  font-weight: 900;
 }
+
 .subject-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

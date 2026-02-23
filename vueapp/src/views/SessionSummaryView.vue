@@ -33,7 +33,7 @@
 .page-title { margin: 0 0 6px; color: #fff; }
 .page-subtitle { margin: 0 0 18px; color: rgba(255,255,255,.85); }
 
-.card-title { margin: 0 0 12px; color: #0b3b86; }
+.card-title { margin: 0 0 12px; color: #fff; }
 
 .stats {
   display: grid;

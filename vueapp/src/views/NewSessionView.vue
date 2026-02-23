@@ -39,7 +39,7 @@
 .page-title { margin: 0 0 6px; color: #fff; }
 .page-subtitle { margin: 0 0 18px; color: rgba(255,255,255,.85); }
 
-.card-title { margin: 0 0 12px; color: #0b3b86; }
+.card-title { margin: 0 0 12px; color: #fff; }
 
 .grid {
   display: grid;
@@ -52,7 +52,7 @@
   .grid-span { grid-column: span 2; }
 }
 
-.field label { display: block; font-weight: 700; margin-bottom: 6px; color: #0b3b86; }
+.field label { display: block; font-weight: 700; margin-bottom: 6px; color: #fff; }
 
 .input {
   width: 100%;

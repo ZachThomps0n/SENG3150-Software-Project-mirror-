@@ -22,14 +22,14 @@ function saveReflection() {
   <main class="page reflection">
     <h1 class="page-title">Reflection</h1>
     <p class="page-subtitle">
-      Take 1–2 minutes to reflect. This helps improve future session suggestions.
+      Take 1-2 minutes to reflect. This helps improve future session suggestions.
     </p>
 
     <section class="card">
       <h2 class="card-title">How did your session go?</h2>
 
       <div class="field">
-        <label>Focus quality (1–5)</label>
+        <label>Focus quality (1-5)</label>
         <div class="range-row">
           <input type="range" min="1" max="5" v-model="focusRating" />
           <span class="pill">{{ focusRating }}</span>
@@ -73,7 +73,7 @@ function saveReflection() {
 </template>
 
 <style scoped>
-/* Match your blue theme pages (white text) */
+
 .reflection {
   color: #fff;
 }
@@ -90,7 +90,7 @@ function saveReflection() {
 
 .card-title {
   margin: 0 0 14px;
-  color: #0b3b86;
+  color: #fff;
 }
 
 /* fields */
@@ -102,7 +102,7 @@ label {
   display: block;
   font-weight: 800;
   margin-bottom: 6px;
-  color: #0b3b86;
+  color: #fff;
 }
 
 .input,
