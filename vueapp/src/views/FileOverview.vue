@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import { useStore } from "../store/store";
 import AddFile from "../components/AddFile.vue";
 import FilesTable from "../components/FilesTable.vue";
+import router from "../router/router";
 
 const updateTable = ref<boolean>(false);
 </script>
@@ -10,6 +11,13 @@ const updateTable = ref<boolean>(false);
   <section class="card dash-card files-card">
     <div class="row">
       <h2 class="card-title col-8">My Files</h2>
+      <button
+        class="btn-ghost small"
+        type="button"
+        @click="router.push('/files')"
+      >
+        Go to Files
+      </button>
       <AddFile
         class="col-4"
         style="padding-left: 10%"
@@ -60,5 +68,25 @@ const updateTable = ref<boolean>(false);
   text-align: center;
   color: rgba(255, 255, 255, 0.86);
   line-height: 1.4;
+}
+
+.btn-ghost {
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.2s ease;
+  background: rgba(255, 255, 255, 0.12);
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  color: #fff;
+}
+
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* smaller pill */
+.btn-ghost.small {
+  padding: 10px 14px;
 }
 </style>

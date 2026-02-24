@@ -272,7 +272,7 @@ function deleteSession(id: string) {
           </p>
         </section>
 
-        <!-- My Files (now shows names but still “dashboard-style”) -->
+        <!-- My Files (now shows names but still “dashboard-style”)
         <section class="card dash-card files-card">
           <div class="card-head">
             <h2 class="card-title">My Files</h2>
@@ -292,13 +292,6 @@ function deleteSession(id: string) {
                 Add your notes, quizzes, flashcards, or PDFs in
                 <strong>Files</strong>.
               </p>
-              <button
-                class="btn-ghost small"
-                type="button"
-                @click="router.push('/files')"
-              >
-                Go to Files
-              </button>
             </template>
 
             <template v-else>
@@ -320,7 +313,7 @@ function deleteSession(id: string) {
               </button>
             </template>
           </div>
-        </section>
+        </section> -->
         <!-- My Files -->
         <FileOverview />
       </div>
