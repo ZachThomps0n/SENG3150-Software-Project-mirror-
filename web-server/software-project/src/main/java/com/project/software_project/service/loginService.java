@@ -21,7 +21,7 @@ public class LoginService {
     public ResponseEntity<?> login(LoginRequest request, HttpServletResponse response) {
         String email = request.getEmail();
         String password = request.getPassword();
-        System.out.println(email + "   " + password);
+
         boolean validLogin = userService.verifyLogin(email, password);
 
         if(validLogin) {
