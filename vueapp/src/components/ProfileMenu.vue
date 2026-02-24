@@ -58,7 +58,6 @@ onBeforeUnmount(() => {
   align-items: center;
 }
 
-/* Matches your top-right pill button style */
 .profile-btn {
   border: none;
   cursor: pointer;

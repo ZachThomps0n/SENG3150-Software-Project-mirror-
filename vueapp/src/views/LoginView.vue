@@ -66,7 +66,7 @@ onMounted(() => {
 
       <!-- Right panel -->
       <div class="auth-right">
-        <h2 class="title">Sign in to StudyBuddy</h2>
+        <h2 class="title">Login to StudyBuddy</h2>
         <p class="hint">Continue with Google to access your dashboard, plans, and focus sessions.</p>
 
         <div id="googleBtn" class="google-btn"></div>
@@ -79,7 +79,7 @@ onMounted(() => {
 
         <RouterLink to="/signup" class="link-btn">Create an account</RouterLink>
 
-        <p class="legal">By continuing, you agree to our <RouterLink to="/terms">Terms</RouterLink> and acknowledge our privacy practices.</p>
+        <p class="legal">By continuing, you agree to our <RouterLink to="/terms">Terms</RouterLink> and acknowledge our <RouterLink to="/privacy">Privacy</RouterLink> practices.</p>
       </div>
     </section>
   </main>
