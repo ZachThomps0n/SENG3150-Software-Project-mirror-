@@ -1,20 +1,31 @@
 <script setup lang="ts">
 import axios from "axios";
 import { useStore } from "../store/store";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, toRef, watch } from "vue";
 import { UsersContent } from "../types/FileTypes";
 import { useDateFormat } from "@vueuse/core";
 
+const props = defineProps<{
+  updateTableTrigger: boolean;
+}>();
+
+const trigger = toRef(props, "updateTableTrigger");
+
 const store = useStore();
-const a = 10;
 
 const usersContent = ref<UsersContent[]>();
+const bottomSlice = ref<number>(0);
+const topSlice = ref<number>(5);
 
 const server = computed(() => {
   return store.server;
 });
 
 onMounted(() => {
+  getAllUserFiles();
+});
+
+watch(trigger, () => {
   getAllUserFiles();
 });
 
@@ -34,23 +45,94 @@ async function getAllUserFiles() {
   }
 }
 
-function formatDateTime() {}
+function formatFileSize(bytes: number) {
+  if (bytes == 0) return 0;
+  const decimalPoints = 2;
+  let formattedFileSize;
+
+  const megaBytes = Math.pow(1024, 2);
+  const conversion = bytes / megaBytes;
+  formattedFileSize = conversion.toFixed(decimalPoints) + "MB";
+
+  if (conversion > 1000) {
+    const gigaBytes = megaBytes / 1024;
+    formattedFileSize = gigaBytes.toFixed(decimalPoints) + "GB";
+  }
+
+  return formattedFileSize;
+}
+
+function prevFiles() {
+  if (bottomSlice.value == 0) return;
+
+  bottomSlice.value = bottomSlice.value - 5;
+  topSlice.value = topSlice.value - 5;
+}
+
+function nextFiles() {
+  if (
+    usersContent.value != undefined &&
+    usersContent.value?.length <= topSlice.value
+  )
+    return;
+
+  bottomSlice.value = bottomSlice.value + 5;
+  topSlice.value = topSlice.value + 5;
+}
 </script>
 <template>
-  <table class="table">
-    <thead>
-      <tr>
-        <th>File Name</th>
-        <th>File Created At</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr v-for="userContent in usersContent">
-        <th>{{ userContent.fileName }}</th>
-        <th>
-          {{ useDateFormat(userContent.createdAt, "YYYY HH:mm, MMMM DD") }}
-        </th>
-      </tr>
-    </tbody>
-  </table>
+  <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
+    <table class="table table-striped table-hover mb-0 align-middle">
+      <thead class="bg-light">
+        <tr>
+          <th class="ps-4 border-0 text-uppercase small fw-bold text-muted">
+            File Name
+          </th>
+          <th class="border-0 text-uppercase small fw-bold text-muted">
+            Created At
+          </th>
+          <th class="border-0 text-uppercase small fw-bold text-muted">
+            File Size
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          v-for="userContent in usersContent?.slice(bottomSlice, topSlice)"
+          :key="userContent.s3Key"
+        >
+          <td class="ps-4 py-3">
+            <div class="d-flex align-items-center">
+              <i class="bi bi-file-earmark-text text-primary me-3 fs-5"></i>
+              <span class="fw-semibold text-dark">{{
+                userContent.fileName
+              }}</span>
+            </div>
+          </td>
+          <td class="text-secondary small">
+            {{ useDateFormat(userContent.createdAt, "DD MMMM, YYYY HH:mm") }}
+          </td>
+          <td class="text-secondary small">
+            {{ formatFileSize(userContent.fileSize) }}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div>
+      <button type="button" @click="prevFiles">‹</button>
+
+      <button type="button" @click="nextFiles">›</button>
+    </div>
+  </div>
 </template>
+
+<style scoped>
+.table-striped {
+  --bs-table-striped-bg: #faf8f8;
+  --bs-table-bg: #ffffff;
+}
+
+.table {
+  border-radius: 14px;
+}
+</style>

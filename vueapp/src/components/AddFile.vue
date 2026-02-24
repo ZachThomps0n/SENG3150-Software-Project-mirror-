@@ -11,6 +11,8 @@ const presignedUrl = ref<string | null>(null);
 
 const store = useStore();
 
+const emits = defineEmits(["updateTable"]);
+
 const server = computed(() => {
   return store.server;
 });
@@ -56,13 +58,14 @@ async function uploadToS3() {
         "Content-Type": selectedFile.value.type,
       },
     });
+    emits("updateTable");
   } catch (e) {
     console.log(e);
   }
 }
 </script>
 <template>
-  <div class="col-2">
+  <div class="w-0">
     <input
       type="file"
       ref="fileInputRef"
@@ -71,7 +74,7 @@ async function uploadToS3() {
       style="display: none"
     />
     <button class="btn-primary addBtn" type="button" @click="triggerFileInput">
-      + Add Files
+      + Add files
     </button>
   </div>
 </template>

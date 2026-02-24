@@ -1,22 +1,64 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useStore } from "../store/store";
 import AddFile from "../components/AddFile.vue";
 import FilesTable from "../components/FilesTable.vue";
+
+const updateTable = ref<boolean>(false);
 </script>
 <template>
   <section class="card dash-card files-card">
     <div class="row">
-      <h2 class="card-title col-10">My Files</h2>
-      <AddFile />
+      <h2 class="card-title col-8">My Files</h2>
+      <AddFile
+        class="col-4"
+        style="padding-left: 10%"
+        @updateTable="updateTable = !updateTable"
+      />
     </div>
 
-    <div class="files-box">
-      <p class="files-text">
-        <FilesTable />
-        This will contain PDF views of their documents <br />
-        (e.g. Flash cards, quizzes, notes, etc.)
-      </p>
+    <div class="pt-2">
+      <FilesTable class="m-0 p-0" :updateTableTrigger="updateTable" />
     </div>
   </section>
 </template>
+
+<style scoped>
+.card-title {
+  margin: 0 0 8px;
+  color: #fff;
+}
+
+.btn-primary {
+  background: #ffffff;
+  color: #1e3a8a;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  background: #e5e7eb;
+}
+
+.files-card {
+  padding-bottom: 22px;
+}
+.files-box {
+  margin-top: 10px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  min-height: 160px;
+  display: grid;
+  place-items: center;
+}
+.files-text {
+  margin: 0;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.86);
+  line-height: 1.4;
+}
+</style>

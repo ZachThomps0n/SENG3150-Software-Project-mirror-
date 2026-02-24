@@ -15,7 +15,7 @@ public class FileDto {
 
     @Data 
     public static class RetrieveAllResponse {
-        List<UserContentProjection> usersContent;
+        List<UserContent> usersContent;
     }
 
     @Data

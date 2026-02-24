@@ -9,7 +9,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.project.software_project.dtos.UserContentProjection;
-import com.project.software_project.entities.User;
 import com.project.software_project.entities.UserContent;
 
 
@@ -21,7 +20,6 @@ public interface UserContentRepository extends JpaRepository<UserContent, Long> 
     @Query("SELECT c FROM UserContent c WHERE c.s3Key = :s3Key")
     UserContent findByS3Key(@Param("s3Key") String s3Key);
 
-    @Query("SELECT c.s3Key as s3Key, c.fileName as fileName, c.fileSize as fileSize, c.createdAt as createdAt " +
-     "FROM UserContent c WHERE c.user.user_id = :userId")
-    List<UserContentProjection> findByUserID(@Param("userId") Long userId);
+    @Query("SELECT c FROM UserContent c WHERE c.user.user_id = :userId")
+    List<UserContent> findByUserID(@Param("userId") Long userId);
 }

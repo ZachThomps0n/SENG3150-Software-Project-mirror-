@@ -92,8 +92,8 @@ public class FileService {
     public ResponseEntity<FileDto.RetrieveAllResponse> retrieveAllFiles(@RequestBody FileDto.RetrieveAllRequest request, HttpServletResponse response) {
         FileDto.RetrieveAllResponse fileResponse = new FileDto.RetrieveAllResponse();
 
-        List<UserContentProjection> allUserContent = getAllUserContentByUserID(request.getUserId());
-        
+        List<UserContent> allUserContent = getAllUserContentByUserID(request.getUserId());
+        System.out.println(allUserContent.getFirst().getCreatedAt());
         fileResponse.setUsersContent(allUserContent);
 
         return new ResponseEntity<>(fileResponse, HttpStatus.OK);
@@ -109,10 +109,11 @@ public class FileService {
         return userContentRepository.findByS3Key(key);
     }
 
-    public List<UserContentProjection> getAllUserContentByUserID(Long userId) {
+    public List<UserContent> getAllUserContentByUserID(Long userId) {
         return userContentRepository.findByUserID(userId);
     }
 
+    //Save userContent with the S3Key
     public void saveS3Key(String fileName, String contentType, Long size, String key) {
         UserContent uContent = new UserContent();
         User u = new User();
