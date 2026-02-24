@@ -15,6 +15,7 @@ const subjectsStore = useSubjectsStore();
 const dashboardFiles = computed(() => filesStore.recentFiles.slice(0, 3));
 const dashboardSubjects = computed(() => subjectsStore.subjects.slice(0, 2));
 import AddFile from "@/components/AddFile.vue";
+import FileOverview from "./FileOverview.vue";
 
 /* -------- Calendar state -------- */
 const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -321,7 +322,7 @@ function deleteSession(id: string) {
           </div>
         </section>
         <!-- My Files -->
-        <AddFile />
+        <FileOverview />
       </div>
 
       <!-- RIGHT column -->

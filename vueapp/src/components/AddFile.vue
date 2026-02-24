@@ -62,32 +62,16 @@ async function uploadToS3() {
 }
 </script>
 <template>
-  <section class="card dash-card files-card">
-    <div class="row">
-      <h2 class="card-title col-10">My Files</h2>
-      <div class="col-2">
-        <input
-          type="file"
-          ref="fileInputRef"
-          accept="application/pdf"
-          @change="handleFileUpload"
-          style="display: none"
-        />
-        <button
-          class="btn-primary addBtn"
-          type="button"
-          @click="triggerFileInput"
-        >
-          + Add Files
-        </button>
-      </div>
-    </div>
-
-    <div class="files-box">
-      <p class="files-text">
-        This will contain PDF views of their documents <br />
-        (e.g. Flash cards, quizzes, notes, etc.)
-      </p>
-    </div>
-  </section>
+  <div class="col-2">
+    <input
+      type="file"
+      ref="fileInputRef"
+      accept="application/pdf"
+      @change="handleFileUpload"
+      style="display: none"
+    />
+    <button class="btn-primary addBtn" type="button" @click="triggerFileInput">
+      + Add Files
+    </button>
+  </div>
 </template>

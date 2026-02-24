@@ -1,6 +1,7 @@
 package com.project.software_project.service;
 
 import java.util.UUID;
+import java.util.List;
 import java.util.Optional;
 
 import org.slf4j.Logger;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestBody;
 
 import com.project.software_project.dtos.FileDto;
+import com.project.software_project.dtos.UserContentProjection;
 import com.project.software_project.entities.User;
 import com.project.software_project.entities.UserContent;
 import com.project.software_project.repositories.UserContentRepository;
@@ -65,14 +67,53 @@ public class FileService {
         return new ResponseEntity<>(fileResponse, HttpStatus.OK);
     }
 
+    public ResponseEntity<FileDto.RetrieveResponse> retrieveFile(@RequestBody FileDto.RetrieveRequest request, HttpServletResponse response) {
+        FileDto.RetrieveResponse fileResponse = new FileDto.RetrieveResponse();
+
+        if(request.getKey() == null) {
+            return new ResponseEntity<>(fileResponse, HttpStatus.NOT_ACCEPTABLE);
+        }
+        String key = request.getKey();
+
+        UserContent uContent = getUserContentByS3Key(key);
+
+        if(uContent == null || uContent.getContentType() == null) {
+            return new ResponseEntity<>(fileResponse, HttpStatus.NOT_ACCEPTABLE);
+        }
+
+        String presignedURL = s3Service.generateURL(bucket, key, uContent.getContentType());
+
+        fileResponse.setPresignedURL(presignedURL);
+        fileResponse.setContentType(uContent.getContentType());
+        
+        return new ResponseEntity<>(fileResponse, HttpStatus.OK);
+    }
+
+    public ResponseEntity<FileDto.RetrieveAllResponse> retrieveAllFiles(@RequestBody FileDto.RetrieveAllRequest request, HttpServletResponse response) {
+        FileDto.RetrieveAllResponse fileResponse = new FileDto.RetrieveAllResponse();
+
+        List<UserContentProjection> allUserContent = getAllUserContentByUserID(request.getUserId());
+        
+        fileResponse.setUsersContent(allUserContent);
+
+        return new ResponseEntity<>(fileResponse, HttpStatus.OK);
+    }
+
     public boolean checkDuplicateKey(String key) {
         Optional<UserContent> uContent = userContentRepository.findUserContentByS3Key(key);
             
         return uContent.isPresent() ? true : false;
-        // return false;
     }
 
-    public void saveS3Key(String fileName, String contentType, long size, String key) {
+    public UserContent getUserContentByS3Key(String key) {
+        return userContentRepository.findByS3Key(key);
+    }
+
+    public List<UserContentProjection> getAllUserContentByUserID(Long userId) {
+        return userContentRepository.findByUserID(userId);
+    }
+
+    public void saveS3Key(String fileName, String contentType, Long size, String key) {
         UserContent uContent = new UserContent();
         User u = new User();
         try {

@@ -5,6 +5,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
+
+import java.sql.Date;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -44,4 +47,7 @@ public class UserContent {
 
     @Column(name = "content_type")
     private String contentType;
+
+    @Column(name = "created_at")
+    private Date createdAt;
 }
