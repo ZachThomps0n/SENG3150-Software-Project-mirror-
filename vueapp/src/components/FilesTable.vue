@@ -17,6 +17,8 @@ const usersContent = ref<UsersContent[]>();
 const bottomSlice = ref<number>(0);
 const topSlice = ref<number>(5);
 
+const presignedUrl = ref<string | null>(null);
+
 const server = computed(() => {
   return store.server;
 });
@@ -79,6 +81,26 @@ function nextFiles() {
   bottomSlice.value = bottomSlice.value + 5;
   topSlice.value = topSlice.value + 5;
 }
+
+function selectFile(userContent: UsersContent) {
+  console.log(userContent);
+  retrieveSignedURL(userContent);
+}
+
+async function retrieveSignedURL(userContent: UsersContent) {
+  const parameters = {
+    fileName: userContent.fileName,
+    key: userContent.s3Key,
+  };
+
+  const response = await axios.get(server.value + "/retrieveFile", {
+    params: parameters,
+  });
+
+  presignedUrl.value = response.data.presignedUrl;
+  console.log(response);
+  console.log(presignedUrl.value);
+}
 </script>
 <template>
   <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
@@ -100,6 +122,7 @@ function nextFiles() {
         <tr
           v-for="userContent in usersContent?.slice(bottomSlice, topSlice)"
           :key="userContent.s3Key"
+          @click="selectFile(userContent)"
         >
           <td class="ps-4 py-3">
             <div class="d-flex align-items-center">
@@ -127,6 +150,10 @@ function nextFiles() {
 </template>
 
 <style scoped>
+.table-hover tbody tr:hover {
+  cursor: pointer;
+}
+
 .table-striped {
   --bs-table-striped-bg: #faf8f8;
   --bs-table-bg: #ffffff;
