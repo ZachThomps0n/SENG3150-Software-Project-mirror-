@@ -56,7 +56,7 @@ public class FileService {
             key = UUID.randomUUID().toString() + "-" + fileName;
         } while(checkDuplicateKey(key));
 
-        String uploadURL = s3Service.generateURL(bucket, key, contentType);
+        String uploadURL = s3Service.generatePutURL(bucket, key, contentType);
         
         fileResponse.setKey(key);
         fileResponse.setUploadURL(uploadURL);
@@ -81,7 +81,7 @@ public class FileService {
             return new ResponseEntity<>(fileResponse, HttpStatus.NOT_ACCEPTABLE);
         }
 
-        String presignedURL = s3Service.generateURL(bucket, key, uContent.getContentType());
+        String presignedURL = s3Service.generateGetURL(bucket, key);
 
         fileResponse.setPresignedURL(presignedURL);
         fileResponse.setContentType(uContent.getContentType());

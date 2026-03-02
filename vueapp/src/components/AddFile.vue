@@ -65,7 +65,7 @@ async function uploadToS3() {
 }
 </script>
 <template>
-  <div class="w-0">
+  <div class="w-100">
     <input
       type="file"
       ref="fileInputRef"

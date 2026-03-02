@@ -82,11 +82,6 @@ function nextFiles() {
   topSlice.value = topSlice.value + 5;
 }
 
-function selectFile(userContent: UsersContent) {
-  console.log(userContent);
-  retrieveSignedURL(userContent);
-}
-
 async function retrieveSignedURL(userContent: UsersContent) {
   const parameters = {
     fileName: userContent.fileName,
@@ -97,9 +92,37 @@ async function retrieveSignedURL(userContent: UsersContent) {
     params: parameters,
   });
 
-  presignedUrl.value = response.data.presignedUrl;
-  console.log(response);
-  console.log(presignedUrl.value);
+  presignedUrl.value = response.data.presignedURL;
+  downloadFile(userContent);
+}
+
+async function downloadFile(userContent: UsersContent) {
+  try {
+    console.log(typeof presignedUrl.value);
+    if (presignedUrl.value == undefined) return;
+
+    const response = await axios.get(presignedUrl.value, {
+      responseType: "blob",
+    });
+
+    const blob = new Blob([response.data], {
+      type: "application/pdf",
+    });
+
+    console.log(response);
+    const url = window.URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", userContent.fileName);
+    document.body.appendChild(link);
+    link.click();
+
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  } catch (e) {
+    console.log("Download failed", e);
+  }
 }
 </script>
 <template>
@@ -122,7 +145,7 @@ async function retrieveSignedURL(userContent: UsersContent) {
         <tr
           v-for="userContent in usersContent?.slice(bottomSlice, topSlice)"
           :key="userContent.s3Key"
-          @click="selectFile(userContent)"
+          @click="retrieveSignedURL(userContent)"
         >
           <td class="ps-4 py-3">
             <div class="d-flex align-items-center">
