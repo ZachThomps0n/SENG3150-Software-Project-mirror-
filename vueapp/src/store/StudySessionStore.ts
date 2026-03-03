@@ -1,0 +1,150 @@
+import { defineStore } from "pinia";
+import type { StudySession } from "../types/StudySession";
+
+interface StudySessionState {
+  sessions: StudySession[];
+  templates: StudySession[];
+  loading: boolean;
+  error: string | null;
+}
+
+const API_BASE = "/api/study-sessions";
+
+export const useStudySessionsStore = defineStore("studySessions", {
+  state: (): StudySessionState => ({
+    sessions: [],
+    templates: [],
+    loading: false,
+    error: null,
+  }),
+
+  actions: {
+    async fetchSessions(userId: number) {
+      this.loading = true;
+      this.error = null;
+      try {
+        const res = await fetch(`${API_BASE}?userId=${userId}`);
+        if (!res.ok) throw new Error("Failed to load sessions");
+        this.sessions = await res.json();
+      } catch (e: any) {
+        this.error = e.message ?? "Error loading sessions";
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async fetchTemplates(userId: number) {
+      this.loading = true;
+      this.error = null;
+      try {
+        const res = await fetch(`${API_BASE}/templates?userId=${userId}`);
+        if (!res.ok) throw new Error("Failed to load templates");
+        this.templates = await res.json();
+      } catch (e: any) {
+        this.error = e.message ?? "Error loading templates";
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async createSession(payload: {
+      userId: number;
+      name: string;
+      notes?: string;
+      sessionDate: string;
+      startTime?: string;
+      durationMinutes?: number;
+      subjects: string[];
+      saveAsTemplate?: boolean;
+      templateSourceId?: number | null;
+    }) {
+      this.loading = true;
+      this.error = null;
+      try {
+        const res = await fetch(API_BASE, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error("Failed to create session");
+        const created: StudySession = await res.json();
+        this.sessions.push(created);
+        return created;
+      } catch (e: any) {
+        this.error = e.message ?? "Error creating session";
+        throw e;
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async updateSession(sessionId: number, payload: any) {
+      this.loading = true;
+      this.error = null;
+      try {
+        const res = await fetch(`${API_BASE}/${sessionId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error("Failed to update session");
+        const updated: StudySession = await res.json();
+        const idx = this.sessions.findIndex((s) => s.id === sessionId);
+        if (idx !== -1) this.sessions[idx] = updated;
+        return updated;
+      } catch (e: any) {
+        this.error = e.message ?? "Error updating session";
+        throw e;
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async createFromTemplate(payload: {
+      templateId: number;
+      userId: number;
+      sessionDate: string;
+      startTime?: string;
+    }) {
+      this.loading = true;
+      this.error = null;
+      try {
+        const res = await fetch(`${API_BASE}/from-template`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error("Failed to create session from template");
+        const created: StudySession = await res.json();
+        this.sessions.push(created);
+        return created;
+      } catch (e: any) {
+        this.error = e.message ?? "Error creating from template";
+        throw e;
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async saveAsTemplate(payload: { sessionId: number; userId: number; templateName?: string }) {
+      this.loading = true;
+      this.error = null;
+      try {
+        const res = await fetch(`${API_BASE}/save-template`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error("Failed to save template");
+        const template: StudySession = await res.json();
+        this.templates.push(template);
+        return template;
+      } catch (e: any) {
+        this.error = e.message ?? "Error saving template";
+        throw e;
+      } finally {
+        this.loading = false;
+      }
+    },
+  },
+});
