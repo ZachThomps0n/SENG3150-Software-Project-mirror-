@@ -35,6 +35,12 @@ async function retrieveSignedURL() {
     alert("Please select a file first");
     return;
   }
+
+  if (selectedFile.value.type !== "application/pdf") {
+    alert("Please upload a pdf only");
+    return;
+  }
+
   const parameters = {
     fileName: selectedFile.value.name,
     size: selectedFile.value.size,

@@ -156,7 +156,7 @@ async function downloadFile(userContent: UsersContent) {
             </div>
           </td>
           <td class="text-secondary small">
-            {{ useDateFormat(userContent.createdAt, "DD MMMM, YYYY HH:mm") }}
+            {{ useDateFormat(userContent.createdAt, "DD/MM/YY, HH:mm") }}
           </td>
           <td class="text-secondary small">
             {{ formatFileSize(userContent.fileSize) }}
@@ -164,10 +164,13 @@ async function downloadFile(userContent: UsersContent) {
         </tr>
       </tbody>
     </table>
-    <div>
-      <button type="button" @click="prevFiles">‹</button>
-
-      <button type="button" @click="nextFiles">›</button>
+    <div class="row">
+      <div class="col-6 d-flex justify-content-end">
+        <button type="button" class="btn-primary" @click="prevFiles">‹</button>
+      </div>
+      <div class="col flex-grow-1">
+        <button type="button" class="btn-primary" @click="nextFiles">›</button>
+      </div>
     </div>
   </div>
 </template>
@@ -184,5 +187,19 @@ async function downloadFile(userContent: UsersContent) {
 
 .table {
   border-radius: 14px;
+}
+
+.btn-primary {
+  background: #ffffff;
+  color: #1e3a8a;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  background: #e5e7eb;
 }
 </style>

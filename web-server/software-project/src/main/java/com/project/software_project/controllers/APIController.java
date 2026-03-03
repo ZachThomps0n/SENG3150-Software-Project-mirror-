@@ -44,8 +44,6 @@ public class APIController {
 
     @PostMapping("/uploadFile")
     public ResponseEntity<?> uploadFile(@RequestBody FileDto.UploadRequest request, HttpServletResponse response) {
-        //TODO: process POST request
-        
         return fileService.uploadFile(request, response);
     }
 
