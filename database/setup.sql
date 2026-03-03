@@ -6,11 +6,6 @@ CREATE SCHEMA IF NOT EXISTS meta;
 CREATE TABLE IF NOT EXISTS user_information.users (
     user_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     password VARCHAR(255) NULL,
-    google_sub VARCHAR(255) NULL,
-    avatar_url VARCHAR(512) NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_users_google_sub (google_sub)
 );
 
 CREATE TABLE IF NOT EXISTS user_information.user_info (
