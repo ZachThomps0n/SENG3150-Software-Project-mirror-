@@ -5,7 +5,9 @@ import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
 import java.time.Duration;
@@ -30,7 +32,7 @@ public class S3Service {
      * @param contentType - Content type specified, generally PDF
      * @return - Valid pre-signed URL
      */
-    public String generateURL(String bucket, String key, String contentType) {
+    public String generatePutURL(String bucket, String key, String contentType) {
         PutObjectRequest objectRequest = PutObjectRequest.builder()
             .bucket(bucket)
             .key(key)
@@ -43,5 +45,25 @@ public class S3Service {
             .build();
 
         return presigner.presignPutObject(presignRequest).url().toString();
+    }
+
+        /**
+     * Generate Pre-signed url for GET requests
+     * @param bucket -  The aws bucket
+     * @param key - The object key from the DB
+     * @return - Valid pre-signed URL
+     */
+    public String generateGetURL(String bucket, String key) {
+        GetObjectRequest objectRequest = GetObjectRequest.builder()
+            .bucket(bucket)
+            .key(key)
+            .build();
+
+        GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
+            .signatureDuration(Duration.ofMinutes(200))
+            .getObjectRequest(objectRequest)
+            .build();
+
+        return presigner.presignGetObject(presignRequest).url().toString();
     }
 }

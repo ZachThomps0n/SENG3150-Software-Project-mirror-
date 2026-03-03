@@ -6,20 +6,22 @@ import FilesTable from "../components/FilesTable.vue";
 import router from "../router/router";
 
 const updateTable = ref<boolean>(false);
+
+const presignedURL = ref<string | undefined>(undefined);
 </script>
 <template>
   <section class="card dash-card files-card">
     <div class="row">
-      <h2 class="card-title col-8">My Files</h2>
+      <h2 class="card-title col-4">My Files</h2>
       <button
-        class="btn-ghost small"
+        class="btn-ghost small col-4"
         type="button"
         @click="router.push('/files')"
       >
         Go to Files
       </button>
       <AddFile
-        class="col-4"
+        class="col flex-grow-1"
         style="padding-left: 10%"
         @updateTable="updateTable = !updateTable"
       />

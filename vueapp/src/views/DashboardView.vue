@@ -14,7 +14,6 @@ const subjectsStore = useSubjectsStore();
 // shows only a few items on dashboard
 const dashboardFiles = computed(() => filesStore.recentFiles.slice(0, 3));
 const dashboardSubjects = computed(() => subjectsStore.subjects.slice(0, 2));
-import AddFile from "@/components/AddFile.vue";
 import FileOverview from "./FileOverview.vue";
 
 /* -------- Calendar state -------- */
@@ -272,49 +271,6 @@ function deleteSession(id: string) {
           </p>
         </section>
 
-        <!-- My Files (now shows names but still “dashboard-style”)
-        <section class="card dash-card files-card">
-          <div class="card-head">
-            <h2 class="card-title">My Files</h2>
-            <button
-              class="link-pill"
-              type="button"
-              @click="router.push('/files')"
-            >
-              View all
-            </button>
-          </div>
-
-          <div class="files-box">
-            <template v-if="dashboardFiles.length === 0">
-              <p class="files-text">
-                No files uploaded yet.<br />
-                Add your notes, quizzes, flashcards, or PDFs in
-                <strong>Files</strong>.
-              </p>
-            </template>
-
-            <template v-else>
-              <ul class="mini-list">
-                <li v-for="f in dashboardFiles" :key="f.id" class="mini-item">
-                  <span class="mini-name">{{ f.name }}</span>
-                  <span class="mini-meta">
-                    {{ new Date(f.uploadedAt).toLocaleDateString() }}
-                  </span>
-                </li>
-              </ul>
-
-              <button
-                class="btn-ghost small"
-                type="button"
-                @click="router.push('/files')"
-              >
-                Upload / Manage files
-              </button>
-            </template>
-          </div>
-        </section> -->
-        <!-- My Files -->
         <FileOverview />
       </div>
 

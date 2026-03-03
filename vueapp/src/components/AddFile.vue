@@ -35,6 +35,12 @@ async function retrieveSignedURL() {
     alert("Please select a file first");
     return;
   }
+
+  if (selectedFile.value.type !== "application/pdf") {
+    alert("Please upload a pdf only");
+    return;
+  }
+
   const parameters = {
     fileName: selectedFile.value.name,
     size: selectedFile.value.size,
@@ -65,7 +71,7 @@ async function uploadToS3() {
 }
 </script>
 <template>
-  <div class="w-0">
+  <div class="w-100">
     <input
       type="file"
       ref="fileInputRef"

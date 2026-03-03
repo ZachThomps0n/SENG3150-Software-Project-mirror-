@@ -17,6 +17,8 @@ const usersContent = ref<UsersContent[]>();
 const bottomSlice = ref<number>(0);
 const topSlice = ref<number>(5);
 
+const presignedUrl = ref<string | null>(null);
+
 const server = computed(() => {
   return store.server;
 });
@@ -79,6 +81,49 @@ function nextFiles() {
   bottomSlice.value = bottomSlice.value + 5;
   topSlice.value = topSlice.value + 5;
 }
+
+async function retrieveSignedURL(userContent: UsersContent) {
+  const parameters = {
+    fileName: userContent.fileName,
+    key: userContent.s3Key,
+  };
+
+  const response = await axios.get(server.value + "/retrieveFile", {
+    params: parameters,
+  });
+
+  presignedUrl.value = response.data.presignedURL;
+  downloadFile(userContent);
+}
+
+async function downloadFile(userContent: UsersContent) {
+  try {
+    console.log(typeof presignedUrl.value);
+    if (presignedUrl.value == undefined) return;
+
+    const response = await axios.get(presignedUrl.value, {
+      responseType: "blob",
+    });
+
+    const blob = new Blob([response.data], {
+      type: "application/pdf",
+    });
+
+    console.log(response);
+    const url = window.URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", userContent.fileName);
+    document.body.appendChild(link);
+    link.click();
+
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  } catch (e) {
+    console.log("Download failed", e);
+  }
+}
 </script>
 <template>
   <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
@@ -100,6 +145,7 @@ function nextFiles() {
         <tr
           v-for="userContent in usersContent?.slice(bottomSlice, topSlice)"
           :key="userContent.s3Key"
+          @click="retrieveSignedURL(userContent)"
         >
           <td class="ps-4 py-3">
             <div class="d-flex align-items-center">
@@ -110,7 +156,7 @@ function nextFiles() {
             </div>
           </td>
           <td class="text-secondary small">
-            {{ useDateFormat(userContent.createdAt, "DD MMMM, YYYY HH:mm") }}
+            {{ useDateFormat(userContent.createdAt, "DD/MM/YY, HH:mm") }}
           </td>
           <td class="text-secondary small">
             {{ formatFileSize(userContent.fileSize) }}
@@ -118,15 +164,22 @@ function nextFiles() {
         </tr>
       </tbody>
     </table>
-    <div>
-      <button type="button" @click="prevFiles">‹</button>
-
-      <button type="button" @click="nextFiles">›</button>
+    <div class="row">
+      <div class="col-6 d-flex justify-content-end">
+        <button type="button" class="btn-primary" @click="prevFiles">‹</button>
+      </div>
+      <div class="col flex-grow-1">
+        <button type="button" class="btn-primary" @click="nextFiles">›</button>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
+.table-hover tbody tr:hover {
+  cursor: pointer;
+}
+
 .table-striped {
   --bs-table-striped-bg: #faf8f8;
   --bs-table-bg: #ffffff;
@@ -134,5 +187,19 @@ function nextFiles() {
 
 .table {
   border-radius: 14px;
+}
+
+.btn-primary {
+  background: #ffffff;
+  color: #1e3a8a;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  background: #e5e7eb;
 }
 </style>

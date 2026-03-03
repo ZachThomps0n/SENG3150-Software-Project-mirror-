@@ -51,17 +51,15 @@ public class FileService {
 
         String key;
 
-        //Add search feature to check if existing key exists
         do {
             key = UUID.randomUUID().toString() + "-" + fileName;
         } while(checkDuplicateKey(key));
 
-        String uploadURL = s3Service.generateURL(bucket, key, contentType);
+        String uploadURL = s3Service.generatePutURL(bucket, key, contentType);
         
         fileResponse.setKey(key);
         fileResponse.setUploadURL(uploadURL);
-        
-        //Insert key once checked for duplicates
+
         saveS3Key(fileName, contentType, size, key);
         
         return new ResponseEntity<>(fileResponse, HttpStatus.OK);
@@ -81,7 +79,7 @@ public class FileService {
             return new ResponseEntity<>(fileResponse, HttpStatus.NOT_ACCEPTABLE);
         }
 
-        String presignedURL = s3Service.generateURL(bucket, key, uContent.getContentType());
+        String presignedURL = s3Service.generateGetURL(bucket, key);
 
         fileResponse.setPresignedURL(presignedURL);
         fileResponse.setContentType(uContent.getContentType());
@@ -113,7 +111,6 @@ public class FileService {
         return userContentRepository.findByUserID(userId);
     }
 
-    //Save userContent with the S3Key
     public void saveS3Key(String fileName, String contentType, Long size, String key) {
         UserContent uContent = new UserContent();
         User u = new User();
