@@ -5,7 +5,7 @@ CREATE SCHEMA IF NOT EXISTS meta;
 
 CREATE TABLE IF NOT EXISTS user_information.users (
     user_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    password VARCHAR(255) NOT NULL
+    password VARCHAR(255) NULL,
 );
 
 CREATE TABLE IF NOT EXISTS user_information.user_info (
@@ -15,7 +15,10 @@ CREATE TABLE IF NOT EXISTS user_information.user_info (
     lastName VARCHAR(200),
     phoneNumber VARCHAR(200),
     PRIMARY KEY (user_id),
-    CONSTRAINT fk_user FOREIGN KEY (user_id) REFERENCES user_information.users(user_id) ON DELETE CASCADE
+    CONSTRAINT fk_user
+      FOREIGN KEY (user_id)
+      REFERENCES user_information.users(user_id)
+      ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS meta.migrations (
