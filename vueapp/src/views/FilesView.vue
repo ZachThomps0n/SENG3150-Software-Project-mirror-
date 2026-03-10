@@ -1,18 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, toRef, watch } from "vue";
-import { useFilesStore } from "../store/filesStore";
-import { useSubjectsStore } from "../store/subjectsStore";
 import FilesTable from "../components/FilesTable.vue";
 import { useStore } from "../store/store";
 import axios from "axios";
 import type { UsersContent } from "../types/FileTypes";
-
-interface Course {
-  course_id: number;
-  course_code: string;
-  semester: number;
-  year: Date;
-}
 
 const props = defineProps<{
   updateTableTrigger: boolean;
@@ -39,14 +30,6 @@ onMounted(() => {
 watch(trigger, () => {
   getAllUserFiles();
 });
-
-function readAsDataUrl(file: File) {
-  return new Promise<string>((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.readAsDataURL(file);
-  });
-}
 
 async function getAllUserFiles() {
   try {
@@ -76,7 +59,7 @@ const filesByCourse = computed(() => {
   usersContent.value.forEach((file: any) => {
     groups[file.course.course_id]?.push(file);
   });
-  console.log(groups);
+
   return groups;
 });
 

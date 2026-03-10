@@ -9,7 +9,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.project.software_project.dtos.DashconfigDto;
-import com.project.software_project.dtos.DashconfigDto.DashconfigRequest;
 import com.project.software_project.repositories.UserCoursesRepository;
 import com.project.software_project.entities.Course;
 import com.project.software_project.entities.UserCourses;
@@ -30,7 +29,7 @@ public class DashconfigService {
     @Autowired
     private final UserCoursesRepository userCoursesRepository;
 
-    public ResponseEntity<DashconfigDto.DashconfigResponse> dashconfig(@RequestBody DashconfigRequest request, HttpServletResponse response) {
+    public ResponseEntity<DashconfigDto.DashconfigResponse> dashconfig(@RequestBody DashconfigDto.DashconfigRequest request, HttpServletResponse response) {
         DashconfigDto.DashconfigResponse configResponse = new DashconfigDto.DashconfigResponse();
         try {
     

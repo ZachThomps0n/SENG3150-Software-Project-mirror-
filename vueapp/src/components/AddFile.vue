@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, triggerRef } from "vue";
+import { computed, ref } from "vue";
 import { useStore } from "../store/store";
 import axios from "axios";
 
@@ -59,7 +59,6 @@ async function retrieveSignedURL() {
   presignedUrl.value = response.data.uploadURL;
 
   if (s3Key.value != null && presignedUrl.value != null) {
-    // store.addUserFiles(s3Key.value, parameters.fileName);
     store.fetchUserFiles();
     uploadToS3();
   }
@@ -74,8 +73,7 @@ async function uploadToS3() {
         "Content-Type": selectedFile.value.type,
       },
     });
-
-    // emits("updateTable");
+    emits("close");
   } catch (e) {
     console.log(e);
   }

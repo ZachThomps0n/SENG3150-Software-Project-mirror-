@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import axios from "axios";
 import { useStore } from "../store/store";
-import { computed, onMounted, ref, toRef, watch } from "vue";
+import { computed, ref } from "vue";
 import type { UsersContent } from "../types/FileTypes";
 import { useDateFormat } from "@vueuse/core";
 

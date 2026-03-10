@@ -1,6 +1,6 @@
 import axios from "axios";
 import { defineStore } from "pinia";
-import type { Course, DashConfig } from "../types/General.types";
+import type { DashConfig } from "../types/General.types";
 import type { UsersContent } from "../types/FileTypes";
 
 export const useStore = defineStore("main", {

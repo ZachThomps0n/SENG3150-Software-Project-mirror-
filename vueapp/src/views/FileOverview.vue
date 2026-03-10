@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
-import { useStore } from "../store/store";
+import { ref } from "vue";
 import AddFile from "../components/AddFile.vue";
 import FilesTable from "../components/DashboardFilesTable.vue";
 import router from "../router/router";
 
 const updateTable = ref<boolean>(false);
 
-const presignedURL = ref<string | undefined>(undefined);
 const isModalOpen = ref<boolean>(false);
 </script>
 <template>
@@ -36,7 +34,7 @@ const isModalOpen = ref<boolean>(false);
     </div>
 
     <div class="pt-2">
-      <FilesTable class="m-0 p-0" :updateTableTrigger="updateTable" />
+      <FilesTable class="m-0 p-0" />
     </div>
   </section>
 </template>

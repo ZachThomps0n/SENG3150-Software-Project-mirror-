@@ -1,19 +1,12 @@
 <script setup lang="ts">
 import axios from "axios";
 import { useStore } from "../store/store";
-import { computed, onMounted, ref, toRef, watch } from "vue";
+import { computed, ref } from "vue";
 import type { UsersContent } from "../types/FileTypes";
 import { useDateFormat } from "@vueuse/core";
 
-const props = defineProps<{
-  updateTableTrigger: boolean;
-}>();
-
-const trigger = toRef(props, "updateTableTrigger");
-
 const store = useStore();
 
-const usersContent = ref<UsersContent[]>();
 const bottomSlice = ref<number>(0);
 const topSlice = ref<number>(5);
 
@@ -23,34 +16,9 @@ const server = computed(() => {
   return store.server;
 });
 
-onMounted(() => {
-  // getAllUserFiles();
-});
-
-watch(trigger, () => {
-  // getAllUserFiles();
-});
-
 const userFiles = computed(() => {
   return store.allFiles;
-  return;
 });
-
-// async function getAllUserFiles() {
-//   try {
-//     const requestData = {
-//       userId: 1,
-//     };
-
-//     const response = await axios.get(server.value + "/allUserFiles", {
-//       params: requestData,
-//     });
-
-//     usersContent.value = response.data.usersContent;
-//   } catch (e) {
-//     console.log(e);
-//   }
-// }
 
 function formatFileSize(bytes: number) {
   if (bytes == 0) return 0;

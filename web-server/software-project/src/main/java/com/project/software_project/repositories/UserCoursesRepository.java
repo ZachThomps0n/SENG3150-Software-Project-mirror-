@@ -7,7 +7,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.project.software_project.compositeKeys.UserCourseId;
-import com.project.software_project.entities.Course;
 import com.project.software_project.entities.UserCourses;
 
 public interface UserCoursesRepository extends JpaRepository<UserCourses, UserCourseId> {
