@@ -2,67 +2,24 @@
 import axios from "axios";
 import { useStore } from "../store/store";
 import { computed, onMounted, ref, toRef, watch } from "vue";
-import { UsersContent } from "../types/FileTypes";
+import type { UsersContent } from "../types/FileTypes";
 import { useDateFormat } from "@vueuse/core";
 
-const props = defineProps<{
-  updateTableTrigger: boolean;
-}>();
-
-const trigger = toRef(props, "updateTableTrigger");
-
 const store = useStore();
-
-const usersContent = ref<UsersContent[]>();
-const bottomSlice = ref<number>(0);
-const topSlice = ref<number>(5);
-
-const presignedUrl = ref<string | null>(null);
+const props = defineProps<{
+  courseID: number;
+  userID: number;
+  files: UsersContent[];
+}>();
 
 const server = computed(() => {
   return store.server;
 });
 
-onMounted(() => {
-  getAllUserFiles();
-});
-
-watch(trigger, () => {
-  getAllUserFiles();
-});
-
-async function getAllUserFiles() {
-  try {
-    const requestData = {
-      userId: 1,
-    };
-
-    const response = await axios.get(server.value + "/allUserFiles", {
-      params: requestData,
-    });
-
-    usersContent.value = response.data.usersContent;
-  } catch (e) {
-    console.log(e);
-  }
-}
-
-function formatFileSize(bytes: number) {
-  if (bytes == 0) return 0;
-  const decimalPoints = 2;
-  let formattedFileSize;
-
-  const megaBytes = Math.pow(1024, 2);
-  const conversion = bytes / megaBytes;
-  formattedFileSize = conversion.toFixed(decimalPoints) + "MB";
-
-  if (conversion > 1000) {
-    const gigaBytes = megaBytes / 1024;
-    formattedFileSize = gigaBytes.toFixed(decimalPoints) + "GB";
-  }
-
-  return formattedFileSize;
-}
+const usersContent = ref<UsersContent[]>();
+const bottomSlice = ref<number>(0);
+const topSlice = ref<number>(5);
+const presignedUrl = ref<string | null>(null);
 
 function prevFiles() {
   if (bottomSlice.value == 0) return;
@@ -98,7 +55,6 @@ async function retrieveSignedURL(userContent: UsersContent) {
 
 async function downloadFile(userContent: UsersContent) {
   try {
-    console.log(typeof presignedUrl.value);
     if (presignedUrl.value == undefined) return;
 
     const response = await axios.get(presignedUrl.value, {
@@ -109,7 +65,6 @@ async function downloadFile(userContent: UsersContent) {
       type: "application/pdf",
     });
 
-    console.log(response);
     const url = window.URL.createObjectURL(blob);
 
     const link = document.createElement("a");
@@ -123,6 +78,23 @@ async function downloadFile(userContent: UsersContent) {
   } catch (e) {
     console.log("Download failed", e);
   }
+}
+
+function formatFileSize(bytes: number) {
+  if (bytes == 0) return 0;
+  const decimalPoints = 2;
+  let formattedFileSize;
+
+  const megaBytes = Math.pow(1024, 2);
+  const conversion = bytes / megaBytes;
+  formattedFileSize = conversion.toFixed(decimalPoints) + "MB";
+
+  if (conversion > 1000) {
+    const gigaBytes = megaBytes / 1024;
+    formattedFileSize = gigaBytes.toFixed(decimalPoints) + "GB";
+  }
+
+  return formattedFileSize;
 }
 </script>
 <template>
@@ -143,7 +115,7 @@ async function downloadFile(userContent: UsersContent) {
       </thead>
       <tbody>
         <tr
-          v-for="userContent in usersContent?.slice(bottomSlice, topSlice)"
+          v-for="userContent in files?.slice(bottomSlice, topSlice)"
           :key="userContent.s3Key"
           @click="retrieveSignedURL(userContent)"
         >
@@ -174,32 +146,3 @@ async function downloadFile(userContent: UsersContent) {
     </div>
   </div>
 </template>
-
-<style scoped>
-.table-hover tbody tr:hover {
-  cursor: pointer;
-}
-
-.table-striped {
-  --bs-table-striped-bg: #faf8f8;
-  --bs-table-bg: #ffffff;
-}
-
-.table {
-  border-radius: 14px;
-}
-
-.btn-primary {
-  background: #ffffff;
-  color: #1e3a8a;
-  border: none;
-  border-radius: 10px;
-  padding: 10px 14px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.btn-primary:hover {
-  background: #e5e7eb;
-}
-</style>

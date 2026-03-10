@@ -2,12 +2,13 @@
 import { computed, ref, watch } from "vue";
 import { useStore } from "../store/store";
 import AddFile from "../components/AddFile.vue";
-import FilesTable from "../components/FilesTable.vue";
+import FilesTable from "../components/DashboardFilesTable.vue";
 import router from "../router/router";
 
 const updateTable = ref<boolean>(false);
 
 const presignedURL = ref<string | undefined>(undefined);
+const isModalOpen = ref<boolean>(false);
 </script>
 <template>
   <section class="card dash-card files-card">
@@ -20,10 +21,17 @@ const presignedURL = ref<string | undefined>(undefined);
       >
         Go to Files
       </button>
+      <button
+        class="col flex-grow-1 btn-primary addBtn"
+        type="button"
+        @click="isModalOpen = true"
+      >
+        Upload File
+      </button>
       <AddFile
-        class="col flex-grow-1"
-        style="padding-left: 10%"
+        :show="isModalOpen"
         @updateTable="updateTable = !updateTable"
+        @close="isModalOpen = false"
       />
     </div>
 

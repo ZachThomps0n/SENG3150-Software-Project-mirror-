@@ -9,14 +9,18 @@ import org.slf4j.LoggerFactory;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.project.software_project.dtos.FileDto;
+import com.project.software_project.entities.Course;
 // import com.project.software_project.dtos.UserContentProjection;
 import com.project.software_project.entities.User;
 import com.project.software_project.entities.UserContent;
+import com.project.software_project.repositories.CourseRepository;
 import com.project.software_project.repositories.UserContentRepository;
 import com.project.software_project.infrastructure.storage.s3.S3Service;
 
@@ -34,6 +38,9 @@ public class FileService {
 
     @Autowired
     private final UserContentRepository userContentRepository;
+
+    @Autowired
+    private final CourseRepository courseRepository;
 
     @Autowired
     private final S3Service s3Service;
@@ -60,7 +67,9 @@ public class FileService {
         fileResponse.setKey(key);
         fileResponse.setUploadURL(uploadURL);
 
-        saveS3Key(fileName, contentType, size, key);
+        Course c = courseRepository.findById(request.getCourseID()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Course Not Found"));
+
+        saveS3Key(fileName, contentType, size, key, c);
         
         return new ResponseEntity<>(fileResponse, HttpStatus.OK);
     }
@@ -91,7 +100,7 @@ public class FileService {
         FileDto.RetrieveAllResponse fileResponse = new FileDto.RetrieveAllResponse();
 
         List<UserContent> allUserContent = getAllUserContentByUserID(request.getUserId());
-        System.out.println(allUserContent.getFirst().getCreatedAt());
+        System.out.println(allUserContent.getFirst().getCourse());
         fileResponse.setUsersContent(allUserContent);
 
         return new ResponseEntity<>(fileResponse, HttpStatus.OK);
@@ -111,7 +120,7 @@ public class FileService {
         return userContentRepository.findByUserID(userId);
     }
 
-    public void saveS3Key(String fileName, String contentType, Long size, String key) {
+    public void saveS3Key(String fileName, String contentType, Long size, String key, Course course) {
         UserContent uContent = new UserContent();
         User u = new User();
         try {
@@ -122,6 +131,7 @@ public class FileService {
             uContent.setContentType(contentType);
             uContent.setFileSize(size);
             uContent.setS3Key(key);
+            uContent.setCourse(course);
 
             userContentRepository.save(uContent);
         } catch (Error e) {
