@@ -9,8 +9,6 @@ FOREIGN KEY (course_id)
 REFERENCES course_information.courses(course_id)
 ON DELETE SET NULL;
 
-
-
 INSERT INTO meta.migrations (version_id, description, executed_at)
 VALUES ("0_0_4", "Add course FK to user content", NOW());
 
