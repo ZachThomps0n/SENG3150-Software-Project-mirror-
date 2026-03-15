@@ -27,7 +27,7 @@ public class User_info {
 
     @Id
     @Column(name = "user_id")
-    private Long user_id;
+    private Long userId;
 
     @OneToOne
     // @OneToOne(optional = false)

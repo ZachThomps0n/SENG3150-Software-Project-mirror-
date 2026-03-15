@@ -16,18 +16,17 @@ public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "user_id")
-    private Long user_id;
+    private Long userId;
 
     @Column(name = "password")
     private String password;
 
-    // (Google unique ID)
-    @Column(name = "google_sub", unique = true)
-    private String googleSub;
+    @Column(name = "provider", nullable = false)
+    private String provider; // e.g., "GOOGLE"
 
-    // (profile picture)
-    @Column(name = "avatar_url")
-    private String avatarUrl;
+    // (Google unique ID)
+    @Column(name = "google_sub", nullable = false, unique = true)
+    private String googleSub;
 
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
     @PrimaryKeyJoinColumn

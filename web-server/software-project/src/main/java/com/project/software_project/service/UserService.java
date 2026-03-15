@@ -23,20 +23,20 @@ import lombok.AllArgsConstructor;
 public class UserService {
 
     @Autowired
-    private final UserInfoRepository userInfoRepo;
+    private  UserInfoRepository userInfoRepo;
 
     @Autowired
-    private final UserRepository userRepo;
+    private UserRepository userRepo;
 
     @Autowired
-    private final AuthService authService;
+    private AuthService authService;
 
     public boolean verifyLogin(String email, String password) {
         User_info user_info = getUserByEmail(email);
 
         if (user_info  == null) return false; //Check user exists
 
-        User u = getUserById(user_info.getUser_id());
+        User u = getUserById(user_info.getUserId());
 
         boolean correctPassword = authService.verifyPassword(password, u.getPassword());
 

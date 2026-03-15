@@ -1,7 +1,7 @@
 <template>
   <main class="faq-home">
     <section class="faq-hero">
-      <h1>Frequently Asked Questions</h1>
+      <h1>FAQs</h1>
       <p class="faq-subtitle">
         Common questions about using StudyBuddy.
       </p>

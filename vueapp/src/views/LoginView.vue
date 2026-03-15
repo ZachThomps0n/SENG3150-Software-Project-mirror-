@@ -14,17 +14,39 @@ declare global {
   }
 }
 
-function handleGoogleCredentialResponse(response: any) {
-  console.log("Google ID token:", response.credential);
+async function handleGoogleCredentialResponse(response: any) {
+  try {
+    const res = await fetch("http://localhost:8080/api/auth/google", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        credential: response.credential,
+      }),
+    });
 
-  localStorage.setItem(
-    "studybuddy_notice",
-    JSON.stringify({
-      type: "success",
-      message: "Successfully signed in to StudyBuddy."
-    })
-  );
-  router.push("/dashboard");
+    if (!res.ok) {
+      throw new Error("Google login failed.");
+    }
+
+    const data = await res.json();
+
+    localStorage.setItem(
+      "studybuddy_notice",
+      JSON.stringify({
+        type: "success",
+        message: data.message,
+      })
+    );
+
+    localStorage.setItem("studybuddy_user", JSON.stringify(data));
+
+    router.push("/dashboard");
+  } catch (err) {
+    error.value = "Unable to sign in with Google right now.";
+    console.error(err);
+  }
 }
 
 onMounted(() => {
