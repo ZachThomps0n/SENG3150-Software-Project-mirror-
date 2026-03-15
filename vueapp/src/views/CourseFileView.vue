@@ -4,9 +4,11 @@ import FilesTable from "../components/FilesTable.vue";
 import { useStore } from "../store/store";
 import axios from "axios";
 import type { Content } from "../types/FileTypes";
+import type { Course } from "../types/General.types";
 
 const props = defineProps<{
   updateTableTrigger: boolean;
+  course: Course;
 }>();
 
 const store = useStore();
@@ -110,25 +112,25 @@ const courseFiles = computed(() => {
           </div>
         </header>
 
-        <div v-for="course in userCourses">
-          <!-- To be pulled from Canvas API -->
-          <section class="head" style="color: white">
-            Course Files - {{ course.course_code }}
-          </section>
-          <FilesTable
-            :courseID="course.course_id"
-            :userID="1"
-            :files="courseFiles[course.course_id] || []"
-          />
-          <section class="head" style="color: white">
-            Personal Files - {{ course.course_code }}
-          </section>
-          <FilesTable
-            :courseID="course.course_id"
-            :userID="1"
-            :files="userFilesByCourse[course.course_id] || []"
-          />
-        </div>
+        <!-- <div v-for="course in userCourses"> -->
+        <!-- To be pulled from Canvas API -->
+        <section class="head" style="color: white">
+          Course Files - {{ course.course_code }}
+        </section>
+        <FilesTable
+          :courseID="course.course_id"
+          :userID="1"
+          :files="courseFiles[course.course_id] || []"
+        />
+        <section class="head" style="color: white">
+          Personal Files - {{ course.course_code }}
+        </section>
+        <FilesTable
+          :courseID="course.course_id"
+          :userID="1"
+          :files="userFilesByCourse[course.course_id] || []"
+        />
+        <!-- </div> -->
       </section>
     </main>
   </div>

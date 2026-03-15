@@ -70,8 +70,7 @@ public class DashconfigService {
         DashconfigDto.DashconfigResponse configResponse = new DashconfigDto.DashconfigResponse();
         try {    
             List<UserCourses> userCourses = userCoursesRepository.findUsersCurrentCourses(request.getUserId());
-
-
+            
             List<Course> courses = userCourses.stream().map(UserCourses::getCourse).toList();
 
             for(int i = 0; i < courses.size(); i++) {
