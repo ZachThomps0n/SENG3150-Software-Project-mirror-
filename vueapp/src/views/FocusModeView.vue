@@ -7,7 +7,7 @@ const focusMinutes = ref<number>(25);
 const breakMinutes = ref<number>(5);
 const cyclesTotal = ref<number>(4);
 
-const cycleIndex = ref<number>(1); // 1..cyclesTotal
+const cycleIndex = ref<number>(1);
 const phase = ref<Phase>("focus");
 const running = ref<boolean>(false);
 
@@ -20,18 +20,23 @@ const mmss = computed(() => {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 });
 
-const phaseLabel = computed(() => (phase.value === "focus" ? "Focus block" : "Break"));
-const upNextLabel = computed(() => (phase.value === "focus" ? "Next break" : "Next focus block"));
-const upNextMinutes = computed(() => (phase.value === "focus" ? breakMinutes.value : focusMinutes.value));
+const phaseLabel = computed(() =>
+  phase.value === "focus" ? "Focus Block" : "Break"
+);
 
 const progressPct = computed(() => {
-  const total = (phase.value === "focus" ? focusMinutes.value : breakMinutes.value) * 60;
+  const total =
+    (phase.value === "focus" ? focusMinutes.value : breakMinutes.value) * 60;
   if (total <= 0) return 0;
-  return Math.min(100, Math.max(0, Math.round(((total - secondsLeft.value) / total) * 100)));
+  return Math.min(
+    100,
+    Math.max(0, Math.round(((total - secondsLeft.value) / total) * 100))
+  );
 });
 
 function syncSecondsForPhase() {
-  secondsLeft.value = (phase.value === "focus" ? focusMinutes.value : breakMinutes.value) * 60;
+  secondsLeft.value =
+    (phase.value === "focus" ? focusMinutes.value : breakMinutes.value) * 60;
 }
 
 function start() {
@@ -44,16 +49,13 @@ function start() {
       return;
     }
 
-    // phase finished -> switch phase
     if (phase.value === "focus") {
       phase.value = "break";
     } else {
-      // break finished -> next cycle
       if (cycleIndex.value < cyclesTotal.value) {
         cycleIndex.value += 1;
         phase.value = "focus";
       } else {
-        // completed all cycles
         stop();
         return;
       }
@@ -79,14 +81,12 @@ function reset() {
 }
 
 function skip() {
-  // skip current phase
   if (phase.value === "focus") {
     phase.value = "break";
     syncSecondsForPhase();
     return;
   }
 
-  // skipping break goes to next focus cycle if available
   if (cycleIndex.value < cyclesTotal.value) {
     cycleIndex.value += 1;
     phase.value = "focus";
@@ -96,7 +96,6 @@ function skip() {
   }
 }
 
-// If user changes settings while NOT running, update time immediately
 watch([focusMinutes, breakMinutes], () => {
   if (!running.value) syncSecondsForPhase();
 });
@@ -109,58 +108,56 @@ onBeforeUnmount(() => stop());
 </script>
 
 <template>
-  <main class="page focus">
-    <header class="focus__header">
-      <h1>Focus Mode</h1>
-      <p>Work in focused blocks, then reset with short breaks.</p>
+  <main class="page focus-page">
+    <header class="focus-header">
+      <h1 class="page-title">Focus Mode</h1>
+      <p class="page-subtitle">
+        Work in focused blocks, then reset with short breaks.
+      </p>
     </header>
 
-    <div class="grid">
-      <!-- LEFT: Timer card -->
-      <section class="card timer-card">
-        <div class="timer-card__top">
+    <div class="focus-layout">
+      <!-- LEFT: Timer -->
+      <section class="focus-card timer-card">
+        <div class="timer-top">
           <div>
             <div class="pill">{{ phaseLabel }}</div>
             <div class="subtle">Current cycle</div>
           </div>
 
-          <div class="cycle">
+          <div class="cycle-box">
             <div class="subtle">Cycle</div>
-            <div class="cycle__num">{{ cycleIndex }}/{{ cyclesTotal }}</div>
+            <div class="cycle-num">{{ cycleIndex }}/{{ cyclesTotal }}</div>
           </div>
         </div>
 
         <div class="time">{{ mmss }}</div>
 
         <div class="progress">
-          <div class="progress__bar" :style="{ width: progressPct + '%' }"></div>
+          <div class="progress-bar" :style="{ width: progressPct + '%' }"></div>
         </div>
-        <div class="progress__meta">
+
+        <div class="progress-meta">
           <span>{{ progressPct }}%</span>
-          <span v-if="running" class="subtle">Running…</span>
-          <span v-else class="subtle">Paused</span>
+          <span class="subtle">{{ running ? "Running..." : "Paused" }}</span>
         </div>
 
         <div class="actions">
-          <button class="btn btn--ghost" type="button" @click="reset">Reset</button>
-          <button
-            class="btn btn--primary"
-            type="button"
-            @click="running ? stop() : start()"
-          >
+          <button class="btn-ghost" type="button" @click="reset">Reset</button>
+          <button class="btn-primary" type="button" @click="running ? stop() : start()">
             {{ running ? "Pause" : "Start" }}
           </button>
-          <button class="btn btn--ghost" type="button" @click="skip">Skip</button>
+          <button class="btn-ghost" type="button" @click="skip">Skip</button>
         </div>
 
-        <div class="tip">
-          <strong>Tip:</strong> Use breaks to stand up, drink water, or reset your eyes.
+        <div class="tip-box">
+          <strong>Tip:</strong> Use breaks to stand up, drink water, or rest your eyes.
         </div>
       </section>
 
-      <!-- RIGHT: Settings + Up Next -->
-      <aside class="card settings-card">
-        <h2>Timer Settings</h2>
+      <!-- RIGHT: Settings -->
+      <aside class="focus-card settings-card">
+        <h2 class="card-title">Timer Settings</h2>
 
         <div class="form">
           <div class="field">
@@ -209,26 +206,24 @@ onBeforeUnmount(() => stop());
         <h3 class="upnext-title">Up Next</h3>
 
         <div class="upnext">
-          <div class="upnext__item">
-            <div class="upnext__label">Next focus block</div>
-            <div class="upnext__value">
-             {{ focusMinutes }} min
-            </div>
+          <div class="upnext-item">
+            <div class="upnext-label">Next focus block</div>
+            <div class="upnext-value">{{ focusMinutes }} min</div>
           </div>
 
-          <div class="upnext__item">
-            <div class="upnext__label">Next break</div>
-            <div class="upnext__value">
-              {{ breakMinutes }} min
-            </div>
+          <div class="upnext-item">
+            <div class="upnext-label">Next break</div>
+            <div class="upnext-value">{{ breakMinutes }} min</div>
           </div>
         </div>
 
-        <div class="locked" v-if="running">
-          Settings are locked while the timer is running to avoid confusion.
-        </div>
-        <div class="locked" v-else>
-          You can edit settings now. Press <strong>Start</strong> when ready.
+        <div class="locked">
+          <span v-if="running">
+            Settings are locked while the timer is running to avoid confusion.
+          </span>
+          <span v-else>
+            You can edit settings now. Press <strong>Start</strong> when ready.
+          </span>
         </div>
       </aside>
     </div>
@@ -236,47 +231,59 @@ onBeforeUnmount(() => stop());
 </template>
 
 <style scoped>
-/* Matches your dashboard vibe: big spacing + readable text on blue */
-.focus__header h1 {
-  margin: 0 0 6px;
-  font-size: 40px;
-  letter-spacing: -0.02em;
+.focus-page {
+  min-height: calc(100vh - 140px);
+  padding-top: 24px;
+  padding-bottom: 40px;
   color: #ffffff;
 }
 
-.focus__header p {
-  margin: 0 0 16px;
-  color: rgba(255, 255, 255, 0.85);
+.focus-header {
+  margin-bottom: 20px;
 }
 
-.grid {
+.page-title {
+  margin: 0 0 8px;
+  color: #ffffff;
+  font-size: 44px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.page-subtitle {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 16px;
+}
+
+.focus-layout {
   display: grid;
   grid-template-columns: 1.2fr 0.8fr;
-  gap: 18px; /* space between columns */
+  gap: 22px;
   align-items: start;
 }
 
 @media (max-width: 980px) {
-  .grid {
+  .focus-layout {
     grid-template-columns: 1fr;
   }
 }
 
-/* Card baseline (works with your existing .card too) */
-.card {
+.focus-card {
   border-radius: 18px;
-  padding: 18px;
-  background: rgba(255, 255, 255, 0.12);
+  padding: 22px;
+  background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   color: #ffffff;
 }
 
-.timer-card__top {
+.timer-top {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .pill {
@@ -285,7 +292,8 @@ onBeforeUnmount(() => stop());
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.18);
-  font-weight: 700;
+  font-weight: 800;
+  color: #ffffff;
 }
 
 .subtle {
@@ -293,16 +301,23 @@ onBeforeUnmount(() => stop());
   color: rgba(255, 255, 255, 0.75);
 }
 
-.cycle__num {
-  font-weight: 800;
-  font-size: 18px;
+.cycle-box {
+  text-align: right;
+}
+
+.cycle-num {
+  font-weight: 900;
+  font-size: 20px;
+  color: #ffffff;
 }
 
 .time {
   font-size: 88px;
   font-weight: 900;
   letter-spacing: -0.04em;
-  margin: 8px 0 12px;
+  margin: 8px 0 14px;
+  line-height: 1;
+  color: #ffffff;
 }
 
 .progress {
@@ -312,90 +327,111 @@ onBeforeUnmount(() => stop());
   overflow: hidden;
 }
 
-.progress__bar {
+.progress-bar {
   height: 100%;
-  background: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.78);
   border-radius: 999px;
 }
 
-.progress__meta {
+.progress-meta {
   display: flex;
   justify-content: space-between;
   margin-top: 10px;
   font-weight: 700;
+  color: #ffffff;
 }
 
 .actions {
   display: flex;
   gap: 10px;
-  margin: 14px 0 10px;
+  margin: 16px 0 12px;
   flex-wrap: wrap;
 }
 
-.btn {
-  padding: 10px 14px;
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  cursor: pointer;
-  font-weight: 800;
-}
-
-.btn--primary {
+  font-weight: 900;
   background: #ffffff;
   color: #0b3a8a;
-  border-color: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
 }
 
-.btn--primary:hover {
-  filter: brightness(0.95);
+.btn-primary:hover {
+  background: rgba(255, 255, 255, 0.92);
+  transform: translateY(-1px);
 }
 
-.btn--ghost {
-  background: rgba(255, 255, 255, 0.08);
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-weight: 900;
+  background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
 }
 
-.btn--ghost:hover {
-  background: rgba(255, 255, 255, 0.14);
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
 }
 
-.tip {
+.tip-box {
   margin-top: 10px;
-  padding: 12px 12px;
+  padding: 14px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.10);
+  background: rgba(0, 0, 0, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.14);
+  line-height: 1.6;
 }
 
-/* Settings card */
 .settings-card h2 {
-  margin: 0 0 10px;
-  font-size: 22px;
+  margin: 0 0 14px;
+  font-size: 24px;
+  font-weight: 900;
+  color: #ffffff;
 }
 
 .form {
   display: grid;
-  gap: 12px;
+  gap: 14px;
 }
 
 .field label {
   display: block;
   font-weight: 800;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
+  color: #ffffff;
 }
 
 .field input {
   width: 100%;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.12);
   color: #ffffff;
+  outline: none;
 }
 
 .field input:disabled {
   opacity: 0.7;
   cursor: not-allowed;
+}
+
+.field input:focus {
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.06);
 }
 
 .hint {
@@ -405,8 +441,10 @@ onBeforeUnmount(() => stop());
 }
 
 .upnext-title {
-  margin: 16px 0 10px;
-  font-size: 18px;
+  margin: 18px 0 12px;
+  font-size: 20px;
+  font-weight: 900;
+  color: #ffffff;
 }
 
 .upnext {
@@ -415,28 +453,30 @@ onBeforeUnmount(() => stop());
   gap: 12px;
 }
 
-.upnext__item {
-  padding: 12px;
+.upnext-item {
+  padding: 14px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.10);
+  background: rgba(0, 0, 0, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
-.upnext__label {
+.upnext-label {
   font-size: 12px;
   color: rgba(255, 255, 255, 0.8);
   font-weight: 700;
 }
 
-.upnext__value {
+.upnext-value {
   margin-top: 6px;
   font-weight: 900;
   font-size: 18px;
+  color: #ffffff;
 }
 
 .locked {
-  margin-top: 12px;
+  margin-top: 14px;
   font-size: 13px;
   color: rgba(255, 255, 255, 0.8);
+  line-height: 1.5;
 }
 </style>

@@ -5,19 +5,18 @@ import { useRouter } from "vue-router";
 const router = useRouter();
 
 // For now this is placeholder data.
-  
 const user = {
   name: "Keyshia Matore",
   email: "keyshiamatore@gmail.com",
   provider: "Google",
   sessionsCompleted: 12,
-  reflectionsLogged: 7
+  reflectionsLogged: 7,
 };
 
 const initials = computed(() =>
   user.name
     .split(" ")
-    .map(n => n[0])
+    .map((n) => n[0])
     .join("")
 );
 
@@ -33,92 +32,79 @@ function logout() {
 
 <template>
   <main class="page profile-page">
-    <section class="profile-card">
-      
-      <!-- Header -->
-      <div class="profile-header">
-        <div class="avatar">{{ initials }}</div>
-        <div class="user-info">
-          <h1>{{ user.name }}</h1>
-          <p class="email">{{ user.email }}</p>
-          <span class="badge">{{ user.provider }} Account</span>
-        </div>
+    <section class="profile-header">
+      <div class="avatar">{{ initials }}</div>
+
+      <div class="user-info">
+        <h1>{{ user.name }}</h1>
+        <p class="email">{{ user.email }}</p>
+        <span class="badge">{{ user.provider }} Account</span>
+      </div>
+    </section>
+
+    <section class="stats">
+      <div class="stat">
+        <div class="value">{{ user.sessionsCompleted }}</div>
+        <div class="label">Sessions Completed</div>
       </div>
 
-      <!-- Stats -->
-      <div class="stats">
-        <div class="stat">
-          <div class="value">{{ user.sessionsCompleted }}</div>
-          <div class="label">Sessions Completed</div>
-        </div>
-        <div class="stat">
-          <div class="value">{{ user.reflectionsLogged }}</div>
-          <div class="label">Reflections Logged</div>
-        </div>
+      <div class="stat">
+        <div class="value">{{ user.reflectionsLogged }}</div>
+        <div class="label">Reflections Logged</div>
       </div>
+    </section>
 
-      <!-- Actions -->
-      <div class="actions">
-        <button class="secondary-btn" @click="goToSettings">
-          Account Settings
-        </button>
-        <button class="danger-btn" @click="logout">
-          Log Out
-        </button>
-      </div>
+    <section class="actions">
+      <button class="secondary-btn" @click="goToSettings">
+        Settings
+      </button>
 
+      <button class="danger-btn" @click="logout">
+        Log Out
+      </button>
     </section>
   </main>
 </template>
 
 <style scoped>
 .profile-page {
-  display: grid;
-  place-items: center;
-  padding: 40px 18px;
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 60px 20px;
+  color: white;
 }
 
-.profile-card {
-  width: min(900px, 94vw);
-  padding: 34px;
-  border-radius: 22px;
-  background: rgba(255,255,255,0.96);
-  box-shadow: 0 28px 80px rgba(0,0,0,0.20);
-  border: 1px solid rgba(15,23,42,0.08);
-}
-
-/* HEADER */
 .profile-header {
   display: flex;
   align-items: center;
-  gap: 22px;
-  margin-bottom: 30px;
+  gap: 24px;
+  margin-bottom: 40px;
 }
 
 .avatar {
   width: 90px;
   height: 90px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #1d4ed8, #1e40af);
-  color: white;
+  background: linear-gradient(180deg, #ffffff, #e2e8f0);
+  color: #0b3a8a;
   font-size: 28px;
   font-weight: 900;
   display: grid;
   place-items: center;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.18);
 }
 
 .user-info h1 {
   margin: 0 0 6px;
-  font-size: 28px;
+  font-size: 48px;
   font-weight: 900;
-  color: #0f172a;
+  color: #ffffff;
+  letter-spacing: -0.02em;
 }
 
 .email {
   margin: 0 0 8px;
-  color: #475569;
-  font-weight: 600;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 18px;
 }
 
 .badge {
@@ -127,40 +113,34 @@ function logout() {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 800;
-  background: rgba(29, 78, 216, 0.10);
-  color: #1d4ed8;
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
 }
 
-/* STATS */
 .stats {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 18px;
-  margin-bottom: 28px;
+  gap: 20px;
+  margin-bottom: 40px;
 }
 
 .stat {
-  background: #f8fafc;
-  padding: 20px;
-  border-radius: 16px;
-  text-align: center;
-  border: 1px solid rgba(15,23,42,0.08);
+  padding: 20px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
 }
 
 .value {
-  font-size: 28px;
+  font-size: 36px;
   font-weight: 900;
-  color: #0f172a;
+  color: #ffffff;
 }
 
 .label {
-  margin-top: 6px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #64748b;
+  margin-top: 4px;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 15px;
 }
 
-/* ACTIONS */
 .actions {
   display: flex;
   gap: 14px;
@@ -172,14 +152,16 @@ function logout() {
   min-width: 180px;
   height: 48px;
   border-radius: 999px;
-  border: 1px solid rgba(15,23,42,0.14);
-  background: white;
+  border: 2px solid white;
+  background: transparent;
+  color: white;
   font-weight: 900;
   cursor: pointer;
+  transition: 0.2s ease;
 }
 
 .secondary-btn:hover {
-  background: #f1f5f9;
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .danger-btn {
@@ -192,6 +174,7 @@ function logout() {
   color: white;
   font-weight: 900;
   cursor: pointer;
+  transition: 0.2s ease;
 }
 
 .danger-btn:hover {
@@ -203,8 +186,13 @@ function logout() {
     flex-direction: column;
     text-align: center;
   }
+
   .stats {
     grid-template-columns: 1fr;
+  }
+
+  .user-info h1 {
+    font-size: 42px;
   }
 }
 </style>

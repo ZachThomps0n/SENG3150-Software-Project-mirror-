@@ -1,7 +1,5 @@
 package com.project.software_project.service;
 
-import java.util.Map;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,23 +23,23 @@ import lombok.AllArgsConstructor;
 public class UserService {
 
     @Autowired
-    private final UserInfoRepository userInfoRepo;
+    private  UserInfoRepository userInfoRepo;
 
     @Autowired
-    private final UserRepository userRepo;
+    private UserRepository userRepo;
 
     @Autowired
-    private final AuthService authService;
+    private AuthService authService;
 
     public boolean verifyLogin(String email, String password) {
         User_info user_info = getUserByEmail(email);
 
         if (user_info  == null) return false; //Check user exists
 
-        User u = getUserById(user_info.getUser_id());
+        User u = getUserById(user_info.getUserId());
 
         boolean correctPassword = authService.verifyPassword(password, u.getPassword());
-        System.out.println(correctPassword);
+
         if(correctPassword) {
             return true;
         }
@@ -65,7 +63,6 @@ public class UserService {
 
     @Transactional
     public ResponseEntity<?> signup(@RequestBody SignupRequest request, HttpServletResponse response) {
-        System.out.println(request.getEmail() + " " + request.getPassword());
         String email = request.getEmail();
         String firstName = request.getFirstName();
         String lastName = request.getLastName();
@@ -80,8 +77,6 @@ public class UserService {
         String hashedPassword = authService.hashPassword(password);
         
         u.setPassword(hashedPassword);
-        
-        System.out.println(u);
 
         u_info.setEmail(email);
         u_info.setFirstName(firstName);

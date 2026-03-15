@@ -119,7 +119,8 @@ onBeforeUnmount(() => {
   gap: 18px;
 }
 
-/* Brand */
+// Brand 
+
 .brand {
   display: inline-flex;
   align-items: center;

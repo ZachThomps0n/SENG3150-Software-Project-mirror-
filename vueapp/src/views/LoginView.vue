@@ -14,15 +14,39 @@ declare global {
   }
 }
 
-function handleGoogleCredentialResponse(response: any) {
-  // response.credential is a JWT ID token
-  // Send this token to backend to verify + create/login user
-  // Then route to dashboard on success
-  // This is the correct flow recommended by Google docs.  [oai_citation:2‡Google for Developers](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
-  console.log("Google ID token:", response.credential);
+async function handleGoogleCredentialResponse(response: any) {
+  try {
+    const res = await fetch("http://localhost:8080/api/auth/google", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        credential: response.credential,
+      }),
+    });
 
-  // For now (UI demo), just route:
-  router.push("/dashboard");
+    if (!res.ok) {
+      throw new Error("Google login failed.");
+    }
+
+    const data = await res.json();
+
+    localStorage.setItem(
+      "studybuddy_notice",
+      JSON.stringify({
+        type: "success",
+        message: data.message,
+      })
+    );
+
+    localStorage.setItem("studybuddy_user", JSON.stringify(data));
+
+    router.push("/dashboard");
+  } catch (err) {
+    error.value = "Unable to sign in with Google right now.";
+    console.error(err);
+  }
 }
 
 onMounted(() => {
