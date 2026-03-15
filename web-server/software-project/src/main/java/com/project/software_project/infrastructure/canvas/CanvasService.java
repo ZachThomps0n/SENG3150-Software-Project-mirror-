@@ -60,11 +60,8 @@ public class CanvasService {
     
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
                    
-            if (response.statusCode() == 200) {
-                System.out.println("JSON Response: " + response.body());
-            } else {
+            if (response.statusCode() != 200) {
                 log.error("Canvas API Error: " + response.statusCode());
-                System.err.println("Error: " + response.statusCode());
             }
         } catch (Exception e) {
             log.error("Canvas API Error: ", e);
@@ -86,11 +83,8 @@ public class CanvasService {
     
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
                    
-            if (response.statusCode() == 200) {
-                System.out.println("JSON Response: " + response.body());
-            } else {
+            if (response.statusCode() != 200) {
                 log.error("Canvas API Error: " + response.statusCode());
-                System.err.println("Error: " + response.statusCode());
             }
         } catch (Exception e) {
             log.error("Canvas API Error: ", e);
@@ -132,16 +126,6 @@ public class CanvasService {
                     cf.setUpdatedAt(dto.getUpdatedAt());
                     cf.setMimeClass(dto.getMimeClass());
                     return cf;
-
-                    // CourseContent c = new CourseContent();
-                    // c.setCourse(course);
-                    // c.setDisplayName(dto.getDisplayName());
-                    // c.setFileName(dto.getFilename());
-                    // c.setContentType(dto.getContentType());
-                    // c.setFileSize(dto.getSize());
-                    // c.setCanvas_id(dto.getId());
-                    // c.setUpdatedAt(dto.getUpdatedAt().toLocalDateTime());
-                    // return c;
                 })
                 .collect(Collectors.toList());
 
@@ -160,17 +144,6 @@ public class CanvasService {
             request.getHeaders().setBearerAuth(TOKEN);
             request.getHeaders().setAccept(List.of(MediaType.APPLICATION_OCTET_STREAM, MediaType.ALL));
         }, response -> {
-            System.out.println(url);
-            // if (response.getStatusCode().is3xxRedirection()) {
-            //     String redirectURL = response.getHeaders().getLocation().toString();
-            //     System.out.println(redirectURL);
-            //     String fixedURL = redirectURL.replace("canvas.docker", "127.0.0.1:3000");
-
-            //     System.out.println("Reidrecting " + url + " to " + fixedURL);
-
-            //     return downloadCourseFile(fixedURL, responseExtractor);
-            // }
-
             return responseExtractor.extractData(response);
         });
     }

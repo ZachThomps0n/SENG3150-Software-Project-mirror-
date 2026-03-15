@@ -74,8 +74,6 @@ public class DashconfigService {
 
             List<Course> courses = userCourses.stream().map(UserCourses::getCourse).toList();
 
-            System.out.println(courses);
-
             for(int i = 0; i < courses.size(); i++) {
                 syncCanvasFiles(courses.get(i));
             }
@@ -94,9 +92,6 @@ public class DashconfigService {
         List<CanvasFilesDto> incomingCourseContent = canvasService.ListCourseFiles(course.getCourse_id().toString());
 
         List<CourseContent> currentCourseContent = courseContentRepository.findAllContentById(course.getCourse_id());
-
-        System.out.println(incomingCourseContent);
-        System.out.println("\n\n" + currentCourseContent);
 
         Map<Long, CourseContent> dbMap = currentCourseContent.stream()
             .collect(Collectors.toMap(CourseContent::getCanvas_id, c -> c));
@@ -126,16 +121,14 @@ public class DashconfigService {
                 
                 String uploadURL = s3Service.generatePutURL(bucket, key, c.getContentType());
 
-                // ResponseEntity<Resource> fileResponse = ;
                 canvasService.<Void>downloadCourseFile(incoming.getUrl(), (ClientHttpResponse response) -> {
                     
-                    //Potentially add Nginx or Dory!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
                     try (InputStream inputStream = response.getBody()) {
                         
                         long fileSize = response.getHeaders().getContentLength();
                         
                         if (fileSize <= 0) {
-                            System.out.println("INcorrect file size in headers");
+                            log.error("NOTICE: Incorrect file size in headers, check if file was inserted");
                             fileSize = c.getFileSize();
                         }
 
@@ -149,11 +142,8 @@ public class DashconfigService {
                     }
                     return null;
                 });
-
-
-                //Call another method to PUT object into s3 bucket
             } else if(c.getUpdatedAt().isAfter(present.getUpdatedAt())) {
-                //Update file
+                //Update file and/or remove file
             }
         }
     }

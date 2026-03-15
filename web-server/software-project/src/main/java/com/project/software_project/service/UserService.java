@@ -87,9 +87,7 @@ public class UserService {
             u.setUserInfo(u_info);
             u_info.setUser(u);
             userRepo.save(u);
-            // u_info.setUser_id(saved_user.getUser_id());
-            // userInfoRepo.save(u_info);
-            // System.out.println("Saved users");
+
             return ResponseEntity.ok("Signed Up");
 
         } catch (Error e) {

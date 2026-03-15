@@ -98,7 +98,7 @@ public class FileService {
         FileDto.RetrieveAllResponse fileResponse = new FileDto.RetrieveAllResponse();
 
         List<UserContent> allUserContent = getAllUserContentByUserID(request.getUserId());
-        System.out.println(allUserContent.getFirst().getCourse());
+
         fileResponse.setUsersContent(allUserContent);
 
         return new ResponseEntity<>(fileResponse, HttpStatus.OK);
