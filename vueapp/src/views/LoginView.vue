@@ -90,7 +90,7 @@ onMounted(() => {
 
       <!-- Right panel -->
       <div class="auth-right">
-        <h2 class="title">Sign in to StudyBuddy</h2>
+        <h2 class="title">Login to StudyBuddy</h2>
         <p class="hint">Continue with Google to access your dashboard, plans, and focus sessions.</p>
 
         <div id="googleBtn" class="google-btn"></div>

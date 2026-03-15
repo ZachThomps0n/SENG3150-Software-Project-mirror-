@@ -171,7 +171,7 @@ onBeforeUnmount(() => stop());
               v-model.number="focusMinutes"
               :disabled="running"
             />
-            <div class="hint">Recommended: 25–50 minutes</div>
+            <div class="hint">Recommended: 25-50 minutes</div>
           </div>
 
           <div class="field">
@@ -185,7 +185,7 @@ onBeforeUnmount(() => stop());
               v-model.number="breakMinutes"
               :disabled="running"
             />
-            <div class="hint">Recommended: 5–10 minutes</div>
+            <div class="hint">Recommended: 5-10 minutes</div>
           </div>
 
           <div class="field">
