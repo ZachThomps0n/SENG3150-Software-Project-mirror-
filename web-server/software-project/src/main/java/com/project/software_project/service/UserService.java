@@ -23,13 +23,13 @@ import lombok.AllArgsConstructor;
 public class UserService {
 
     @Autowired
-    private final UserInfoRepository userInfoRepo;
+    private UserInfoRepository userInfoRepo;
 
     @Autowired
-    private final UserRepository userRepo;
+    private UserRepository userRepo;
 
     @Autowired
-    private final AuthService authService;
+    private AuthService authService;
 
     public boolean verifyLogin(String email, String password) {
         User_info user_info = getUserByEmail(email);

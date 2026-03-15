@@ -11,7 +11,7 @@ import lombok.Data;
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class CanvasFilesDto {
-        private Long id;
+    private Long id;
 
     @JsonProperty("content-type") // Matches the dash in JSON
     private String contentType;

@@ -35,13 +35,13 @@ public class FileService {
     private final String bucket = System.getProperty("AWS_BUCKET");
 
     @Autowired
-    private final UserContentRepository userContentRepository;
+    private UserContentRepository userContentRepository;
 
     @Autowired
-    private final CourseRepository courseRepository;
+    private CourseRepository courseRepository;
 
     @Autowired
-    private final S3Service s3Service;
+    private S3Service s3Service;
 
     public ResponseEntity<FileDto.UploadResponse> uploadFile(@RequestBody FileDto.UploadRequest request, HttpServletResponse response) {
         FileDto.UploadResponse fileResponse = new FileDto.UploadResponse();
