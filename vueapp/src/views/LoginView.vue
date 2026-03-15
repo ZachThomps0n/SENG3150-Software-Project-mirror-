@@ -79,7 +79,7 @@ onMounted(() => {
 
         <RouterLink to="/signup" class="link-btn">Create an account</RouterLink>
 
-        <p class="legal">By continuing, you agree to our <RouterLink to="/terms">Terms</RouterLink> and acknowledge our privacy practices.</p>
+        <p class="legal">By continuing, you agree to our <RouterLink to="/terms">Terms</RouterLink> and acknowledge our <RouterLink to="/privacy">Privacy</RouterLink> practices.</p>
       </div>
     </section>
   </main>

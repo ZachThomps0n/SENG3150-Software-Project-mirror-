@@ -13,7 +13,9 @@ function close() {
 
 function onDocClick(e: MouseEvent) {
   const target = e.target as HTMLElement;
-  // close if clicking outside the component
+
+  // closes if clicking outside the component
+
   if (!target.closest(".profile-menu")) close();
 }
 
@@ -33,7 +35,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="profile-menu">
-    <!-- Button stays the same vibe as your current Profile button -->
+
     <button class="profile-btn" type="button" @click.stop="toggle" :aria-expanded="open">
       Profile
       <span class="chev" :class="{ up: open }">▾</span>
@@ -57,8 +59,6 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
 }
-
-/* Matches your top-right pill button style */
 .profile-btn {
   border: none;
   cursor: pointer;
@@ -89,6 +89,7 @@ onBeforeUnmount(() => {
 }
 
 /* Dropdown */
+
 .menu {
   position: absolute;
   top: calc(100% + 10px);

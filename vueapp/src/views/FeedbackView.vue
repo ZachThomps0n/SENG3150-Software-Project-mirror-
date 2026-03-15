@@ -10,60 +10,59 @@ const message = ref("");
 const submitted = ref(false);
 
 function submitFeedback() {
-  // For now: just simulating submit (later POST to backend)
   submitted.value = true;
-
-  // name.value = "";
-  // email.value = "";
-  // category.value = "General";
-  // rating.value = 5;
-  // message.value = "";
 }
 </script>
 
 <template>
-  <main class="page feedback">
-    <header class="feedback__header">
-      <h1 class="feedback__title">Feedback</h1>
-      <p class="feedback__subtitle">
+  <main class="page feedback-page">
+    <header class="feedback-header">
+      <h1 class="page-title">Feedback</h1>
+      <p class="page-subtitle">
         Help us improve StudyBuddy. Your feedback is anonymous unless you include
         your details.
       </p>
     </header>
 
-    <section class="card feedback__card">
+    <section class="feedback-card">
       <div v-if="submitted" class="success">
-        <h2 class="success__title">Thanks!</h2>
-        <p class="success__text">
+        <h2 class="success-title">Thanks!</h2>
+        <p class="success-text">
           Your feedback has been recorded. We really appreciate it.
         </p>
-        <button class="btn btn--secondary" type="button" @click="submitted = false">
-          Submit another
+        <button class="btn-ghost" type="button" @click="submitted = false">
+          Submit Another
         </button>
       </div>
 
       <form v-else class="form" @submit.prevent="submitFeedback">
-        <div class="form__row">
+        <div class="form-row">
           <div class="field">
-            <label class="label" for="name">Name (optional)</label>
-            <input id="name" v-model="name" class="input" type="text" placeholder="Seng3150" />
+            <label for="name">Name (optional)</label>
+            <input
+              id="name"
+              v-model="name"
+              class="input"
+              type="text"
+              placeholder="eg. Keyshia"
+            />
           </div>
 
           <div class="field">
-            <label class="label" for="email">Email (optional)</label>
+            <label for="email">Email (optional)</label>
             <input
               id="email"
               v-model="email"
               class="input"
               type="email"
-              placeholder="name@email.com"
+              placeholder="eg. name@email.com"
             />
           </div>
         </div>
 
-        <div class="form__row">
+        <div class="form-row">
           <div class="field">
-            <label class="label" for="category">Category</label>
+            <label for="category">Category</label>
             <select id="category" v-model="category" class="input">
               <option>General</option>
               <option>Bug / Issue</option>
@@ -74,7 +73,7 @@ function submitFeedback() {
           </div>
 
           <div class="field">
-            <label class="label" for="rating">Rating</label>
+            <label for="rating">Rating</label>
             <div class="rating">
               <input
                 id="rating"
@@ -84,27 +83,27 @@ function submitFeedback() {
                 min="1"
                 max="5"
               />
-              <span class="rating__hint">1 = poor, 5 = excellent</span>
+              <span class="rating-hint">1 = poor, 5 = excellent</span>
             </div>
           </div>
         </div>
 
         <div class="field">
-          <label class="label" for="message">Message</label>
+          <label for="message">Message</label>
           <textarea
             id="message"
             v-model="message"
             class="input textarea"
             rows="6"
-            placeholder="Tell us what worked, what did not, and what you would love to see next…"
+            placeholder="Tell us what worked, what did not, and what you would love to see next..."
             required
           />
         </div>
 
         <div class="actions">
-          <button class="btn btn--primary" type="submit">Send feedback</button>
+          <button class="btn-primary" type="submit">Send Feedback</button>
           <p class="privacy">
-            We will only use this to improve the app (no spam).
+            We will only use this to improve the app.
           </p>
         </div>
       </form>
@@ -113,49 +112,54 @@ function submitFeedback() {
 </template>
 
 <style scoped>
-
-.feedback__header {
-  max-width: 1100px;
-  margin: 0 auto 18px;
+.feedback-page {
+  min-height: calc(100vh - 140px);
+  padding-top: 24px;
+  padding-bottom: 40px;
+  color: #ffffff;
 }
 
-.feedback__title {
-  margin: 0 0 6px;
-  font-size: 42px;
+.feedback-header {
+  margin-bottom: 20px;
+}
+
+.page-title {
+  margin: 0 0 8px;
+  color: #ffffff;
+  font-size: 44px;
+  font-weight: 900;
   letter-spacing: -0.02em;
 }
 
-.feedback__subtitle {
+.page-subtitle {
   margin: 0;
-  opacity: 0.9;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 16px;
 }
 
-/* Card look */
-.feedback__card {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 26px;
-  border-radius: 18px;
+.feedback-card {
   background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 18px;
+  padding: 24px;
 }
 
-/* Form layout */
 .form {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.form__row {
+.form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
 }
 
 @media (max-width: 900px) {
-  .form__row {
+  .form-row {
     grid-template-columns: 1fr;
   }
 }
@@ -166,27 +170,31 @@ function submitFeedback() {
   gap: 8px;
 }
 
-.label {
-  font-weight: 700;
-  opacity: 0.95;
+.field label {
+  font-weight: 800;
+  color: #ffffff;
 }
 
 .input {
   border-radius: 12px;
-  padding: 12px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(10, 20, 45, 0.25);
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.12);
   color: #ffffff;
   outline: none;
 }
 
 .input::placeholder {
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .input:focus {
-  border-color: rgba(255, 255, 255, 0.45);
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.06);
+}
+
+select.input option {
+  color: #0f172a;
 }
 
 .textarea {
@@ -200,12 +208,11 @@ function submitFeedback() {
   gap: 10px;
 }
 
-.rating__hint {
+.rating-hint {
   font-size: 13px;
-  opacity: 0.85;
+  color: rgba(255, 255, 255, 0.75);
 }
 
-/* Actions */
 .actions {
   display: flex;
   align-items: center;
@@ -214,46 +221,60 @@ function submitFeedback() {
   margin-top: 6px;
 }
 
-.btn {
-  border-radius: 12px;
-  padding: 10px 14px;
-  font-weight: 800;
-  border: 1px solid transparent;
-  cursor: pointer;
-}
-
-.btn--primary {
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-weight: 900;
   background: #ffffff;
   color: #0b3a8a;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
 }
 
-.btn--primary:hover {
+.btn-primary:hover {
   background: rgba(255, 255, 255, 0.92);
+  transform: translateY(-1px);
 }
 
-.btn--secondary {
-  background: transparent;
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-weight: 900;
+  background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
 }
 
-.btn--secondary:hover {
-  background: rgba(255, 255, 255, 0.10);
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
 }
 
 .privacy {
   margin: 0;
   font-size: 13px;
-  opacity: 0.85;
+  color: rgba(255, 255, 255, 0.75);
 }
 
-/* Success state */
-.success__title {
-  margin: 0 0 6px;
+.success-title {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 900;
+  color: #ffffff;
 }
 
-.success__text {
-  margin: 0 0 14px;
-  opacity: 0.9;
+.success-text {
+  margin: 0 0 16px;
+  color: rgba(255, 255, 255, 0.9);
+  line-height: 1.6;
 }
 </style>

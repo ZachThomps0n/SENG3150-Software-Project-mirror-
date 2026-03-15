@@ -15,6 +15,7 @@ import NewSessionView from "../views/NewSessionView.vue";
 import SessionEditView from "../views/SessionEditView.vue";
 import SessionSummaryView from "../views/SessionSummaryView.vue";
 import ReflectionView from "../views/ReflectionView.vue";
+import ReflectionHistoryView from "../views/ReflectionHistoryView.vue";
 import AboutView from "../views/AboutView.vue";
 import PrivacyView from "../views/PrivacyView.vue";
 import ContactView from "../views/ContactView.vue";
@@ -49,6 +50,7 @@ const routes: Array<RouteRecordRaw> = [
   { path: "/sessions/:id/summary", name: "SessionSummary", component: SessionSummaryView },
 
   { path: "/reflection", name: "Reflection", component: ReflectionView },
+  { path: "/reflection/history", name: "reflectionHistory", component: ReflectionHistoryView },
 
 { path: "/profile", name: "profile", component: ProfileView },
 { path: "/settings", name: "settings", component: SettingsView },

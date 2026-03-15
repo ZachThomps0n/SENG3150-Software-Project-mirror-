@@ -17,7 +17,6 @@ const reminderNotifications = ref(true);
 const shareAnalytics = ref(true);
 
 function saveSettings() {
-  // Later: call backend / store
   alert("Saved (UI only for now).");
 }
 
@@ -26,12 +25,10 @@ function goToProfile() {
 }
 
 function signOut() {
-  // Later: clear auth + backend logout
   router.push("/welcome");
 }
 
 function deleteAccount() {
-  // Later: confirm + backend delete
   const ok = confirm("Are you sure? This can't be undone.");
   if (ok) alert("Delete account (UI only for now).");
 }
@@ -52,7 +49,6 @@ function deleteAccount() {
         </div>
       </header>
 
-      <!-- Account -->
       <section class="section">
         <h2>Account</h2>
 
@@ -70,7 +66,6 @@ function deleteAccount() {
         </div>
       </section>
 
-      <!-- Preferences -->
       <section class="section">
         <h2>Preferences</h2>
 
@@ -93,7 +88,6 @@ function deleteAccount() {
         </div>
       </section>
 
-      <!-- Notifications -->
       <section class="section">
         <h2>Notifications</h2>
 
@@ -116,7 +110,6 @@ function deleteAccount() {
         </div>
       </section>
 
-      <!-- Privacy -->
       <section class="section">
         <h2>Privacy</h2>
 
@@ -136,7 +129,6 @@ function deleteAccount() {
         </div>
       </section>
 
-      <!-- Danger -->
       <section class="section danger">
         <h2>Danger zone</h2>
         <p class="danger-text">
@@ -154,17 +146,21 @@ function deleteAccount() {
 
 <style scoped>
 .settings-page {
-  display: grid;
-  place-items: center;
-  padding: 40px 18px;
+  min-height: calc(100vh - 140px);
+  padding-top: 24px;
+  padding-bottom: 40px;
+  color: #ffffff;
 }
 
 .settings-card {
   width: min(980px, 94vw);
+  margin: 0 auto;
   border-radius: 22px;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.2);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   padding: 30px;
 }
 
@@ -174,20 +170,21 @@ function deleteAccount() {
   gap: 16px;
   align-items: flex-start;
   padding-bottom: 18px;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   margin-bottom: 22px;
 }
 
 .header h1 {
   margin: 0 0 6px;
-  font-size: 28px;
+  font-size: 42px;
   font-weight: 900;
-  color: #0f172a;
+  color: #ffffff;
+  letter-spacing: -0.02em;
 }
 
 .sub {
   margin: 0;
-  color: #64748b;
+  color: rgba(255, 255, 255, 0.82);
   font-weight: 600;
 }
 
@@ -197,36 +194,48 @@ function deleteAccount() {
   flex-wrap: wrap;
 }
 
-.ghost {
-  height: 44px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(15, 23, 42, 0.14);
-  background: white;
-  font-weight: 900;
-  cursor: pointer;
-}
-.ghost:hover {
-  background: #f1f5f9;
-}
-
-.primary {
+.ghost,
+.primary,
+.outline,
+.danger-btn {
   height: 44px;
   padding: 0 16px;
   border-radius: 999px;
-  border: none;
-  background: #1d4ed8;
-  color: white;
   font-weight: 900;
   cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease, border 0.15s ease;
 }
+
+.ghost:hover,
+.primary:hover,
+.outline:hover,
+.danger-btn:hover {
+  transform: translateY(-1px);
+}
+
+.ghost {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.ghost:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.primary {
+  border: none;
+  background: #ffffff;
+  color: #0b3a8a;
+}
+
 .primary:hover {
-  background: #1e40af;
+  background: rgba(255, 255, 255, 0.92);
 }
 
 .section {
   padding: 18px 0;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .section:last-child {
@@ -235,9 +244,9 @@ function deleteAccount() {
 
 .section h2 {
   margin: 0 0 12px;
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 900;
-  color: #0f172a;
+  color: #ffffff;
 }
 
 .grid {
@@ -250,7 +259,7 @@ function deleteAccount() {
   display: block;
   font-size: 13px;
   font-weight: 800;
-  color: #334155;
+  color: rgba(255, 255, 255, 0.88);
   margin-bottom: 6px;
 }
 
@@ -258,20 +267,32 @@ function deleteAccount() {
   width: 100%;
   height: 44px;
   border-radius: 12px;
-  border: 1px solid rgba(15, 23, 42, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   padding: 0 12px;
   font-weight: 700;
   outline: none;
+  background: rgba(0, 0, 0, 0.12);
+  color: #ffffff;
 }
+
+.field input::placeholder {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.field input:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
 .field input:focus {
-  border-color: rgba(29, 78, 216, 0.5);
-  box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.12);
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08);
 }
 
 .hint {
   margin: 6px 0 0;
   font-size: 12px;
-  color: #64748b;
+  color: rgba(255, 255, 255, 0.7);
   font-weight: 600;
 }
 
@@ -284,10 +305,10 @@ function deleteAccount() {
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  padding: 12px;
+  padding: 14px;
   border-radius: 14px;
-  background: #f8fafc;
-  border: 1px solid rgba(15, 23, 42, 0.06);
+  background: rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .toggle input {
@@ -297,15 +318,16 @@ function deleteAccount() {
 
 .toggle strong {
   display: block;
-  color: #0f172a;
+  color: #ffffff;
   font-weight: 900;
 }
 
 .toggle small {
   display: block;
-  color: #64748b;
+  color: rgba(255, 255, 255, 0.76);
   font-weight: 600;
   margin-top: 2px;
+  line-height: 1.5;
 }
 
 .links {
@@ -316,12 +338,14 @@ function deleteAccount() {
 }
 
 .links a {
-  color: #1d4ed8;
-  font-weight: 900;
+  color: #ffffff;
+  font-weight: 800;
   text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.35);
 }
+
 .links a:hover {
-  text-decoration: underline;
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .danger {
@@ -330,7 +354,7 @@ function deleteAccount() {
 
 .danger-text {
   margin: 0 0 12px;
-  color: #b91c1c;
+  color: #fecaca;
   font-weight: 700;
 }
 
@@ -341,28 +365,21 @@ function deleteAccount() {
 }
 
 .outline {
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(15, 23, 42, 0.14);
-  background: white;
-  font-weight: 900;
-  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
 }
+
 .outline:hover {
-  background: #f1f5f9;
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .danger-btn {
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 999px;
   border: none;
   background: #ef4444;
   color: white;
-  font-weight: 900;
-  cursor: pointer;
 }
+
 .danger-btn:hover {
   background: #dc2626;
 }
@@ -371,6 +388,7 @@ function deleteAccount() {
   .grid {
     grid-template-columns: 1fr;
   }
+
   .header {
     flex-direction: column;
     align-items: stretch;
