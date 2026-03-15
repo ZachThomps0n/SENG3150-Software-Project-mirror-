@@ -13,3 +13,13 @@ This will run the front end in development mode, it will provide a localhost lin
 # Spring Boot:
 Open the folder in VS Code, or other IDE, run the 'SoftwareProjectAppliaction.java'.
 
+# Canvas Container / Docker:
+Navigate to WLS, ~/canvas-lms
+Run 
+```docker compose up -d```
+To start running canvas docker container
+
+Other Notes: If port number needs changing;
+``` vim docker-compose.override.yml ```
+
+You will also need to have ```CANVAS_ACCESS_TOKEN``` in some .env to be accessed when you make your own canvas docer container
