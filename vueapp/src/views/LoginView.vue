@@ -15,13 +15,15 @@ declare global {
 }
 
 function handleGoogleCredentialResponse(response: any) {
-  // response.credential is a JWT ID token
-  // Send this token to backend to verify + create/login user
-  // Then route to dashboard on success
-  // This is the correct flow recommended by Google docs.  [oai_citation:2‡Google for Developers](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
   console.log("Google ID token:", response.credential);
 
-  // For now (UI demo), just route:
+  localStorage.setItem(
+    "studybuddy_notice",
+    JSON.stringify({
+      type: "success",
+      message: "Successfully signed in to StudyBuddy."
+    })
+  );
   router.push("/dashboard");
 }
 

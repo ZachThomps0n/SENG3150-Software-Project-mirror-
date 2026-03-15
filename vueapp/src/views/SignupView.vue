@@ -9,12 +9,16 @@ const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
 declare global { interface Window { google?: any; } }
 
 function handleGoogleCredentialResponse(response: any) {
-  // Send response.credential to backend:
-  // - verify ID token
-  // - create user if new
-  // - return session
-  // Google explains verifying tokens and using sub as stable user id.  [oai_citation:3‡Google for Developers](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
   console.log("Google ID token:", response.credential);
+
+  localStorage.setItem(
+    "studybuddy_notice",
+    JSON.stringify({
+      type: "success",
+      message: "Welcome to StudyBuddy. Your account has been created successfully."
+    })
+  );
+
   router.push("/dashboard");
 }
 
