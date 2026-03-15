@@ -60,7 +60,7 @@ async function getAllCourseFiles() {
       params: requestData,
     });
 
-    courseContent.value = response.data;
+    courseContent.value = response.data.courseContent;
   } catch (e) {
     console.log(e);
   }

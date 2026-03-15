@@ -36,7 +36,7 @@ public class CourseContent {
 
     @ManyToOne
     @JoinColumn(name = "course_id")
-    @JsonIgnore
+    // @JsonIgnore
     private Course course;
 
     @Column(name = "canvas_id")

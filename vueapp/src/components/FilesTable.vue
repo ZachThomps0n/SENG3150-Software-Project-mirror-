@@ -16,7 +16,7 @@ const server = computed(() => {
   return store.server;
 });
 
-const usersContent = ref<Content[]>();
+// const usersContent = ref<Content[]>();
 const bottomSlice = ref<number>(0);
 const topSlice = ref<number>(5);
 const presignedUrl = ref<string | null>(null);
@@ -29,12 +29,8 @@ function prevFiles() {
 }
 
 function nextFiles() {
-  if (
-    usersContent.value != undefined &&
-    usersContent.value?.length <= topSlice.value
-  )
-    return;
-
+  if (props.files != undefined && props.files?.length <= topSlice.value) return;
+  console.log(props.files.length);
   bottomSlice.value = bottomSlice.value + 5;
   topSlice.value = topSlice.value + 5;
 }
