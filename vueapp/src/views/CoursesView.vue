@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, toRef, watch } from "vue";
+import { computed, ref } from "vue";
 import { useStore } from "../store/store";
 import CourseFileView from "../views/CourseFileView.vue";
 import type { Course } from "../types/General.types";

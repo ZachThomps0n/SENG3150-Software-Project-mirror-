@@ -14,7 +14,6 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
 
 import java.io.InputStream;
 import java.time.Duration;
-import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
@@ -24,8 +23,6 @@ import com.project.software_project.entities.CourseContent;
 public class S3Service {
 
     private final String bucket = System.getProperty("AWS_BUCKET");
-
-    private final String secret_key = System.getProperty("AWS_SECRET_ACCESS_KEY");
 
     AwsBasicCredentials credentials = AwsBasicCredentials.create(
         System.getProperty("AWS_ACCESS_KEY"), 

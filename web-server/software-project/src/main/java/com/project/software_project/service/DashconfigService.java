@@ -6,8 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import org.springframework.core.io.Resource;
-
 
 
 import org.slf4j.Logger;
@@ -17,7 +15,6 @@ import org.springframework.stereotype.Service;
 
 import com.project.software_project.dtos.DashconfigDto;
 import com.project.software_project.repositories.CourseContentRepository;
-import com.project.software_project.repositories.CourseRepository;
 import com.project.software_project.repositories.UserCoursesRepository;
 import com.project.software_project.entities.Course;
 import com.project.software_project.entities.CourseContent;
@@ -27,16 +24,11 @@ import com.project.software_project.infrastructure.canvas.CanvasService;
 import com.project.software_project.infrastructure.storage.s3.S3Service;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.client.RestTemplate;
-
-import org.springframework.web.client.ResponseExtractor;
-import org.springframework.http.client.ClientHttpResponse;
 
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.AllArgsConstructor;
@@ -45,8 +37,6 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor
 public class DashconfigService {
     private static final Logger log = LoggerFactory.getLogger(DashconfigService.class);
-
-    private final String bucket = System.getProperty("AWS_BUCKET");
 
     @Autowired
     private UserCoursesRepository userCoursesRepository;
@@ -60,17 +50,11 @@ public class DashconfigService {
     @Autowired
     private S3Service s3Service;
 
-    @Autowired
-    private RestTemplate restTemplate;
-
-    @Autowired
-    private CourseRepository courseRepository;
-
     public ResponseEntity<DashconfigDto.DashconfigResponse> dashconfig(@RequestBody DashconfigDto.DashconfigRequest request, HttpServletResponse response) {
         DashconfigDto.DashconfigResponse configResponse = new DashconfigDto.DashconfigResponse();
         try {    
             List<UserCourses> userCourses = userCoursesRepository.findUsersCurrentCourses(request.getUserId());
-            
+
             List<Course> courses = userCourses.stream().map(UserCourses::getCourse).toList();
 
             for(int i = 0; i < courses.size(); i++) {
@@ -96,8 +80,6 @@ public class DashconfigService {
             .collect(Collectors.toMap(CourseContent::getCanvas_id, c -> c));
 
         for (CanvasFilesDto incoming : incomingCourseContent) {
-            // Course course = courseRepository.getReferenceById(Long.parseLong(course.getCourse_id().toString()));
-
             CourseContent c = new CourseContent();
             c.setCourse(course);
             c.setDisplayName(incoming.getDisplayName());
@@ -117,8 +99,6 @@ public class DashconfigService {
                 do {
                     key = UUID.randomUUID().toString() + "-" + c.getFileName();
                 } while(false); //Check for Dup Key
-                
-                String uploadURL = s3Service.generatePutURL(bucket, key, c.getContentType());
 
                 canvasService.<Void>downloadCourseFile(incoming.getUrl(), (ClientHttpResponse response) -> {
                     

@@ -1,8 +1,5 @@
 package com.project.software_project.infrastructure.canvas;
 
-import org.springframework.core.io.Resource;
-
-import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 
@@ -19,18 +16,12 @@ import org.springframework.http.MediaType;
 import org.springframework.http.HttpMethod;
 
 import org.springframework.web.client.ResponseExtractor;
-import org.springframework.http.client.ClientHttpResponse;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.ResponseExtractor;
 import org.springframework.web.client.RestTemplate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import com.project.software_project.entities.Course;
-import com.project.software_project.entities.CourseContent;
-import com.project.software_project.repositories.CourseRepository;
 
 @Service
 public class CanvasService {
@@ -38,8 +29,6 @@ public class CanvasService {
     @Autowired
     private RestTemplate restTemplate;
 
-    @Autowired
-    private CourseRepository courseRepository;
 
     private static final Logger log = LoggerFactory.getLogger(CanvasService.class);
     
@@ -106,9 +95,6 @@ public class CanvasService {
                 entity,
                 CanvasFilesDto[].class
             );
-
-
-            Course course = courseRepository.getReferenceById(Long.parseLong(courseID));
 
             return Arrays.stream(response.getBody())
                 .map(dto -> {
