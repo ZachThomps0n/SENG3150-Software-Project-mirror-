@@ -2,6 +2,7 @@ package com.project.software_project.dtos;
 
 import java.util.List;
 
+import com.project.software_project.entities.CourseContent;
 import com.project.software_project.entities.UserContent;
 
 import lombok.Data;
@@ -10,12 +11,17 @@ public class FileDto {
 
     @Data 
     public static class RetrieveAllRequest {
-        private Long userId;
+        private Long id;
     }
 
     @Data 
-    public static class RetrieveAllResponse {
+    public static class RetrieveAllUsersResponse {
         List<UserContent> usersContent;
+    }
+
+    @Data 
+    public static class RetrieveAllCourseResponse {
+        List<CourseContent> courseContent;
     }
 
     @Data

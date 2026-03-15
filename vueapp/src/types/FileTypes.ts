@@ -1,6 +1,6 @@
 import type { Course } from "./General.types";
 
-export interface UsersContent {
+export interface Content {
   fileName: string;
   fileSize: number;
   s3Key: string;

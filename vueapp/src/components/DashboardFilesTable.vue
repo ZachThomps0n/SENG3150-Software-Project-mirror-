@@ -2,7 +2,7 @@
 import axios from "axios";
 import { useStore } from "../store/store";
 import { computed, ref } from "vue";
-import type { UsersContent } from "../types/FileTypes";
+import type { Content } from "../types/FileTypes";
 import { useDateFormat } from "@vueuse/core";
 
 const store = useStore();
@@ -52,7 +52,7 @@ function nextFiles() {
   topSlice.value = topSlice.value + 5;
 }
 
-async function retrieveSignedURL(userContent: UsersContent) {
+async function retrieveSignedURL(userContent: Content) {
   const parameters = {
     fileName: userContent.fileName,
     key: userContent.s3Key,
@@ -66,7 +66,7 @@ async function retrieveSignedURL(userContent: UsersContent) {
   downloadFile(userContent);
 }
 
-async function downloadFile(userContent: UsersContent) {
+async function downloadFile(userContent: Content) {
   try {
     if (presignedUrl.value == undefined) return;
 

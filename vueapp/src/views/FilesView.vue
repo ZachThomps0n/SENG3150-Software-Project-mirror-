@@ -3,7 +3,7 @@ import { computed, onMounted, ref, toRef, watch } from "vue";
 import FilesTable from "../components/FilesTable.vue";
 import { useStore } from "../store/store";
 import axios from "axios";
-import type { UsersContent } from "../types/FileTypes";
+import type { Content } from "../types/FileTypes";
 
 const props = defineProps<{
   updateTableTrigger: boolean;
@@ -17,7 +17,8 @@ const userCourses = computed(() => {
 
 const trigger = toRef(props, "updateTableTrigger");
 
-const usersContent = ref<UsersContent[]>();
+const usersContent = ref<Content[]>();
+const courseContent = ref<Content[]>();
 
 const server = computed(() => {
   return store.server;
@@ -25,16 +26,18 @@ const server = computed(() => {
 
 onMounted(() => {
   getAllUserFiles();
+  getAllCourseFiles();
 });
 
 watch(trigger, () => {
   getAllUserFiles();
+  getAllCourseFiles();
 });
 
 async function getAllUserFiles() {
   try {
     const requestData = {
-      userId: 1,
+      id: 1,
     };
 
     const response = await axios.get(server.value + "/allUserFiles", {
@@ -47,7 +50,23 @@ async function getAllUserFiles() {
   }
 }
 
-const filesByCourse = computed(() => {
+async function getAllCourseFiles() {
+  try {
+    const requestData = {
+      id: 1,
+    };
+
+    const response = await axios.get(server.value + "/allCourseFiles", {
+      params: requestData,
+    });
+
+    courseContent.value = response.data;
+  } catch (e) {
+    console.log(e);
+  }
+}
+
+const userFilesByCourse = computed(() => {
   const groups: Record<number, any[]> = {};
 
   userCourses.value.forEach((course: any) => {
@@ -63,28 +82,19 @@ const filesByCourse = computed(() => {
   return groups;
 });
 
-// function startRename(id: string, currentName: string) {
-//   renameId.value = id;
-//   renameValue.value = currentName;
-// }
+const courseFiles = computed(() => {
+  const groups: Record<number, any[]> = {};
 
-// function saveRename() {
-//   if (!renameId.value) return;
-//   filesStore.renameFile(renameId.value, renameValue.value);
-//   renameId.value = null;
-//   renameValue.value = "";
-// }
+  userCourses.value.forEach((course: any) => {
+    groups[course.course_id] = [];
+  });
 
-// function cancelRename() {
-//   renameId.value = null;
-//   renameValue.value = "";
-// }
+  courseContent.value?.forEach((file: any) => {
+    groups[file.course.course_id]?.push(file);
+  });
 
-// function openPreview(fileId: string) {
-//   const f = filesStore.files.find((x) => x.id === fileId);
-//   if (!f?.dataUrl) return;
-//   window.open(f.dataUrl, "_blank");
-// }
+  return groups;
+});
 </script>
 
 <template>
@@ -108,7 +118,7 @@ const filesByCourse = computed(() => {
           <FilesTable
             :courseID="course.course_id"
             :userID="1"
-            :files="filesByCourse[course.course_id] || []"
+            :files="courseFiles[course.course_id] || []"
           />
           <section class="head" style="color: white">
             Personal Files - {{ course.course_code }}
@@ -116,7 +126,7 @@ const filesByCourse = computed(() => {
           <FilesTable
             :courseID="course.course_id"
             :userID="1"
-            :files="filesByCourse[course.course_id] || []"
+            :files="userFilesByCourse[course.course_id] || []"
           />
         </div>
       </section>

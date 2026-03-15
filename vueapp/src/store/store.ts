@@ -1,7 +1,7 @@
 import axios from "axios";
 import { defineStore } from "pinia";
 import type { DashConfig } from "../types/General.types";
-import type { UsersContent } from "../types/FileTypes";
+import type { Content } from "../types/FileTypes";
 
 export const useStore = defineStore("main", {
   state: () => ({
@@ -10,7 +10,7 @@ export const useStore = defineStore("main", {
     } as DashConfig,
     server: "http://localhost:8080",
     login: false,
-    files: [] as UsersContent[],
+    files: [] as Content[],
   }),
   getters: {
     filesByCourse: (state) => {
@@ -23,7 +23,7 @@ export const useStore = defineStore("main", {
 
           return groups;
         },
-        {} as Record<number, UsersContent[]>,
+        {} as Record<number, Content[]>,
       );
     },
     allFiles: (state) => {
@@ -52,13 +52,13 @@ export const useStore = defineStore("main", {
     async fetchUserFiles() {
       try {
         const requestData = {
-          userId: 1,
+          id: 1,
         };
 
         const response = await axios.get(`${this.server}/allUserFiles`, {
           params: requestData,
         });
-
+        console.log(response.data);
         this.files = response.data.usersContent;
       } catch (e) {
         console.log(e);

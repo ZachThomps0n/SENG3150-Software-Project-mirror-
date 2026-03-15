@@ -2,21 +2,21 @@
 import axios from "axios";
 import { useStore } from "../store/store";
 import { computed, ref } from "vue";
-import type { UsersContent } from "../types/FileTypes";
+import type { Content } from "../types/FileTypes";
 import { useDateFormat } from "@vueuse/core";
 
 const store = useStore();
 const props = defineProps<{
   courseID: number;
   userID: number;
-  files: UsersContent[];
+  files: Content[];
 }>();
 
 const server = computed(() => {
   return store.server;
 });
 
-const usersContent = ref<UsersContent[]>();
+const usersContent = ref<Content[]>();
 const bottomSlice = ref<number>(0);
 const topSlice = ref<number>(5);
 const presignedUrl = ref<string | null>(null);
@@ -39,7 +39,7 @@ function nextFiles() {
   topSlice.value = topSlice.value + 5;
 }
 
-async function retrieveSignedURL(userContent: UsersContent) {
+async function retrieveSignedURL(userContent: Content) {
   const parameters = {
     fileName: userContent.fileName,
     key: userContent.s3Key,
@@ -53,7 +53,7 @@ async function retrieveSignedURL(userContent: UsersContent) {
   downloadFile(userContent);
 }
 
-async function downloadFile(userContent: UsersContent) {
+async function downloadFile(userContent: Content) {
   try {
     if (presignedUrl.value == undefined) return;
 
@@ -115,23 +115,21 @@ function formatFileSize(bytes: number) {
       </thead>
       <tbody>
         <tr
-          v-for="userContent in files?.slice(bottomSlice, topSlice)"
-          :key="userContent.s3Key"
-          @click="retrieveSignedURL(userContent)"
+          v-for="file in files?.slice(bottomSlice, topSlice)"
+          :key="file.s3Key"
+          @click="retrieveSignedURL(file)"
         >
           <td class="ps-4 py-3">
             <div class="d-flex align-items-center">
               <i class="bi bi-file-earmark-text text-primary me-3 fs-5"></i>
-              <span class="fw-semibold text-dark">{{
-                userContent.fileName
-              }}</span>
+              <span class="fw-semibold text-dark">{{ file.fileName }}</span>
             </div>
           </td>
           <td class="text-secondary small">
-            {{ useDateFormat(userContent.createdAt, "DD/MM/YY, HH:mm") }}
+            {{ useDateFormat(file.createdAt, "DD/MM/YY, HH:mm") }}
           </td>
           <td class="text-secondary small">
-            {{ formatFileSize(userContent.fileSize) }}
+            {{ formatFileSize(file.fileSize) }}
           </td>
         </tr>
       </tbody>

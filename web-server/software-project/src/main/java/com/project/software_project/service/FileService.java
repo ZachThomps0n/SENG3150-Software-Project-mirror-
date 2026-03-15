@@ -16,8 +16,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.project.software_project.dtos.FileDto;
 import com.project.software_project.entities.Course;
+import com.project.software_project.entities.CourseContent;
 import com.project.software_project.entities.User;
 import com.project.software_project.entities.UserContent;
+import com.project.software_project.repositories.CourseContentRepository;
 import com.project.software_project.repositories.CourseRepository;
 import com.project.software_project.repositories.UserContentRepository;
 import com.project.software_project.infrastructure.storage.s3.S3Service;
@@ -39,6 +41,9 @@ public class FileService {
 
     @Autowired
     private CourseRepository courseRepository;
+
+    @Autowired
+    private CourseContentRepository courseContentRepository;
 
     @Autowired
     private S3Service s3Service;
@@ -94,12 +99,28 @@ public class FileService {
         return new ResponseEntity<>(fileResponse, HttpStatus.OK);
     }
 
-    public ResponseEntity<FileDto.RetrieveAllResponse> retrieveAllFiles(@RequestBody FileDto.RetrieveAllRequest request, HttpServletResponse response) {
-        FileDto.RetrieveAllResponse fileResponse = new FileDto.RetrieveAllResponse();
+    public ResponseEntity<FileDto.RetrieveAllUsersResponse> retrieveAllUserFiles(@RequestBody FileDto.RetrieveAllRequest request, HttpServletResponse response) {
+        FileDto.RetrieveAllUsersResponse fileResponse = new FileDto.RetrieveAllUsersResponse();
 
-        List<UserContent> allUserContent = getAllUserContentByUserID(request.getUserId());
+        List<UserContent> allUserContent = getAllUserContentByUserID(request.getId());
 
         fileResponse.setUsersContent(allUserContent);
+
+        if(allUserContent.isEmpty()) {
+            log.error("FAILED user file request");
+            return new ResponseEntity<>(fileResponse, HttpStatus.BAD_REQUEST);
+        }
+
+
+        return new ResponseEntity<>(fileResponse, HttpStatus.OK);
+    }
+
+    public ResponseEntity<FileDto.RetrieveAllCourseResponse> retrieveAllCourseFiles(@RequestBody FileDto.RetrieveAllRequest request, HttpServletResponse response) {
+        FileDto.RetrieveAllCourseResponse fileResponse = new FileDto.RetrieveAllCourseResponse();
+
+        List<CourseContent> allCourseContent = getAllCourseContentByCourseID(request.getId());
+
+        fileResponse.setCourseContent(allCourseContent);
 
         return new ResponseEntity<>(fileResponse, HttpStatus.OK);
     }
@@ -116,6 +137,10 @@ public class FileService {
 
     public List<UserContent> getAllUserContentByUserID(Long userId) {
         return userContentRepository.findByUserID(userId);
+    }
+
+    public List<CourseContent> getAllCourseContentByCourseID(Long courseId) {
+        return courseContentRepository.findAllContentById(courseId);
     }
 
     public void saveS3Key(String fileName, String contentType, Long size, String key, Course course) {

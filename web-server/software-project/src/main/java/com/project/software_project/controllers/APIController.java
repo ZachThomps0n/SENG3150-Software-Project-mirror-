@@ -52,17 +52,22 @@ public class APIController {
     }
 
     @GetMapping("/retrieveFile")
-    public ResponseEntity<?> retrieveFile(@ModelAttribute FileDto.RetrieveRequest request, HttpServletResponse response) {
+    public ResponseEntity<?> retrieveFile(FileDto.RetrieveRequest request, HttpServletResponse response) {
         return fileService.retrieveFile(request, response);
     }
 
     @GetMapping("/allUserFiles")
-    public ResponseEntity<?> allUserFiles(@ModelAttribute FileDto.RetrieveAllRequest request, HttpServletResponse response) {
-        return fileService.retrieveAllFiles(request, response);
+    public ResponseEntity<?> allUserFiles(FileDto.RetrieveAllRequest request, HttpServletResponse response) {
+        return fileService.retrieveAllUserFiles(request, response);
+    }
+
+    @GetMapping("/allCourseFiles")
+    public ResponseEntity<?> allCourseFiles(FileDto.RetrieveAllRequest request, HttpServletResponse response) {
+        return fileService.retrieveAllCourseFiles(request, response);
     }
 
     @GetMapping("/dashconfig")
-    public ResponseEntity<?> getDashConfig(@ModelAttribute DashconfigDto.DashconfigRequest request, HttpServletResponse response) {
+    public ResponseEntity<?> getDashConfig(DashconfigDto.DashconfigRequest request, HttpServletResponse response) {
         return dashconfigService.dashconfig(request, response);
     }
     
