@@ -26,8 +26,8 @@ export const useStudySessionsStore = defineStore("studySessions", {
         const res = await fetch(`${API_BASE}?userId=${userId}`);
         if (!res.ok) throw new Error("Failed to load sessions");
         this.sessions = await res.json();
-      } catch (e: any) {
-        this.error = e.message ?? "Error loading sessions";
+      } catch (e: unknown) {
+        this.error = e instanceof Error ? e.message : "Error loading sessions";
       } finally {
         this.loading = false;
       }
@@ -40,8 +40,8 @@ export const useStudySessionsStore = defineStore("studySessions", {
         const res = await fetch(`${API_BASE}/templates?userId=${userId}`);
         if (!res.ok) throw new Error("Failed to load templates");
         this.templates = await res.json();
-      } catch (e: any) {
-        this.error = e.message ?? "Error loading templates";
+      } catch (e: unknown) {
+        this.error = e instanceof Error ? e.message : "Error loading templates";
       } finally {
         this.loading = false;
       }
@@ -50,10 +50,14 @@ export const useStudySessionsStore = defineStore("studySessions", {
     async createSession(payload: {
       userId: number;
       name: string;
+      courseCode: string;
       notes?: string;
       sessionDate: string;
       startTime?: string;
+      endTime?: string;
       durationMinutes?: number;
+      focusMinutes?: number;
+      breakMinutes?: number;
       subjects: string[];
       saveAsTemplate?: boolean;
       templateSourceId?: number | null;
@@ -68,17 +72,32 @@ export const useStudySessionsStore = defineStore("studySessions", {
         });
         if (!res.ok) throw new Error("Failed to create session");
         const created: StudySession = await res.json();
-        this.sessions.push(created);
+        this.sessions.unshift(created);
         return created;
-      } catch (e: any) {
-        this.error = e.message ?? "Error creating session";
+      } catch (e: unknown) {
+        this.error = e instanceof Error ? e.message : "Error creating session";
         throw e;
       } finally {
         this.loading = false;
       }
     },
 
-    async updateSession(sessionId: number, payload: any) {
+    async updateSession(
+      sessionId: number,
+      payload: {
+        userId: number;
+        name: string;
+        courseCode: string;
+        notes?: string;
+        sessionDate: string;
+        startTime?: string;
+        endTime?: string;
+        durationMinutes?: number;
+        focusMinutes?: number;
+        breakMinutes?: number;
+        subjects: string[];
+      },
+    ) {
       this.loading = true;
       this.error = null;
       try {
@@ -92,8 +111,8 @@ export const useStudySessionsStore = defineStore("studySessions", {
         const idx = this.sessions.findIndex((s) => s.id === sessionId);
         if (idx !== -1) this.sessions[idx] = updated;
         return updated;
-      } catch (e: any) {
-        this.error = e.message ?? "Error updating session";
+      } catch (e: unknown) {
+        this.error = e instanceof Error ? e.message : "Error updating session";
         throw e;
       } finally {
         this.loading = false;
@@ -116,17 +135,22 @@ export const useStudySessionsStore = defineStore("studySessions", {
         });
         if (!res.ok) throw new Error("Failed to create session from template");
         const created: StudySession = await res.json();
-        this.sessions.push(created);
+        this.sessions.unshift(created);
         return created;
-      } catch (e: any) {
-        this.error = e.message ?? "Error creating from template";
+      } catch (e: unknown) {
+        this.error =
+          e instanceof Error ? e.message : "Error creating from template";
         throw e;
       } finally {
         this.loading = false;
       }
     },
 
-    async saveAsTemplate(payload: { sessionId: number; userId: number; templateName?: string }) {
+    async saveAsTemplate(payload: {
+      sessionId: number;
+      userId: number;
+      templateName?: string;
+    }) {
       this.loading = true;
       this.error = null;
       try {
@@ -137,10 +161,10 @@ export const useStudySessionsStore = defineStore("studySessions", {
         });
         if (!res.ok) throw new Error("Failed to save template");
         const template: StudySession = await res.json();
-        this.templates.push(template);
+        this.templates.unshift(template);
         return template;
-      } catch (e: any) {
-        this.error = e.message ?? "Error saving template";
+      } catch (e: unknown) {
+        this.error = e instanceof Error ? e.message : "Error saving template";
         throw e;
       } finally {
         this.loading = false;

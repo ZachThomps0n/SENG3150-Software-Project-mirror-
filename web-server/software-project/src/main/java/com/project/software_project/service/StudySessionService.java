@@ -41,10 +41,14 @@ public class StudySessionService {
         resp.setId(session.getId());
         resp.setUserId(session.getUser().getUser_id());
         resp.setName(session.getName());
+        resp.setCourseCode(session.getCourseCode());
         resp.setNotes(session.getNotes());
         resp.setSessionDate(session.getSessionDate());
         resp.setStartTime(session.getStartTime());
+        resp.setEndTime(session.getEndTime());
         resp.setDurationMinutes(session.getDurationMinutes());
+        resp.setFocusMinutes(session.getFocusMinutes());
+        resp.setBreakMinutes(session.getBreakMinutes());
         resp.setSubjects(stringToSubjects(session.getSubjects()));
         resp.setIsTemplate(session.getIsTemplate());
         resp.setTemplateSourceId(session.getTemplateSourceId());
@@ -52,7 +56,16 @@ public class StudySessionService {
     }
 
     public ResponseEntity<?> createSession(StudySessionDto.CreateRequest request) {
-        if (request.getUserId() == null || request.getName() == null || request.getSessionDate() == null) {
+        if (request.getUserId() == null ||
+            request.getName() == null ||
+            request.getName().isBlank() ||
+            request.getCourseCode() == null ||
+            request.getCourseCode().isBlank() ||
+            request.getSessionDate() == null ||
+            request.getStartTime() == null ||
+            request.getEndTime() == null ||
+            request.getFocusMinutes() == null ||
+            request.getBreakMinutes() == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Missing required fields");
         }
 
@@ -64,10 +77,14 @@ public class StudySessionService {
         StudySession session = StudySession.builder()
                 .user(user)
                 .name(request.getName())
+                .courseCode(request.getCourseCode())
                 .notes(request.getNotes())
                 .sessionDate(request.getSessionDate())
                 .startTime(request.getStartTime())
+                .endTime(request.getEndTime())
                 .durationMinutes(request.getDurationMinutes())
+                .focusMinutes(request.getFocusMinutes())
+                .breakMinutes(request.getBreakMinutes())
                 .subjects(subjectsToString(request.getSubjects()))
                 .isTemplate(false)
                 .templateSourceId(request.getTemplateSourceId())
@@ -76,15 +93,18 @@ public class StudySessionService {
         StudySession saved = studySessionRepository.save(session);
         StudySessionDto.Response resp = toResponse(saved);
 
-        // Optionally create a template from this session
         if (Boolean.TRUE.equals(request.getSaveAsTemplate())) {
             StudySession template = StudySession.builder()
                     .user(user)
                     .name(request.getName())
+                    .courseCode(request.getCourseCode())
                     .notes(request.getNotes())
-                    .sessionDate(null) // templates don't need dates
+                    .sessionDate(null)
                     .startTime(null)
+                    .endTime(null)
                     .durationMinutes(request.getDurationMinutes())
+                    .focusMinutes(request.getFocusMinutes())
+                    .breakMinutes(request.getBreakMinutes())
                     .subjects(subjectsToString(request.getSubjects()))
                     .isTemplate(true)
                     .templateSourceId(saved.getId())
@@ -110,10 +130,14 @@ public class StudySessionService {
         }
 
         session.setName(request.getName());
+        session.setCourseCode(request.getCourseCode());
         session.setNotes(request.getNotes());
         session.setSessionDate(request.getSessionDate());
         session.setStartTime(request.getStartTime());
+        session.setEndTime(request.getEndTime());
         session.setDurationMinutes(request.getDurationMinutes());
+        session.setFocusMinutes(request.getFocusMinutes());
+        session.setBreakMinutes(request.getBreakMinutes());
         session.setSubjects(subjectsToString(request.getSubjects()));
 
         StudySession saved = studySessionRepository.save(session);
@@ -165,13 +189,21 @@ public class StudySessionService {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Template not found");
         }
 
+        if (!template.getUser().getUser_id().equals(request.getUserId())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Not your template");
+        }
+
         StudySession newSession = StudySession.builder()
                 .user(user)
                 .name(template.getName())
+                .courseCode(template.getCourseCode())
                 .notes(template.getNotes())
                 .sessionDate(request.getSessionDate())
                 .startTime(request.getStartTime())
+                .endTime(null)
                 .durationMinutes(template.getDurationMinutes())
+                .focusMinutes(template.getFocusMinutes())
+                .breakMinutes(template.getBreakMinutes())
                 .subjects(template.getSubjects())
                 .isTemplate(false)
                 .templateSourceId(template.getId())
@@ -198,10 +230,14 @@ public class StudySessionService {
         StudySession template = StudySession.builder()
                 .user(session.getUser())
                 .name(request.getTemplateName() != null ? request.getTemplateName() : session.getName())
+                .courseCode(session.getCourseCode())
                 .notes(session.getNotes())
                 .sessionDate(null)
                 .startTime(null)
+                .endTime(null)
                 .durationMinutes(session.getDurationMinutes())
+                .focusMinutes(session.getFocusMinutes())
+                .breakMinutes(session.getBreakMinutes())
                 .subjects(session.getSubjects())
                 .isTemplate(true)
                 .templateSourceId(session.getId())

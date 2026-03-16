@@ -47,10 +47,14 @@ import { computed, ref, watch } from "vue";
 interface FormData {
   userId: number;
   name: string;
+  courseCode: string;
   notes?: string;
   sessionDate: string;
-  startTime?: string;
+  startTime?: string | null;
+  endTime?: string | null;
   durationMinutes?: number | null;
+  focusMinutes?: number | null;
+  breakMinutes?: number | null;
   subjects: string[];
   saveAsTemplate?: boolean;
 }
@@ -69,12 +73,16 @@ const isEditMode = computed(() => !!props.initialData);
 const form = ref<FormData>({
   userId: props.userId,
   name: props.initialData?.name ?? "",
+  courseCode: props.initialData?.courseCode ?? "",
   notes: props.initialData?.notes ?? "",
   sessionDate: props.initialData?.sessionDate ?? new Date().toISOString().slice(0, 10),
-  startTime: props.initialData?.startTime,
+  startTime: props.initialData?.startTime ?? null,
+  endTime: props.initialData?.endTime ?? null,
   durationMinutes: props.initialData?.durationMinutes ?? null,
+  focusMinutes: props.initialData?.focusMinutes ?? null,
+  breakMinutes: props.initialData?.breakMinutes ?? null,
   subjects: props.initialData?.subjects ?? [],
-  saveAsTemplate: false,
+  saveAsTemplate: props.initialData?.saveAsTemplate ?? false,
 });
 
 const subjectsInput = ref(form.value.subjects.join(", "));
