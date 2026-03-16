@@ -17,8 +17,12 @@
       <thead>
         <tr>
           <th>Name</th>
+          <th>Course</th>
           <th>Date</th>
-          <th>Time</th>
+          <th>Start</th>
+          <th>End</th>
+          <th>Focus</th>
+          <th>Break</th>
           <th>Duration</th>
           <th>Subjects</th>
           <th>From Template?</th>
@@ -28,8 +32,12 @@
       <tbody>
         <tr v-for="session in store.sessions" :key="session.id">
           <td>{{ session.name }}</td>
+          <td>{{ session.courseCode }}</td>
           <td>{{ session.sessionDate }}</td>
           <td>{{ session.startTime ?? "-" }}</td>
+          <td>{{ session.endTime ?? "-" }}</td>
+          <td>{{ session.focusMinutes ?? "-" }}</td>
+          <td>{{ session.breakMinutes ?? "-" }}</td>
           <td>{{ session.durationMinutes ?? "-" }}</td>
           <td>{{ session.subjects.join(", ") }}</td>
           <td>{{ session.templateSourceId ? "Yes" : "No" }}</td>
@@ -46,7 +54,7 @@
       <div v-if="!store.templates.length">No templates yet.</div>
       <ul v-else>
         <li v-for="t in store.templates" :key="t.id">
-          <span>{{ t.name }} – {{ t.subjects.join(", ") }}</span>
+          <span>{{ t.name }} – {{ t.courseCode }} – {{ t.subjects.join(", ") }}</span>
           <button @click="useTemplate(t)">Use Template</button>
         </li>
       </ul>
@@ -66,7 +74,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from "vue";
+import { ref, onMounted } from "vue";
 import { useStudySessionsStore } from "../store/StudySessionStore";
 import StudySessionForm from "./StudySessionForm.vue";
 import type { StudySession } from "../types/StudySession";
@@ -84,26 +92,66 @@ onMounted(async () => {
   await store.fetchTemplates(props.userId);
 });
 
-async function handleCreate(payload: any) {
+async function handleCreate(payload: {
+  userId: number;
+  name: string;
+  courseCode: string;
+  notes?: string;
+  sessionDate: string;
+  startTime?: string | null;
+  endTime?: string | null;
+  durationMinutes?: number | null;
+  focusMinutes?: number | null;
+  breakMinutes?: number | null;
+  subjects: string[];
+  saveAsTemplate?: boolean;
+}) {
   await store.createSession({
     ...payload,
     userId: props.userId,
+    startTime: payload.startTime ?? undefined,
+    endTime: payload.endTime ?? undefined,
+    durationMinutes: payload.durationMinutes ?? undefined,
+    focusMinutes: payload.focusMinutes ?? undefined,
+    breakMinutes: payload.breakMinutes ?? undefined,
   });
   showNewForm.value = false;
 }
 
-async function handleUpdate(payload: any) {
+async function handleUpdate(payload: {
+  userId: number;
+  name: string;
+  courseCode: string;
+  notes?: string;
+  sessionDate: string;
+  startTime?: string | null;
+  endTime?: string | null;
+  durationMinutes?: number | null;
+  focusMinutes?: number | null;
+  breakMinutes?: number | null;
+  subjects: string[];
+}) {
   if (!editingSession.value) return;
+
   await store.updateSession(editingSession.value.id, {
     ...payload,
     userId: props.userId,
-    sessionId: editingSession.value.id,
+    startTime: payload.startTime ?? undefined,
+    endTime: payload.endTime ?? undefined,
+    durationMinutes: payload.durationMinutes ?? undefined,
+    focusMinutes: payload.focusMinutes ?? undefined,
+    breakMinutes: payload.breakMinutes ?? undefined,
   });
+
   editingSession.value = null;
 }
 
 function startEdit(session: StudySession) {
-  editingSession.value = { ...session };
+  editingSession.value = {
+    ...session,
+    startTime: session.startTime ?? undefined,
+    endTime: session.endTime ?? undefined,
+  };
 }
 
 async function saveAsTemplate(session: StudySession) {
@@ -116,7 +164,10 @@ async function saveAsTemplate(session: StudySession) {
 }
 
 async function useTemplate(t: StudySession) {
-  const date = window.prompt("Session date (YYYY-MM-DD):", new Date().toISOString().slice(0, 10));
+  const date = window.prompt(
+    "Session date (YYYY-MM-DD):",
+    new Date().toISOString().slice(0, 10),
+  );
   if (!date) return;
   const time = window.prompt("Start time (HH:MM):", "09:00");
   await store.createFromTemplate({

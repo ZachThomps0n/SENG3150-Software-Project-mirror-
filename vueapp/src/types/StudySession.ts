@@ -4,9 +4,9 @@ export interface StudySession {
   name: string;
   courseCode: string;
   notes?: string;
-  sessionDate: string; // ISO yyyy-mm-dd
-  startTime?: string | null; // HH:mm:ss or HH:mm
-  endTime?: string | null; // HH:mm:ss or HH:mm
+  sessionDate: string;
+  startTime?: string | null;
+  endTime?: string | null;
   durationMinutes?: number | null;
   focusMinutes?: number | null;
   breakMinutes?: number | null;

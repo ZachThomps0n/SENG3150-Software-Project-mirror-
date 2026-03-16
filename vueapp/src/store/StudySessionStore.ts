@@ -70,7 +70,10 @@ export const useStudySessionsStore = defineStore("studySessions", {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-        if (!res.ok) throw new Error("Failed to create session");
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(text || "Failed to create session");
+        }
         const created: StudySession = await res.json();
         this.sessions.unshift(created);
         return created;
@@ -106,7 +109,10 @@ export const useStudySessionsStore = defineStore("studySessions", {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-        if (!res.ok) throw new Error("Failed to update session");
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(text || "Failed to update session");
+        }
         const updated: StudySession = await res.json();
         const idx = this.sessions.findIndex((s) => s.id === sessionId);
         if (idx !== -1) this.sessions[idx] = updated;
@@ -133,7 +139,10 @@ export const useStudySessionsStore = defineStore("studySessions", {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-        if (!res.ok) throw new Error("Failed to create session from template");
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(text || "Failed to create session from template");
+        }
         const created: StudySession = await res.json();
         this.sessions.unshift(created);
         return created;
@@ -159,7 +168,10 @@ export const useStudySessionsStore = defineStore("studySessions", {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-        if (!res.ok) throw new Error("Failed to save template");
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(text || "Failed to save template");
+        }
         const template: StudySession = await res.json();
         this.templates.unshift(template);
         return template;
