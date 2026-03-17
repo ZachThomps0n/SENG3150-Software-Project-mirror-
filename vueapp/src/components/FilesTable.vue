@@ -31,7 +31,7 @@ function prevFiles() {
 
 function nextFiles() {
   if (props.files != undefined && props.files?.length <= topSlice.value) return;
-  console.log(props.files.length);
+
   bottomSlice.value = bottomSlice.value + 5;
   topSlice.value = topSlice.value + 5;
 }

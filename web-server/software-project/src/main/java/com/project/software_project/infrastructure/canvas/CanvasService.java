@@ -59,7 +59,6 @@ public class CanvasService {
 
     public void GetCourseAssignments(String courseID) {
         try {
-            // courseID = "1";
             String url = BASE_URL + "/api/v1/courses/" + courseID + "/assignments";
             HttpClient client = HttpClient.newHttpClient();
     

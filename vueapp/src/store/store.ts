@@ -37,7 +37,7 @@ export const useStore = defineStore("main", {
       try {
         if (false) return;
         const requestParameters = {
-          userId: 1,
+          userId: 1, //To be upadted when user is logged in
         };
 
         const response = await axios.get(`${this.server}/dashconfig`, {
@@ -52,13 +52,13 @@ export const useStore = defineStore("main", {
     async fetchUserFiles() {
       try {
         const requestData = {
-          id: 1,
+          id: 1, //To be upadted when user is logged in
         };
 
         const response = await axios.get(`${this.server}/allUserFiles`, {
           params: requestData,
         });
-        console.log(response.data);
+
         this.files = response.data.usersContent;
       } catch (e) {
         console.log(e);
