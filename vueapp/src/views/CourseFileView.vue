@@ -13,6 +13,8 @@ const props = defineProps<{
 
 const store = useStore();
 
+const emit = defineEmits(["back"]);
+
 const userCourses = computed(() => {
   return store.dashConfig?.courseList || [];
 });
@@ -97,18 +99,27 @@ const courseFiles = computed(() => {
 
   return groups;
 });
+
+function back() {
+  emit("back");
+}
 </script>
 
 <template>
   <div v-if="userCourses.length > 0">
     <main class="page">
       <section class="wrap">
-        <header class="head">
-          <div>
-            <h1 class="title">My Personal Notes Files</h1>
+        <header class="head row" style="background: none; border: none">
+          <div class="col-8">
+            <h1 class="title">
+              My Personal Notes Files for {{ course.course_code }}
+            </h1>
             <p class="sub">
               Upload and manage your study files (PDFs, images, notes).
             </p>
+          </div>
+          <div class="col">
+            <button class="btn-ghost small" @click="back">Back</button>
           </div>
         </header>
 
