@@ -1,6 +1,7 @@
 package com.project.software_project.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -16,7 +17,8 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor
 public class LoginService {
 
-    private final UserService userService;
+    @Autowired
+    private UserService userService;
 
     public ResponseEntity<?> login(LoginRequest request, HttpServletResponse response) {
         String email = request.getEmail();

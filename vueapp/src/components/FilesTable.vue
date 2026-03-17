@@ -1,49 +1,84 @@
 <script setup lang="ts">
 import axios from "axios";
 import { useStore } from "../store/store";
-import { computed, onMounted, ref, toRef, watch } from "vue";
-import { UsersContent } from "../types/FileTypes";
+import { computed, ref } from "vue";
+import type { Content } from "../types/FileTypes";
 import { useDateFormat } from "@vueuse/core";
 
-const props = defineProps<{
-  updateTableTrigger: boolean;
-}>();
-
-const trigger = toRef(props, "updateTableTrigger");
-
 const store = useStore();
-
-const usersContent = ref<UsersContent[]>();
-const bottomSlice = ref<number>(0);
-const topSlice = ref<number>(5);
-
-const presignedUrl = ref<string | null>(null);
+const props = defineProps<{
+  fileType: string;
+  courseID: number;
+  userID: number;
+  files: Content[];
+}>();
 
 const server = computed(() => {
   return store.server;
 });
 
-onMounted(() => {
-  getAllUserFiles();
-});
+// const usersContent = ref<Content[]>();
+const bottomSlice = ref<number>(0);
+const topSlice = ref<number>(5);
+const presignedUrl = ref<string | null>(null);
 
-watch(trigger, () => {
-  getAllUserFiles();
-});
+function prevFiles() {
+  if (bottomSlice.value == 0) return;
 
-async function getAllUserFiles() {
+  bottomSlice.value = bottomSlice.value - 5;
+  topSlice.value = topSlice.value - 5;
+}
+
+function nextFiles() {
+  if (props.files != undefined && props.files?.length <= topSlice.value) return;
+
+  bottomSlice.value = bottomSlice.value + 5;
+  topSlice.value = topSlice.value + 5;
+}
+
+async function retrieveSignedURL(userContent: Content) {
+  const parameters = {
+    fileName: userContent.fileName,
+    key: userContent.s3Key,
+  };
+  console.log(props.fileType);
+  const endPoint =
+    props.fileType === "course"
+      ? server.value + "/retrieveCourseFile"
+      : server.value + "/retrieveUserFile";
+
+  const response = await axios.get(endPoint, {
+    params: parameters,
+  });
+
+  presignedUrl.value = response.data.presignedURL;
+  downloadFile(userContent);
+}
+
+async function downloadFile(userContent: Content) {
   try {
-    const requestData = {
-      userId: 1,
-    };
+    if (presignedUrl.value == undefined) return;
 
-    const response = await axios.get(server.value + "/allUserFiles", {
-      params: requestData,
+    const response = await axios.get(presignedUrl.value, {
+      responseType: "blob",
     });
 
-    usersContent.value = response.data.usersContent;
+    const blob = new Blob([response.data], {
+      type: "application/pdf",
+    });
+
+    const url = window.URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", userContent.fileName);
+    document.body.appendChild(link);
+    link.click();
+
+    link.remove();
+    window.URL.revokeObjectURL(url);
   } catch (e) {
-    console.log(e);
+    console.log("Download failed", e);
   }
 }
 
@@ -62,67 +97,6 @@ function formatFileSize(bytes: number) {
   }
 
   return formattedFileSize;
-}
-
-function prevFiles() {
-  if (bottomSlice.value == 0) return;
-
-  bottomSlice.value = bottomSlice.value - 5;
-  topSlice.value = topSlice.value - 5;
-}
-
-function nextFiles() {
-  if (
-    usersContent.value != undefined &&
-    usersContent.value?.length <= topSlice.value
-  )
-    return;
-
-  bottomSlice.value = bottomSlice.value + 5;
-  topSlice.value = topSlice.value + 5;
-}
-
-async function retrieveSignedURL(userContent: UsersContent) {
-  const parameters = {
-    fileName: userContent.fileName,
-    key: userContent.s3Key,
-  };
-
-  const response = await axios.get(server.value + "/retrieveFile", {
-    params: parameters,
-  });
-
-  presignedUrl.value = response.data.presignedURL;
-  downloadFile(userContent);
-}
-
-async function downloadFile(userContent: UsersContent) {
-  try {
-    console.log(typeof presignedUrl.value);
-    if (presignedUrl.value == undefined) return;
-
-    const response = await axios.get(presignedUrl.value, {
-      responseType: "blob",
-    });
-
-    const blob = new Blob([response.data], {
-      type: "application/pdf",
-    });
-
-    console.log(response);
-    const url = window.URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", userContent.fileName);
-    document.body.appendChild(link);
-    link.click();
-
-    link.remove();
-    window.URL.revokeObjectURL(url);
-  } catch (e) {
-    console.log("Download failed", e);
-  }
 }
 </script>
 <template>
@@ -143,23 +117,21 @@ async function downloadFile(userContent: UsersContent) {
       </thead>
       <tbody>
         <tr
-          v-for="userContent in usersContent?.slice(bottomSlice, topSlice)"
-          :key="userContent.s3Key"
-          @click="retrieveSignedURL(userContent)"
+          v-for="file in files?.slice(bottomSlice, topSlice)"
+          :key="file.s3Key"
+          @click="retrieveSignedURL(file)"
         >
           <td class="ps-4 py-3">
             <div class="d-flex align-items-center">
               <i class="bi bi-file-earmark-text text-primary me-3 fs-5"></i>
-              <span class="fw-semibold text-dark">{{
-                userContent.fileName
-              }}</span>
+              <span class="fw-semibold text-dark">{{ file.fileName }}</span>
             </div>
           </td>
           <td class="text-secondary small">
-            {{ useDateFormat(userContent.createdAt, "DD/MM/YY, HH:mm") }}
+            {{ useDateFormat(file.createdAt, "DD/MM/YY, HH:mm") }}
           </td>
           <td class="text-secondary small">
-            {{ formatFileSize(userContent.fileSize) }}
+            {{ formatFileSize(file.fileSize) }}
           </td>
         </tr>
       </tbody>
@@ -174,7 +146,6 @@ async function downloadFile(userContent: UsersContent) {
     </div>
   </div>
 </template>
-
 <style scoped>
 .table-hover tbody tr:hover {
   cursor: pointer;

@@ -1,4 +1,5 @@
 package com.project.software_project.entities;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -40,6 +41,11 @@ public class UserContent {
     @JsonIgnore
     private User user;
 
+    @ManyToOne
+    @JoinColumn(name = "course_id")
+    // @JsonIgnore
+    private Course course;
+    
     @Column(name = "s3_key")
     private String s3Key;
 
