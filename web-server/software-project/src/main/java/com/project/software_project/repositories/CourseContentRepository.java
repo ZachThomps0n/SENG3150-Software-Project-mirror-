@@ -12,4 +12,8 @@ public interface CourseContentRepository extends JpaRepository<CourseContent, Lo
     
     @Query("SELECT c FROM CourseContent c WHERE c.course.course_id = :courseId")
     List<CourseContent> findAllContentById(@Param("courseId") Long course_id);
+
+    @Query("SELECT c FROM CourseContent c WHERE c.s3Key = :s3Key")
+    CourseContent findByS3Key(@Param("s3Key") String s3Key);
+
 }

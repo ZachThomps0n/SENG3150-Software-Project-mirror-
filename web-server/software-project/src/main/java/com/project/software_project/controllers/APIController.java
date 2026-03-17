@@ -49,9 +49,14 @@ public class APIController {
         return fileService.uploadFile(request, response);
     }
 
-    @GetMapping("/retrieveFile")
-    public ResponseEntity<?> retrieveFile(FileDto.RetrieveRequest request, HttpServletResponse response) {
-        return fileService.retrieveFile(request, response);
+    @GetMapping("/retrieveUserFile")
+    public ResponseEntity<?> retrieveUserFile(FileDto.RetrieveRequest request, HttpServletResponse response) {
+        return fileService.retrieveUserFile(request, response);
+    }
+
+    @GetMapping("/retrieveCourseFile")
+    public ResponseEntity<?> retrieveCourseFile(FileDto.RetrieveRequest request, HttpServletResponse response) {
+        return fileService.retrieveCourseFile(request, response);
     }
 
     @GetMapping("/allUserFiles")

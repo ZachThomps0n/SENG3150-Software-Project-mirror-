@@ -7,6 +7,7 @@ import { useDateFormat } from "@vueuse/core";
 
 const store = useStore();
 const props = defineProps<{
+  fileType: string;
   courseID: number;
   userID: number;
   files: Content[];
@@ -40,8 +41,13 @@ async function retrieveSignedURL(userContent: Content) {
     fileName: userContent.fileName,
     key: userContent.s3Key,
   };
+  console.log(props.fileType);
+  const endPoint =
+    props.fileType === "course"
+      ? server.value + "/retrieveCourseFile"
+      : server.value + "/retrieveUserFile";
 
-  const response = await axios.get(server.value + "/retrieveFile", {
+  const response = await axios.get(endPoint, {
     params: parameters,
   });
 
@@ -140,3 +146,31 @@ function formatFileSize(bytes: number) {
     </div>
   </div>
 </template>
+<style scoped>
+.table-hover tbody tr:hover {
+  cursor: pointer;
+}
+
+.table-striped {
+  --bs-table-striped-bg: #faf8f8;
+  --bs-table-bg: #ffffff;
+}
+
+.table {
+  border-radius: 14px;
+}
+
+.btn-primary {
+  background: #ffffff;
+  color: #1e3a8a;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  background: #e5e7eb;
+}
+</style>

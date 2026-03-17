@@ -58,7 +58,7 @@ async function retrieveSignedURL(userContent: Content) {
     key: userContent.s3Key,
   };
 
-  const response = await axios.get(server.value + "/retrieveFile", {
+  const response = await axios.get(server.value + "/retrieveUserFile", {
     params: parameters,
   });
 

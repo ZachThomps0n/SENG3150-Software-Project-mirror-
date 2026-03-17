@@ -77,7 +77,7 @@ public class FileService {
         return new ResponseEntity<>(fileResponse, HttpStatus.OK);
     }
 
-    public ResponseEntity<FileDto.RetrieveResponse> retrieveFile(@RequestBody FileDto.RetrieveRequest request, HttpServletResponse response) {
+    public ResponseEntity<FileDto.RetrieveResponse> retrieveUserFile(@RequestBody FileDto.RetrieveRequest request, HttpServletResponse response) {
         FileDto.RetrieveResponse fileResponse = new FileDto.RetrieveResponse();
 
         if(request.getKey() == null) {
@@ -95,6 +95,28 @@ public class FileService {
 
         fileResponse.setPresignedURL(presignedURL);
         fileResponse.setContentType(uContent.getContentType());
+        
+        return new ResponseEntity<>(fileResponse, HttpStatus.OK);
+    }
+
+    public ResponseEntity<FileDto.RetrieveResponse> retrieveCourseFile(@RequestBody FileDto.RetrieveRequest request, HttpServletResponse response) {
+        FileDto.RetrieveResponse fileResponse = new FileDto.RetrieveResponse();
+
+        if(request.getKey() == null) {
+            return new ResponseEntity<>(fileResponse, HttpStatus.NOT_ACCEPTABLE);
+        }
+        String key = request.getKey();
+
+        CourseContent cContent = getCourseContentByS3Key(key);
+
+        if(cContent == null || cContent.getContentType() == null) {
+            return new ResponseEntity<>(fileResponse, HttpStatus.NOT_ACCEPTABLE);
+        }
+
+        String presignedURL = s3Service.generateGetURL(bucket, key);
+
+        fileResponse.setPresignedURL(presignedURL);
+        fileResponse.setContentType(cContent.getContentType());
         
         return new ResponseEntity<>(fileResponse, HttpStatus.OK);
     }
@@ -133,6 +155,10 @@ public class FileService {
 
     public UserContent getUserContentByS3Key(String key) {
         return userContentRepository.findByS3Key(key);
+    }
+
+        public CourseContent getCourseContentByS3Key(String key) {
+        return courseContentRepository.findByS3Key(key);
     }
 
     public List<UserContent> getAllUserContentByUserID(Long userId) {

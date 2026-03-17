@@ -129,6 +129,7 @@ function back() {
           Course Files - {{ course.course_code }}
         </section>
         <FilesTable
+          fileType="course"
           :courseID="course.course_id"
           :userID="1"
           :files="courseFiles[course.course_id] || []"
@@ -137,6 +138,7 @@ function back() {
           Personal Files - {{ course.course_code }}
         </section>
         <FilesTable
+          fileType="user"
           :courseID="course.course_id"
           :userID="1"
           :files="userFilesByCourse[course.course_id] || []"
