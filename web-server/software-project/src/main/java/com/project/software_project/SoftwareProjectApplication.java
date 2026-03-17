@@ -2,15 +2,16 @@ package com.project.software_project;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.Async;
 
 import io.github.cdimascio.dotenv.Dotenv;
 
+@Async
 @SpringBootApplication
 public class SoftwareProjectApplication {
 
 	public static void main(String[] args) {
 		Dotenv env = Dotenv.load();
-
 
 		System.setProperty("DB_URL", env.get("DB_URL"));
 		System.setProperty("DB_USERNAME", env.get("DB_USERNAME"));
@@ -23,6 +24,9 @@ public class SoftwareProjectApplication {
 
 		System .setProperty("GOOGLE_CLIENT_ID", env.get("GOOGLE_CLIENT_ID"));
 
+		System.setProperty("CANVAS_ACCESS_TOKEN", env.get("CANVAS_ACCESS_TOKEN"));
+
+		
 		SpringApplication.run(SoftwareProjectApplication.class, args);
 	}
 

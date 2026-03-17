@@ -12,11 +12,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.project.software_project.dtos.FileDto;
-// import com.project.software_project.dtos.UserContentProjection;
+import com.project.software_project.entities.Course;
+import com.project.software_project.entities.CourseContent;
 import com.project.software_project.entities.User;
 import com.project.software_project.entities.UserContent;
+import com.project.software_project.repositories.CourseContentRepository;
+import com.project.software_project.repositories.CourseRepository;
 import com.project.software_project.repositories.UserContentRepository;
 import com.project.software_project.infrastructure.storage.s3.S3Service;
 
@@ -34,6 +38,15 @@ public class FileService {
 
     @Autowired
     private  UserContentRepository userContentRepository;
+
+    @Autowired
+    private UserContentRepository userContentRepository;
+
+    @Autowired
+    private CourseRepository courseRepository;
+
+    @Autowired
+    private CourseContentRepository courseContentRepository;
 
     @Autowired
     private S3Service s3Service;
@@ -60,12 +73,14 @@ public class FileService {
         fileResponse.setKey(key);
         fileResponse.setUploadURL(uploadURL);
 
-        saveS3Key(fileName, contentType, size, key);
+        Course c = courseRepository.findById(request.getCourseID()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Course Not Found"));
+
+        saveS3Key(fileName, contentType, size, key, c);
         
         return new ResponseEntity<>(fileResponse, HttpStatus.OK);
     }
 
-    public ResponseEntity<FileDto.RetrieveResponse> retrieveFile(@RequestBody FileDto.RetrieveRequest request, HttpServletResponse response) {
+    public ResponseEntity<FileDto.RetrieveResponse> retrieveUserFile(@RequestBody FileDto.RetrieveRequest request, HttpServletResponse response) {
         FileDto.RetrieveResponse fileResponse = new FileDto.RetrieveResponse();
 
         if(request.getKey() == null) {
@@ -87,12 +102,50 @@ public class FileService {
         return new ResponseEntity<>(fileResponse, HttpStatus.OK);
     }
 
-    public ResponseEntity<FileDto.RetrieveAllResponse> retrieveAllFiles(@RequestBody FileDto.RetrieveAllRequest request, HttpServletResponse response) {
-        FileDto.RetrieveAllResponse fileResponse = new FileDto.RetrieveAllResponse();
+    public ResponseEntity<FileDto.RetrieveResponse> retrieveCourseFile(@RequestBody FileDto.RetrieveRequest request, HttpServletResponse response) {
+        FileDto.RetrieveResponse fileResponse = new FileDto.RetrieveResponse();
 
-        List<UserContent> allUserContent = getAllUserContentByUserID(request.getUserId());
-        System.out.println(allUserContent.getFirst().getCreatedAt());
+        if(request.getKey() == null) {
+            return new ResponseEntity<>(fileResponse, HttpStatus.NOT_ACCEPTABLE);
+        }
+        String key = request.getKey();
+
+        CourseContent cContent = getCourseContentByS3Key(key);
+
+        if(cContent == null || cContent.getContentType() == null) {
+            return new ResponseEntity<>(fileResponse, HttpStatus.NOT_ACCEPTABLE);
+        }
+
+        String presignedURL = s3Service.generateGetURL(bucket, key);
+
+        fileResponse.setPresignedURL(presignedURL);
+        fileResponse.setContentType(cContent.getContentType());
+        
+        return new ResponseEntity<>(fileResponse, HttpStatus.OK);
+    }
+
+    public ResponseEntity<FileDto.RetrieveAllUsersResponse> retrieveAllUserFiles(@RequestBody FileDto.RetrieveAllRequest request, HttpServletResponse response) {
+        FileDto.RetrieveAllUsersResponse fileResponse = new FileDto.RetrieveAllUsersResponse();
+
+        List<UserContent> allUserContent = getAllUserContentByUserID(request.getId());
+
         fileResponse.setUsersContent(allUserContent);
+
+        if(allUserContent.isEmpty()) {
+            log.error("FAILED user file request");
+            return new ResponseEntity<>(fileResponse, HttpStatus.BAD_REQUEST);
+        }
+
+
+        return new ResponseEntity<>(fileResponse, HttpStatus.OK);
+    }
+
+    public ResponseEntity<FileDto.RetrieveAllCourseResponse> retrieveAllCourseFiles(@RequestBody FileDto.RetrieveAllRequest request, HttpServletResponse response) {
+        FileDto.RetrieveAllCourseResponse fileResponse = new FileDto.RetrieveAllCourseResponse();
+
+        List<CourseContent> allCourseContent = getAllCourseContentByCourseID(request.getId());
+
+        fileResponse.setCourseContent(allCourseContent);
 
         return new ResponseEntity<>(fileResponse, HttpStatus.OK);
     }
@@ -107,11 +160,19 @@ public class FileService {
         return userContentRepository.findByS3Key(key);
     }
 
+        public CourseContent getCourseContentByS3Key(String key) {
+        return courseContentRepository.findByS3Key(key);
+    }
+
     public List<UserContent> getAllUserContentByUserID(Long userId) {
         return userContentRepository.findByUserID(userId);
     }
 
-    public void saveS3Key(String fileName, String contentType, Long size, String key) {
+    public List<CourseContent> getAllCourseContentByCourseID(Long courseId) {
+        return courseContentRepository.findAllContentById(courseId);
+    }
+
+    public void saveS3Key(String fileName, String contentType, Long size, String key, Course course) {
         UserContent uContent = new UserContent();
         User u = new User();
         try {
@@ -122,6 +183,7 @@ public class FileService {
             uContent.setContentType(contentType);
             uContent.setFileSize(size);
             uContent.setS3Key(key);
+            uContent.setCourse(course);
 
             userContentRepository.save(uContent);
         } catch (Error e) {

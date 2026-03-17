@@ -23,7 +23,7 @@ import ProfileView from "../views/ProfileView.vue";
 import SettingsView from "../views/SettingsView.vue";
 import HelpView from "../views/HelpView.vue";
 import FAQsView from "../views/FAQsView.vue";
-import FilesView from "../views/FilesView.vue";
+import CoursesView from "../views/CoursesView.vue";
 import SubjectsView from "../views/SubjectsView.vue";
 import SubjectDetailView from "../views/SubjectDetailView.vue";
 
@@ -46,20 +46,32 @@ const routes: Array<RouteRecordRaw> = [
   { path: "/plans/:id", name: "PlanDetail", component: PlanDetailView },
 
   { path: "/sessions/new", name: "NewSession", component: NewSessionView },
-  { path: "/sessions/:id/edit", name: "SessionEdit", component: SessionEditView },
-  { path: "/sessions/:id/summary", name: "SessionSummary", component: SessionSummaryView },
+  {
+    path: "/sessions/:id/edit",
+    name: "SessionEdit",
+    component: SessionEditView,
+  },
+  {
+    path: "/sessions/:id/summary",
+    name: "SessionSummary",
+    component: SessionSummaryView,
+  },
 
   { path: "/reflection", name: "Reflection", component: ReflectionView },
   { path: "/reflection/history", name: "reflectionHistory", component: ReflectionHistoryView },
 
-{ path: "/profile", name: "profile", component: ProfileView },
-{ path: "/settings", name: "settings", component: SettingsView },
-{ path: "/help", name: "help", component: HelpView},
-{ path: "/faqs", name: "faqs", component: FAQsView },
+  { path: "/profile", name: "profile", component: ProfileView },
+  { path: "/settings", name: "settings", component: SettingsView },
+  { path: "/help", name: "help", component: HelpView },
+  { path: "/faqs", name: "faqs", component: FAQsView },
 
-{ path: "/files", name: "files", component: FilesView },
-{ path: "/subjects", name: "subjects", component: SubjectsView },
-{ path: "/subjects/:id", name: "subjectDetail", component: SubjectDetailView },
+  { path: "/files", name: "files", component: CoursesView },
+  { path: "/subjects", name: "subjects", component: SubjectsView },
+  {
+    path: "/subjects/:id",
+    name: "subjectDetail",
+    component: SubjectDetailView,
+  },
 
   // footer pages
   { path: "/feedback", name: "Feedback", component: FeedbackView },

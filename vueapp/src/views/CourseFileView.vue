@@ -1,0 +1,300 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, toRef, watch } from "vue";
+import FilesTable from "../components/FilesTable.vue";
+import { useStore } from "../store/store";
+import axios from "axios";
+import type { Content } from "../types/FileTypes";
+import type { Course } from "../types/General.types";
+
+const props = defineProps<{
+  updateTableTrigger: boolean;
+  course: Course;
+}>();
+
+const store = useStore();
+
+const emit = defineEmits(["back"]);
+
+const userCourses = computed(() => {
+  return store.dashConfig?.courseList || [];
+});
+
+const trigger = toRef(props, "updateTableTrigger");
+
+const usersContent = ref<Content[]>();
+const courseContent = ref<Content[]>();
+
+const server = computed(() => {
+  return store.server;
+});
+
+onMounted(() => {
+  getAllUserFiles();
+  getAllCourseFiles();
+});
+
+watch(trigger, () => {
+  getAllUserFiles();
+  getAllCourseFiles();
+});
+
+async function getAllUserFiles() {
+  try {
+    const requestData = {
+      id: 1,
+    };
+
+    const response = await axios.get(server.value + "/allUserFiles", {
+      params: requestData,
+    });
+
+    usersContent.value = response.data.usersContent;
+  } catch (e) {
+    console.log(e);
+  }
+}
+
+async function getAllCourseFiles() {
+  try {
+    const requestData = {
+      id: 1,
+    };
+
+    const response = await axios.get(server.value + "/allCourseFiles", {
+      params: requestData,
+    });
+
+    courseContent.value = response.data.courseContent;
+  } catch (e) {
+    console.log(e);
+  }
+}
+
+const userFilesByCourse = computed(() => {
+  const groups: Record<number, any[]> = {};
+
+  userCourses.value.forEach((course: any) => {
+    groups[course.course_id] = [];
+  });
+
+  if (usersContent.value == undefined) return groups;
+
+  usersContent.value.forEach((file: any) => {
+    groups[file.course.course_id]?.push(file);
+  });
+
+  return groups;
+});
+
+const courseFiles = computed(() => {
+  const groups: Record<number, any[]> = {};
+
+  userCourses.value.forEach((course: any) => {
+    groups[course.course_id] = [];
+  });
+
+  courseContent.value?.forEach((file: any) => {
+    groups[file.course.course_id]?.push(file);
+  });
+
+  return groups;
+});
+
+function back() {
+  emit("back");
+}
+</script>
+
+<template>
+  <div v-if="userCourses.length > 0">
+    <main class="page">
+      <section class="wrap">
+        <header class="head row" style="background: none; border: none">
+          <div class="col-8">
+            <h1 class="title">
+              My Personal Notes Files for {{ course.course_code }}
+            </h1>
+            <p class="sub">
+              Upload and manage your study files (PDFs, images, notes).
+            </p>
+          </div>
+          <div class="col">
+            <button class="btn-ghost small" @click="back">Back</button>
+          </div>
+        </header>
+
+        <!-- <div v-for="course in userCourses"> -->
+        <!-- To be pulled from Canvas API -->
+        <section class="head" style="color: white">
+          Course Files - {{ course.course_code }}
+        </section>
+        <FilesTable
+          fileType="course"
+          :courseID="course.course_id"
+          :userID="1"
+          :files="courseFiles[course.course_id] || []"
+        />
+        <section class="head" style="color: white">
+          Personal Files - {{ course.course_code }}
+        </section>
+        <FilesTable
+          fileType="user"
+          :courseID="course.course_id"
+          :userID="1"
+          :files="userFilesByCourse[course.course_id] || []"
+        />
+        <!-- </div> -->
+      </section>
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 26px 18px 40px;
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 900;
+  color: #fff;
+}
+.sub {
+  margin: 6px 0 0;
+  color: #fff;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.select {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: #fff;
+}
+select {
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  padding: 0 12px;
+  background: #fff;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.uploadBtn {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: #1d4ed8;
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+.uploadBtn input {
+  display: none;
+}
+
+.card {
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 16px;
+  padding: 10px;
+}
+
+.empty {
+  padding: 18px;
+  color: #475569;
+  font-weight: 600;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  flex-wrap: wrap;
+}
+
+.meta {
+  min-width: 280px;
+}
+.name {
+  font-weight: 900;
+  color: #0f172a;
+}
+.info {
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 12px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.renameInput {
+  width: min(520px, 70vw);
+  height: 36px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  padding: 0 12px;
+  font-weight: 800;
+}
+
+.btns {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+.btn.ghost {
+  background: transparent;
+}
+.btn.danger {
+  border-color: rgba(185, 28, 28, 0.25);
+  color: #b91c1c;
+  background: rgba(185, 28, 28, 0.06);
+}
+
+.note {
+  margin-top: 12px;
+  color: #fff;
+  font-size: 13px;
+}
+</style>
