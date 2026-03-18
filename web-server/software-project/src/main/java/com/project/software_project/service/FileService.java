@@ -147,8 +147,7 @@ public class FileService {
         return new ResponseEntity<>(fileResponse, HttpStatus.OK);
     }
     
-    public ResponseEntity<?> deleteUserFile(@RequestBody FileDto.DeleteRequest request, HttpServletResponse respone) {
-        System.out.println(request);
+    public ResponseEntity<?> deleteUserFile(@RequestBody FileDto.ModifyRequest request, HttpServletResponse respone) {
         if(request.getKey() == null) {
             ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid request");  
         }
@@ -158,6 +157,27 @@ public class FileService {
 
         return s3Service.removeObject(request.getKey()) ? ResponseEntity.status(HttpStatus.OK).body("Deleted Object") 
         : ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid request");   
+    }
+
+    public ResponseEntity<?> renameUserFile(@RequestBody FileDto.ModifyRequest request, HttpServletResponse response) {
+        if(request.getKey() == null || request.getFileName() == null) {
+            ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid request");  
+        }
+        System.out.println(request);
+        try {
+            UserContent selectedFile = getUserContentByS3Key(request.getKey());
+
+            selectedFile.setFileName(request.getFileName());
+
+            userContentRepository.save(selectedFile);
+            
+            return ResponseEntity.status(HttpStatus.OK).body("File is renamed");
+        } catch (Exception e) {
+            log.error("Rename user file error: ", e);
+            ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid request");  
+        }
+
+        return ResponseEntity.status(HttpStatus.OK).body("File is renamed");
     }
 
     public boolean checkDuplicateKey(String key) {

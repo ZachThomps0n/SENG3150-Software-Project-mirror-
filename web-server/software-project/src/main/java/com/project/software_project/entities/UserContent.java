@@ -43,7 +43,6 @@ public class UserContent {
 
     @ManyToOne
     @JoinColumn(name = "course_id")
-    // @JsonIgnore
     private Course course;
     
     @Column(name = "s3_key")

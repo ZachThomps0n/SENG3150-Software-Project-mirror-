@@ -4,6 +4,7 @@ import { useStore } from "../store/store";
 import { computed, ref } from "vue";
 import type { Content } from "../types/FileTypes";
 import { useDateFormat } from "@vueuse/core";
+import ModifyFile from "../components/ModifyFile.vue";
 
 const store = useStore();
 const props = defineProps<{
@@ -17,10 +18,14 @@ const server = computed(() => {
   return store.server;
 });
 const emit = defineEmits(["updateTabbleTrigger"]);
-// const usersContent = ref<Content[]>();
+
 const bottomSlice = ref<number>(0);
 const topSlice = ref<number>(5);
 const presignedUrl = ref<string | null>(null);
+
+const isModalOpen = ref<boolean>(false);
+const updateTable = ref<boolean>(false);
+const modifyFile = ref<Content>();
 
 function prevFiles() {
   if (bottomSlice.value == 0) return;
@@ -99,10 +104,12 @@ function formatFileSize(bytes: number) {
   return formattedFileSize;
 }
 
-async function editFile(file: Content) {}
+async function editFile(file: Content) {
+  modifyFile.value = file;
+  isModalOpen.value = true;
+}
 
 async function deleteFile(file: Content) {
-  console.log(file);
   const parameters = {
     key: file.s3Key,
     fileName: file.fileName,
@@ -113,7 +120,6 @@ async function deleteFile(file: Content) {
     parameters,
   );
 
-  console.log(response);
   emit("updateTabbleTrigger");
 }
 </script>
@@ -190,6 +196,14 @@ async function deleteFile(file: Content) {
         <button type="button" class="btn-primary" @click="nextFiles">›</button>
       </div>
     </div>
+  </div>
+  <div v-if="isModalOpen && modifyFile != undefined">
+    <ModifyFile
+      :show="isModalOpen"
+      @update-table="updateTable = !updateTable"
+      @close="isModalOpen = false"
+      :file="modifyFile"
+    />
   </div>
 </template>
 <style scoped>

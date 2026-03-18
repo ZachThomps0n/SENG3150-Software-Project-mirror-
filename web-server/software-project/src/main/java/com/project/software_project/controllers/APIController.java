@@ -77,9 +77,15 @@ public class APIController {
     }   
 
     @PostMapping("/deleteUserFile")
-    public ResponseEntity<?> deleteUserFiles(@RequestBody FileDto.DeleteRequest request, HttpServletResponse response) {
+    public ResponseEntity<?> deleteUserFiles(@RequestBody FileDto.ModifyRequest request, HttpServletResponse response) {
         return fileService.deleteUserFile(request, response);
     }
+
+    @PostMapping("/renameUserFile")
+    public ResponseEntity<?> renameUserFile(@RequestBody FileDto.ModifyRequest request, HttpServletResponse response) {
+        return fileService.renameUserFile(request, response);
+    }
+    
 }
 
 

@@ -63,7 +63,7 @@ public class FileDto {
     }
 
     @Data
-    public static class DeleteRequest {
+    public static class ModifyRequest {
         private String key;
         private String fileName;
     }

@@ -19,7 +19,7 @@ const userCourses = computed(() => {
   return store.dashConfig?.courseList || [];
 });
 
-const trigger = toRef(props, "updateTableTrigger");
+const trigger = ref<boolean>(false);
 
 const usersContent = ref<Content[]>();
 const courseContent = ref<Content[]>();
@@ -103,6 +103,11 @@ const courseFiles = computed(() => {
 function back() {
   emit("back");
 }
+
+function triggerUpdate() {
+  console.log("triggered");
+  trigger.value = !trigger.value;
+}
 </script>
 
 <template>
@@ -142,7 +147,7 @@ function back() {
           :courseID="course.course_id"
           :userID="1"
           :files="userFilesByCourse[course.course_id] || []"
-          @updateTabbleTrigger="trigger = !trigger"
+          @updateTabbleTrigger="triggerUpdate"
         />
         <!-- </div> -->
       </section>
