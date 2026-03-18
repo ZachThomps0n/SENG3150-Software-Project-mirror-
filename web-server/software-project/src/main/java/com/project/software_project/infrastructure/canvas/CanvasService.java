@@ -35,7 +35,7 @@ public class CanvasService {
     private String TOKEN = System.getProperty("CANVAS_ACCESS_TOKEN");
     private String BASE_URL = "http://canvas.docker";
 
-    public void ListCourses() {
+    public void listCourses() {
         try {
             String url = BASE_URL + "/api/v1/courses";
             HttpClient client = HttpClient.newHttpClient();
@@ -57,7 +57,7 @@ public class CanvasService {
         }
     }
 
-    public void GetCourseAssignments(String courseID) {
+    public void getCourseAssignments(String courseID) {
         try {
             String url = BASE_URL + "/api/v1/courses/" + courseID + "/assignments";
             HttpClient client = HttpClient.newHttpClient();
@@ -77,6 +77,37 @@ public class CanvasService {
         } catch (Exception e) {
             log.error("Canvas API Error: ", e);
         }
+    }
+
+    public List<CanvasAssessmentsDto> ListCourseAssessments(String courseID) {
+        try {
+            String url = BASE_URL + "/api/v1/courses/" + courseID + "/assignments";
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setBearerAuth(TOKEN);
+            headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+            HttpEntity<String> entity = new HttpEntity<>(headers);
+            System.out.println(restTemplate.exchange(
+                url, 
+                HttpMethod.GET,
+                entity,
+                CanvasFilesDto[].class
+            ));
+            // ResponseEntity<CanvasFilesDto[]> response = restTemplate.exchange(
+            //     url, 
+            //     HttpMethod.GET,
+            //     entity,
+            //     CanvasFilesDto[].class
+            // );
+
+
+
+        } catch (Exception e) {
+            log.error("Canvas API Error (Course Assessments): ", e);
+        }
+        
+        
+        return null;
     }
 
     public List<CanvasFilesDto> ListCourseFiles(String courseID) {

@@ -1,0 +1,36 @@
+package com.project.software_project.infrastructure.canvas;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import com.project.software_project.entities.Course;
+import com.project.software_project.repositories.CourseRepository;
+
+@Component
+@EnableScheduling
+public class CanvasSyncingWorker {
+    
+    @Autowired
+    private CourseRepository courseRepository;
+
+    @Autowired
+    private CanvasSyncing canvasSyncing;
+
+    @Scheduled(fixedDelay = 900000)
+    //30mins
+    // @Scheduled(fixedDelay = 1800000) 
+    public void scheduleCanvasSync() {
+        List<Course> courses = courseRepository.findAll();
+
+        //Sync courses files, assignments, and users
+        for(Course course : courses) {
+            canvasSyncing.syncCanvasFiles(course);
+            canvasSyncing.syncCanvasAssignments(course);
+            canvasSyncing.syncCanvasEnrollments(course);
+        }
+    }
+}
