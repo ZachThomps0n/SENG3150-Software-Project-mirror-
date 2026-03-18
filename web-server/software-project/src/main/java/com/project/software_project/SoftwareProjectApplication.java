@@ -17,6 +17,8 @@ public class SoftwareProjectApplication {
 		System.setProperty("DB_USERNAME", env.get("DB_USERNAME"));
 		System.setProperty("DB_PASSWORD", env.get("DB_PASSWORD"));
 
+		System.setProperty("SYNC_ENABLED", env.get("SYNC_ENABLED"));
+
 		System.setProperty("AWS_ACCESS_KEY", env.get("AWS_ACCESS_KEY"));
 		System.setProperty("AWS_SECRET_ACCESS_KEY", env.get("AWS_SECRET_ACCESS_KEY"));
 		System.setProperty("AWS_REGION", env.get("AWS_REGION"));

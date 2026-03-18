@@ -14,10 +14,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+import com.project.software_project.entities.Assignment;
 import com.project.software_project.entities.Course;
 import com.project.software_project.entities.CourseContent;
 import com.project.software_project.infrastructure.canvas.CanvasFilesDto;
 import com.project.software_project.infrastructure.storage.s3.S3Service;
+import com.project.software_project.repositories.AssignmentRepository;
 import com.project.software_project.repositories.CourseContentRepository;
 import com.project.software_project.service.DashconfigService;
 
@@ -32,6 +34,9 @@ public class CanvasSyncing {
     private CourseContentRepository courseContentRepository;
 
     @Autowired
+    private AssignmentRepository assignmentRepository;
+
+    @Autowired
     private CanvasService canvasService;
 
     @Autowired
@@ -42,8 +47,6 @@ public class CanvasSyncing {
         List<CanvasFilesDto> incomingCourseContent = canvasService.ListCourseFiles(course.getCourse_id().toString());
         
         List<CourseContent> currentCourseContent = courseContentRepository.findAllContentById(course.getCourse_id());
-
-        canvasService.ListCourseAssessments(course.getCourse_id().toString());
 
         Map<Long, CourseContent> dbMap = currentCourseContent.stream()
             .collect(Collectors.toMap(CourseContent::getCanvas_id, c -> c));
@@ -69,25 +72,25 @@ public class CanvasSyncing {
 
                 canvasService.<Void>downloadCourseFile(incoming.getUrl(), (ClientHttpResponse response) -> {
                     
-                    try (InputStream inputStream = response.getBody()) {
+                try (InputStream inputStream = response.getBody()) {
                         
-                        long fileSize = response.getHeaders().getContentLength();
+                    long fileSize = response.getHeaders().getContentLength();
                         
-                        if (fileSize <= 0) {
-                            log.error("NOTICE: Incorrect file size in headers, check if file was inserted");
-                            fileSize = c.getFileSize();
-                        }
-
-                        c.setFileSize(fileSize);
-                        s3Service.putObject(c, inputStream, key);
-                        c.setS3Key(key);
-
-                        courseContentRepository.save(c);
-                    } catch (Exception e) {
-                        log.error("Failed to download file from canvas", e);
+                    if (fileSize <= 0) {
+                        log.error("NOTICE: Incorrect file size in headers, check if file was inserted");
+                        fileSize = c.getFileSize();
                     }
-                    return null;
-                });
+
+                    c.setFileSize(fileSize);
+                    s3Service.putObject(c, inputStream, key);
+                    c.setS3Key(key);
+
+                    courseContentRepository.save(c);
+                } catch (Exception e) {
+                    log.error("Failed to download file from canvas", e);
+                }
+                return null;
+            });
             } else if(c.getUpdatedAt().isAfter(present.getUpdatedAt())) {
                 //Update file and/or remove file
             }
@@ -96,11 +99,41 @@ public class CanvasSyncing {
 
     @Async("fileSyncExecutor")
     public void syncCanvasAssignments(Course course) {
+        List<CanvasAssessmentsDto> incomingAssignments = canvasService.ListCourseAssessments(course.getCourse_id().toString());
 
+        List<Assignment> currentAssignments = assignmentRepository.findAllByCourseId(course.getCourse_id());
+
+        System.out.println("incoming: \n" + incomingAssignments);
+        System.out.println(currentAssignments);
+
+        Map<Long, Assignment> dbMap = currentAssignments.stream()
+            .collect(Collectors.toMap(Assignment::getAssignmentId, a -> a));
+
+        
+        for (CanvasAssessmentsDto incoming : incomingAssignments) {
+            Assignment a = new Assignment();
+            a.setCourse(course);
+            a.setAssessmentName(incoming.getTitle());
+            a.setCanvasId(incoming.getId());
+            a.setDue_date(incoming.getDueDate().toLocalDateTime());
+            a.setUnlock_at(incoming.getUnlockAt().toLocalDateTime());
+            a.setLock_at(incoming.getLockAt().toLocalDateTime());
+            a.setWeighting(incoming.getPointsPossible());
+            a.setUpdatedAt(incoming.getUpdatedAt().toLocalDateTime());
+
+            Assignment present = dbMap.get(a.getCanvasId());
+
+            if(present == null) {
+                assignmentRepository.save(a);
+            } else if(a.getUpdatedAt().isAfter(present.getUpdatedAt())) {
+                assignmentRepository.save(present); //Saves the new version
+            }
+
+        }
     }
 
     @Async("fileSyncExecutor")
     public void syncCanvasEnrollments(Course course) {
-        
+
     }
 }

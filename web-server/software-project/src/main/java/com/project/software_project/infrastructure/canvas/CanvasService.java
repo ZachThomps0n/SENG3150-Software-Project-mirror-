@@ -87,19 +87,32 @@ public class CanvasService {
             headers.setBearerAuth(TOKEN);
             headers.setAccept(List.of(MediaType.APPLICATION_JSON));
             HttpEntity<String> entity = new HttpEntity<>(headers);
-            System.out.println(restTemplate.exchange(
+            ResponseEntity<CanvasAssessmentsDto[]> response = restTemplate.exchange(
                 url, 
                 HttpMethod.GET,
                 entity,
-                CanvasFilesDto[].class
-            ));
-            // ResponseEntity<CanvasFilesDto[]> response = restTemplate.exchange(
-            //     url, 
-            //     HttpMethod.GET,
-            //     entity,
-            //     CanvasFilesDto[].class
-            // );
+                CanvasAssessmentsDto[].class
+            );
+                        
+            return Arrays.stream(response.getBody())
+                .map(dto -> {
+                    CanvasAssessmentsDto ca = new CanvasAssessmentsDto();
+                    System.out.println(dto);
+                    ca.setId(dto.getId());
+                    ca.setAssignmentId(dto.getId());
+                    ca.setDueDate(dto.getDueDate());
+                    ca.setLockAt(dto.getLockAt());
+                    ca.setUnlockAt(dto.getUnlockAt());
+                    ca.setTitle(dto.getTitle());
+                    ca.setGradingType(dto.getGradingType());
+                    ca.setPointsPossible(dto.getPointsPossible());
+                    ca.setCreatedAt(dto.getCreatedAt());
+                    ca.setUpdatedAt(dto.getUpdatedAt());
 
+
+                    return ca;
+                })
+                .collect(Collectors.toList());
 
 
         } catch (Exception e) {

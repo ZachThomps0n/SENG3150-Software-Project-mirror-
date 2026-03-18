@@ -3,6 +3,7 @@ package com.project.software_project.infrastructure.canvas;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -12,6 +13,7 @@ import com.project.software_project.repositories.CourseRepository;
 
 @Component
 @EnableScheduling
+@ConditionalOnProperty(prefix = "app.sync", name = "enabled", havingValue = "true")
 public class CanvasSyncingWorker {
     
     @Autowired
