@@ -61,4 +61,11 @@ public class FileDto {
         private List<UserContent> userContent;
         private List<String> coursesContent; //TODO: some return from canvas API 
     }
+
+    @Data
+    public static class DeleteRequest {
+        private String key;
+        private String fileName;
+    }
+
 }

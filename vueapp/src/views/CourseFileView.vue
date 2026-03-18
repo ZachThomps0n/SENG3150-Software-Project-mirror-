@@ -142,6 +142,7 @@ function back() {
           :courseID="course.course_id"
           :userID="1"
           :files="userFilesByCourse[course.course_id] || []"
+          @updateTabbleTrigger="trigger = !trigger"
         />
         <!-- </div> -->
       </section>

@@ -8,7 +8,7 @@ export const useStore = defineStore("main", {
     dashConfig: {
       courseList: [],
     } as DashConfig,
-    server: "http://localhost:8080",
+    server: "http://localhost:8080/api",
     login: false,
     files: [] as Content[],
   }),
