@@ -59,6 +59,6 @@ public class FileDto {
     @Data
     public static class retrieveAllUsersCourseFilesResponse {
         private List<UserContent> userContent;
-        private List<String> coursesContent; //TODO: some return from canvas API 
+        private List<String> coursesContent; //to do: some return from canvas API 
     }
 }
