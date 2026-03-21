@@ -26,15 +26,11 @@ async function handleGoogleCredentialResponse(response: any) {
 
     const data = await res.json();
 
-    localStorage.setItem(
-      "studybuddy_notice",
-      JSON.stringify({
-        type: "success",
-        message: data.message,
-      })
-    );
+    localStorage.setItem("dashboard_notice",JSON.stringify({type: "success",message: data.message,}));
 
     localStorage.setItem("studybuddy_user", JSON.stringify(data));
+
+    window.dispatchEvent(new Event("storage"));
 
     router.push("/dashboard");
   } catch (err) {

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
+import { ref, onMounted } from "vue";
 
+const notice = ref("");
 const router = useRouter();
 const error = ref<string | null>(null);
 
-// Put our real client id in .env as VITE_GOOGLE_CLIENT_ID
 const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
 
 declare global {
@@ -13,6 +13,38 @@ declare global {
     google?: any;
   }
 }
+
+onMounted(() => {
+  const msg = localStorage.getItem("studybuddy_notice");
+  if (msg) {
+    notice.value = msg;
+    localStorage.removeItem("studybuddy_notice");
+  }
+
+   if (!clientId) {
+    error.value = "Missing VITE_GOOGLE_CLIENT_ID";
+    return;
+  }
+
+  const g = window.google;
+  if (!g?.accounts?.id) {
+    error.value = "Google Sign-In script not loaded (check index.html).";
+    return;
+  }
+
+  g.accounts.id.initialize({
+    client_id: clientId,
+    callback: handleGoogleCredentialResponse,
+  });
+
+  g.accounts.id.renderButton(document.getElementById("googleBtn"), {
+    theme: "outline",
+    size: "large",
+    width: 320,
+    shape: "pill",
+    text: "signin_with",
+  });
+});
 
 async function handleGoogleCredentialResponse(response: any) {
   try {
@@ -32,15 +64,11 @@ async function handleGoogleCredentialResponse(response: any) {
 
     const data = await res.json();
 
-    localStorage.setItem(
-      "studybuddy_notice",
-      JSON.stringify({
-        type: "success",
-        message: data.message,
-      })
-    );
+    localStorage.setItem("dashboard_notice",JSON.stringify({type: "success", message: data.message}));
 
     localStorage.setItem("studybuddy_user", JSON.stringify(data));
+
+    window.dispatchEvent(new Event("storage"));
 
     router.push("/dashboard");
   } catch (err) {
@@ -49,35 +77,11 @@ async function handleGoogleCredentialResponse(response: any) {
   }
 }
 
-onMounted(() => {
-  if (!clientId) {
-    error.value = "Missing VITE_GOOGLE_CLIENT_ID";
-    return;
-  }
-  const g = window.google;
-  if (!g?.accounts?.id) {
-    error.value = "Google Sign-In script not loaded (check index.html).";
-    return;
-  }
-
-  g.accounts.id.initialize({
-    client_id: clientId,
-    callback: handleGoogleCredentialResponse,
-  });
-
-  g.accounts.id.renderButton(document.getElementById("googleBtn"), {
-    theme: "outline",
-    size: "large",
-    width: 320,
-    shape: "pill",
-    text: "signin_with",
-  });
-
-});
 </script>
 
 <template>
   <main class="page auth">
+    <div v-if="notice" class="notice">{{ notice }}</div>
     <section class="auth-card">
       <!-- Left panel -->
       <div class="auth-left">
@@ -275,6 +279,18 @@ onMounted(() => {
 
 .legal a:hover {
   text-decoration: underline;
+}
+
+.notice {
+  width: min(980px, 94vw);
+  margin: 0 auto 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(11, 74, 166, 0.10);
+  border: 1px solid rgba(11, 74, 166, 0.22);
+  color: red;
+  font-weight: 800;
+  text-align: center;
 }
 
 /* Responsive */

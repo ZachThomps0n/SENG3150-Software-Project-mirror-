@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, computed } from "vue";
+import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
@@ -7,23 +7,34 @@ const router = useRouter();
 const menuOpen = ref(false);
 const menuEl = ref<HTMLElement | null>(null);
 
-const rawUser = localStorage.getItem("studybuddy_user");
-const storedUser = rawUser ? JSON.parse(rawUser) : {};
+const user = ref<any>(null);
 
-const fullName = computed(() => {
-  const first = storedUser.firstName ?? "";
-  const last = storedUser.lastName ?? "";
-  return `${first} ${last}`.trim() || "User";
+function loadUser() {
+  const raw = localStorage.getItem("studybuddy_user");
+  user.value = raw ? JSON.parse(raw) : null;
+}
+
+onMounted(() => {
+  loadUser();
+
+  // updates when login/logout happens
+  window.addEventListener("storage", loadUser);
 });
 
-const initials = computed(() =>
-  fullName.value
+const fullName = computed(() => {
+  if (!user.value) return "User";
+  return `${user.value.firstName ?? ""} ${user.value.lastName ?? ""}`.trim();
+});
+
+const initials = computed(() => {
+  if (!fullName.value) return "U";
+
+  return fullName.value
     .split(" ")
-    .filter((part: string) => part.length > 0)
-    .map((part: string) => part[0])
+    .map((p) => p[0])
     .join("")
-    .toUpperCase()
-);
+    .toUpperCase();
+});
 
 function toggleMenu() {
   menuOpen.value = !menuOpen.value;
@@ -47,7 +58,7 @@ function logout() {
   localStorage.removeItem("studybuddy_user");
   localStorage.removeItem("studybuddy_notice");
   closeMenu();
-  router.push("/welcome");
+  router.push("/");
 }
 
 onMounted(() => {
@@ -58,6 +69,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
   document.removeEventListener("click", onDocClick);
   document.removeEventListener("keydown", onKeyDown);
+
+  window.removeEventListener("storage", loadUser);
 });
 </script>
 
