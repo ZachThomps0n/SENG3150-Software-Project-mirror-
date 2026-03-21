@@ -4,20 +4,37 @@ import { useRouter } from "vue-router";
 
 const router = useRouter();
 
-// For now this is placeholder data.
-const user = {
-  name: "Keyshia Matore",
-  email: "keyshiamatore@gmail.com",
-  provider: "Google",
-  sessionsCompleted: 12,
-  reflectionsLogged: 7,
+type StoredUser = {
+  userId?: number;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  message?: string;
 };
 
+const rawUser = localStorage.getItem("studybuddy_user");
+const storedUser: StoredUser = rawUser ? JSON.parse(rawUser) : {};
+
+
+      
+      const fullName = computed(() => {
+  const first = storedUser.firstName ?? "";
+  const last = storedUser.lastName ?? "";
+  const name = `${first} ${last}`.trim();
+  return name || "StudyBuddy User";
+});
+
+const email = computed(() => storedUser.email || "No email available");
+const provider = computed(() => "Google");
+const userId = computed(() => storedUser.userId ?? null);
+
 const initials = computed(() =>
-  user.name
+  fullName.value
     .split(" ")
+    .filter(Boolean)
     .map((n) => n[0])
     .join("")
+    .toUpperCase()
 );
 
 function goToSettings() {
@@ -25,43 +42,47 @@ function goToSettings() {
 }
 
 function logout() {
-  // Later: clear session + backend logout
+  localStorage.removeItem("studybuddy_user");
+  localStorage.removeItem("studybuddy_notice");
   router.push("/welcome");
 }
 </script>
 
 <template>
   <main class="page profile-page">
-    <section class="profile-header">
-      <div class="avatar">{{ initials }}</div>
+    <section class="profile-card">
+      <div class="profile-header">
+        <div class="avatar">{{ initials }}</div>
 
-      <div class="user-info">
-        <h1>{{ user.name }}</h1>
-        <p class="email">{{ user.email }}</p>
-        <span class="badge">{{ user.provider }} Account</span>
-      </div>
-    </section>
-
-    <section class="stats">
-      <div class="stat">
-        <div class="value">{{ user.sessionsCompleted }}</div>
-        <div class="label">Sessions Completed</div>
+        <div class="user-info">
+          <h1>{{ fullName }}</h1>
+          <p class="email">{{ email }}</p>
+          <span class="badge">{{ provider }} Account</span>
+          <!-- <p v-if="userId" class="meta">User ID: {{ userId }}</p> -->
+        </div>
       </div>
 
-      <div class="stat">
-        <div class="value">{{ user.reflectionsLogged }}</div>
-        <div class="label">Reflections Logged</div>
+      <div class="stats">
+        <div class="stat">
+          <div class="value">12</div>
+          <div class="label">Sessions Completed</div>
+        </div>
+
+        <div class="stat">
+          <div class="value">7</div>
+          <div class="label">Reflections Logged</div>
+        </div>
       </div>
-    </section>
 
-    <section class="actions">
-      <button class="secondary-btn" @click="goToSettings">
-        Settings
-      </button>
-
-      <button class="danger-btn" @click="logout">
-        Log Out
-      </button>
+      <!-- Actions -->
+      <div class="actions">
+        <button class="secondary-btn" @click="goToSettings">
+          Account Settings
+        </button>
+        <button class="danger-btn" @click="logout">
+          Log Out
+        </button>
+      </div>
     </section>
   </main>
 </template>
