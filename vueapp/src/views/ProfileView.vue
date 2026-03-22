@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
@@ -16,8 +16,9 @@ const rawUser = localStorage.getItem("studybuddy_user");
 const storedUser: StoredUser = rawUser ? JSON.parse(rawUser) : {};
 
 
-      
-      const fullName = computed(() => {
+  const reflectionsLogged = ref(0);
+  const sessionsCompleted = ref(12);
+  const fullName = computed(() => {
   const first = storedUser.firstName ?? "";
   const last = storedUser.lastName ?? "";
   const name = `${first} ${last}`.trim();
@@ -37,6 +38,26 @@ const initials = computed(() =>
     .toUpperCase()
 );
 
+async function loadReflectionCount() {
+  if (!storedUser.userId) return;
+
+  try {
+    const res = await fetch(
+      `http://localhost:8080/api/reflections/user/${storedUser.userId}`
+    );
+
+    if (!res.ok) {
+      throw new Error("Failed to load reflections.");
+    }
+
+    const data = await res.json();
+    reflectionsLogged.value = Array.isArray(data) ? data.length : 0;
+  } catch (err) {
+    console.error("Could not load reflection count:", err);
+    reflectionsLogged.value = 0;
+  }
+}
+
 function goToSettings() {
   router.push("/settings");
 }
@@ -46,6 +67,10 @@ function logout() {
   localStorage.removeItem("studybuddy_notice");
   router.push("/welcome");
 }
+
+onMounted(() => {
+  loadReflectionCount();
+  });
 </script>
 
 <template>
@@ -64,12 +89,12 @@ function logout() {
 
       <div class="stats">
         <div class="stat">
-          <div class="value">12</div>
+          <div class="value">{{ sessionsCompleted }}</div>
           <div class="label">Sessions Completed</div>
         </div>
 
         <div class="stat">
-          <div class="value">7</div>
+          <div class="value">{{ reflectionsLogged }}</div>
           <div class="label">Reflections Logged</div>
         </div>
       </div>

@@ -10,9 +10,49 @@ const workedWell = ref("");
 const improveNext = ref("");
 const notes = ref("");
 
-function saveReflection() {
-  alert("Reflection saved (connect to DB later).");
+function getStoredUserId(): number | null {
+  const raw = localStorage.getItem("studybuddy_user");
+  if (!raw) return null;
+
+  const user = JSON.parse(raw);
+  return user.userId ?? null;
 }
+
+async function saveReflection() {
+  const userId = getStoredUserId();
+
+  if (!userId) {
+    alert("No logged-in user found.");
+    return;
+  }
+
+  try {
+    const res = await fetch("http://localhost:8080/api/reflections", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        userId,
+        focusRating: focusRating.value,
+        energyLevel: energyLevel.value,
+        workedWell: workedWell.value,
+        improveNext: improveNext.value,
+        notes: notes.value,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error("Failed to save reflection.");
+    }
+
+    alert("Reflection saved successfully.");
+  } catch (error) {
+    console.error(error);
+    alert("Could not save reflection.");
+  }
+}
+
 </script>
 
 <template>
