@@ -17,11 +17,19 @@ import org.springframework.stereotype.Service;
 import com.project.software_project.entities.Assignment;
 import com.project.software_project.entities.Course;
 import com.project.software_project.entities.CourseContent;
+import com.project.software_project.entities.User;
+import com.project.software_project.entities.UserEnrollment;
+import com.project.software_project.entities.User_info;
 import com.project.software_project.infrastructure.canvas.CanvasFilesDto;
 import com.project.software_project.infrastructure.storage.s3.S3Service;
 import com.project.software_project.repositories.AssignmentRepository;
 import com.project.software_project.repositories.CourseContentRepository;
+import com.project.software_project.repositories.UserEnrollmentReposistory;
+import com.project.software_project.repositories.UserInfoRepository;
+import com.project.software_project.repositories.UserRepository;
 import com.project.software_project.service.DashconfigService;
+
+import jakarta.persistence.EntityNotFoundException;
 
 import org.springframework.http.client.ClientHttpResponse;
 
@@ -35,6 +43,15 @@ public class CanvasSyncing {
 
     @Autowired
     private AssignmentRepository assignmentRepository;
+
+    @Autowired
+    private UserEnrollmentReposistory userEnrollmentReposistory;
+
+    @Autowired
+    private UserInfoRepository userInfoRepository;
+
+    @Autowired
+    private UserRepository userRespository;
 
     @Autowired
     private CanvasService canvasService;
@@ -138,7 +155,7 @@ public class CanvasSyncing {
             if(present == null) {
                 assignmentRepository.save(a);
             } else if(a.getUpdatedAt().isAfter(present.getUpdatedAt())) {
-                assignmentRepository.save(present); //Saves the new version
+                assignmentRepository.save(a); //Saves the new version
             }
 
         }
@@ -147,6 +164,49 @@ public class CanvasSyncing {
     //To do: Sprint 4
     @Async("fileSyncExecutor")
     public void syncCanvasEnrollments(Course course) {
+        List<CanvasEnrollmentDto> incomingEnrollments = canvasService.ListCourseEnrollments(course.getCourse_id().toString());
 
+        List<UserEnrollment> currentEnrollments = userEnrollmentReposistory.findAllByCourseId(course.getCourse_id());
+
+        Map<Long, UserEnrollment> dbMap = currentEnrollments.stream()
+            .collect(Collectors.toMap(UserEnrollment::getEnrollmentId, a -> a));
+
+        for (CanvasEnrollmentDto incoming : incomingEnrollments) {
+            if (!incoming.getType().equalsIgnoreCase("studentenrollment")) continue; //Only add students
+
+            UserEnrollment a = new UserEnrollment();
+
+            User_info mappedUserInfo = userInfoRepository.findByEmail(incoming.getUser().getEmail());
+            if(mappedUserInfo == null) continue; //User is not signed up to the app.
+            User mappedUser = userRespository.findById(mappedUserInfo.getUser_id())
+            .orElseThrow(() -> {
+                log.error("Failed to add student: User ID {} not found in database", mappedUserInfo.getUser_id());
+        
+                return new EntityNotFoundException("User not found with id: " +  mappedUserInfo.getUser_id());
+            });
+
+
+            a.setCanvasId(incoming.getId());
+            a.setUser(mappedUser);
+            a.setCourse(course);
+            a.setType(incoming.getType());
+            //Could potentially add a MVP Hack to automatically make everyone an active user.
+            if(incoming.getEnrollment_state().equalsIgnoreCase("active")) {
+                a.setCurrentlyEnrolled(true);
+            } else {
+                a.setCurrentlyEnrolled(false);
+            }
+            a.setUpdatedAt(incoming.getUpdatedAt().toLocalDateTime());
+            a.setCreatedAt(incoming.getCreatedAt().toLocalDateTime());
+
+            UserEnrollment present = dbMap.get(a.getCanvasId());
+
+            if(present == null) {
+                userEnrollmentReposistory.save(a);
+            } else if(a.getUpdatedAt().isAfter(present.getUpdatedAt())) {
+                userEnrollmentReposistory.save(present);
+            }
+
+        }
     }
 }

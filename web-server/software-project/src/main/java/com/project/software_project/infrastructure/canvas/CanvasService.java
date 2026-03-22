@@ -97,7 +97,7 @@ public class CanvasService {
             return Arrays.stream(response.getBody())
                 .map(dto -> {
                     CanvasAssessmentsDto ca = new CanvasAssessmentsDto();
-                    System.out.println(dto);
+
                     ca.setId(dto.getId());
                     ca.setAssignmentId(dto.getId());
                     ca.setDueDate(dto.getDueDate());
@@ -164,6 +164,46 @@ public class CanvasService {
 
         return null;
     }
+
+    public List<CanvasEnrollmentDto> ListCourseEnrollments(String courseID) {
+        try {
+            String url = BASE_URL + "/api/v1/courses/" + courseID + "/enrollments?include[]=email";
+            
+            HttpHeaders headers = new HttpHeaders();
+            headers.setBearerAuth(TOKEN);
+            headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+            HttpEntity<String> entity = new HttpEntity<>(headers);
+
+            ResponseEntity<CanvasEnrollmentDto[]> response = restTemplate.exchange(
+                url, 
+                HttpMethod.GET,
+                entity,
+                CanvasEnrollmentDto[].class
+            );
+
+            return Arrays.stream(response.getBody())
+                .map(dto -> {
+                    CanvasEnrollmentDto ce = new CanvasEnrollmentDto();
+                    ce.setId(dto.getId());
+                    ce.setCourseId(dto.getCourseId());
+                    ce.setUser_id(dto.getUser_id());
+                    ce.setType(dto.getType());
+                    ce.setUser(dto.getUser());
+                    ce.setEnrollment_state(dto.getEnrollment_state());
+                    ce.setUpdatedAt(dto.getUpdatedAt());
+                    ce.setCreatedAt(dto.getCreatedAt());
+
+                    return ce;
+                })
+                .collect(Collectors.toList());
+
+        } catch (Exception e) {
+            log.error("Canvas API Error: ", e);
+        }
+
+        return null;
+    }
+
 
     //This method has been written to suit a dev envrionment, we should later explain this if question
     //The reason for the change is a DNS mismatch between the docker container and our local web_server
