@@ -92,7 +92,22 @@ public class CanvasSyncing {
                 return null;
             });
             } else if(c.getUpdatedAt().isAfter(present.getUpdatedAt())) {
-                //Update file and/or remove file
+
+                canvasService.<Void>downloadCourseFile(incoming.getUrl(), (ClientHttpResponse response) -> {
+                    
+                try (InputStream inputStream = response.getBody()) {
+                    c.setCourse_content_id(present.getCourse_content_id());
+                    c.setS3Key(present.getS3Key());
+
+                    s3Service.putObject(c, inputStream, present.getS3Key());
+
+                    courseContentRepository.save(c);
+                } catch (Exception e) {
+                    log.error("Failed to download file from canvas", e);
+                }
+                return null;
+            });
+                
             }
         }
     }
@@ -103,9 +118,6 @@ public class CanvasSyncing {
 
         List<Assignment> currentAssignments = assignmentRepository.findAllByCourseId(course.getCourse_id());
 
-        System.out.println("incoming: \n" + incomingAssignments);
-        System.out.println(currentAssignments);
-
         Map<Long, Assignment> dbMap = currentAssignments.stream()
             .collect(Collectors.toMap(Assignment::getAssignmentId, a -> a));
 
@@ -113,7 +125,7 @@ public class CanvasSyncing {
         for (CanvasAssessmentsDto incoming : incomingAssignments) {
             Assignment a = new Assignment();
             a.setCourse(course);
-            a.setAssessmentName(incoming.getTitle());
+            a.setAssessmentName(incoming.getName());
             a.setCanvasId(incoming.getId());
             a.setDue_date(incoming.getDueDate().toLocalDateTime());
             a.setUnlock_at(incoming.getUnlockAt().toLocalDateTime());
@@ -132,6 +144,7 @@ public class CanvasSyncing {
         }
     }
 
+    //To do: Sprint 4
     @Async("fileSyncExecutor")
     public void syncCanvasEnrollments(Course course) {
 

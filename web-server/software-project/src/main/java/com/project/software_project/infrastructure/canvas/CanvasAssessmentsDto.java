@@ -15,8 +15,8 @@ public class CanvasAssessmentsDto {
     @JsonProperty("assignment_id")
     private Long assignmentId;
 
-    @JsonProperty("title")
-    private String title;
+    @JsonProperty("name")
+    private String name;
     
     @JsonProperty("due_at")
     private OffsetDateTime dueDate;

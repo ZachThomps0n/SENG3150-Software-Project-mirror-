@@ -103,7 +103,7 @@ public class CanvasService {
                     ca.setDueDate(dto.getDueDate());
                     ca.setLockAt(dto.getLockAt());
                     ca.setUnlockAt(dto.getUnlockAt());
-                    ca.setTitle(dto.getTitle());
+                    ca.setName(dto.getName());
                     ca.setGradingType(dto.getGradingType());
                     ca.setPointsPossible(dto.getPointsPossible());
                     ca.setCreatedAt(dto.getCreatedAt());
