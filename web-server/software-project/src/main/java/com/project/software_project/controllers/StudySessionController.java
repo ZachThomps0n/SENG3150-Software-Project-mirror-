@@ -30,6 +30,13 @@ public class StudySessionController {
         return studySessionService.updateSession(request);
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteSession(
+            @PathVariable("id") Long id,
+            @RequestParam Long userId) {
+        return studySessionService.deleteSession(id, userId);
+    }
+
     @GetMapping
     public ResponseEntity<List<StudySessionDto.Response>> listSessions(@RequestParam Long userId) {
         return studySessionService.listSessionsForUser(userId);

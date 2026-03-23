@@ -70,10 +70,12 @@ export const useStudySessionsStore = defineStore("studySessions", {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
+
         if (!res.ok) {
           const text = await res.text();
           throw new Error(text || "Failed to create session");
         }
+
         const created: StudySession = await res.json();
         this.sessions.unshift(created);
         return created;
@@ -109,16 +111,40 @@ export const useStudySessionsStore = defineStore("studySessions", {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
+
         if (!res.ok) {
           const text = await res.text();
           throw new Error(text || "Failed to update session");
         }
+
         const updated: StudySession = await res.json();
         const idx = this.sessions.findIndex((s) => s.id === sessionId);
         if (idx !== -1) this.sessions[idx] = updated;
         return updated;
       } catch (e: unknown) {
         this.error = e instanceof Error ? e.message : "Error updating session";
+        throw e;
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async deleteSession(sessionId: number, userId: number) {
+      this.loading = true;
+      this.error = null;
+      try {
+        const res = await fetch(`${API_BASE}/${sessionId}?userId=${userId}`, {
+          method: "DELETE",
+        });
+
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(text || "Failed to delete session");
+        }
+
+        this.sessions = this.sessions.filter((s) => s.id !== sessionId);
+      } catch (e: unknown) {
+        this.error = e instanceof Error ? e.message : "Error deleting session";
         throw e;
       } finally {
         this.loading = false;
@@ -139,10 +165,12 @@ export const useStudySessionsStore = defineStore("studySessions", {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
+
         if (!res.ok) {
           const text = await res.text();
           throw new Error(text || "Failed to create session from template");
         }
+
         const created: StudySession = await res.json();
         this.sessions.unshift(created);
         return created;
@@ -168,15 +196,57 @@ export const useStudySessionsStore = defineStore("studySessions", {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
+
         if (!res.ok) {
           const text = await res.text();
           throw new Error(text || "Failed to save template");
         }
+
         const template: StudySession = await res.json();
         this.templates.unshift(template);
         return template;
       } catch (e: unknown) {
         this.error = e instanceof Error ? e.message : "Error saving template";
+        throw e;
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async reuseSession(payload: {
+      sourceSession: StudySession;
+      userId: number;
+      sessionDate: string;
+      startTime?: string;
+      endTime?: string;
+    }) {
+      this.loading = true;
+      this.error = null;
+      try {
+        const created = await this.createSession({
+          userId: payload.userId,
+          name: payload.sourceSession.name,
+          courseCode: payload.sourceSession.courseCode,
+          notes: payload.sourceSession.notes,
+          sessionDate: payload.sessionDate,
+          startTime:
+            payload.startTime ??
+            payload.sourceSession.startTime ??
+            undefined,
+          endTime:
+            payload.endTime ??
+            payload.sourceSession.endTime ??
+            undefined,
+          durationMinutes: payload.sourceSession.durationMinutes ?? undefined,
+          focusMinutes: payload.sourceSession.focusMinutes ?? undefined,
+          breakMinutes: payload.sourceSession.breakMinutes ?? undefined,
+          subjects: payload.sourceSession.subjects ?? [],
+          templateSourceId: payload.sourceSession.id,
+        });
+
+        return created;
+      } catch (e: unknown) {
+        this.error = e instanceof Error ? e.message : "Error reusing session";
         throw e;
       } finally {
         this.loading = false;

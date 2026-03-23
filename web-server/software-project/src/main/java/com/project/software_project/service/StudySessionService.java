@@ -144,6 +144,20 @@ public class StudySessionService {
         return ResponseEntity.ok(toResponse(saved));
     }
 
+    public ResponseEntity<?> deleteSession(Long sessionId, Long userId) {
+        StudySession session = studySessionRepository.findById(sessionId).orElse(null);
+        if (session == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Session not found");
+        }
+
+        if (!session.getUser().getUser_id().equals(userId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Not your session");
+        }
+
+        studySessionRepository.delete(session);
+        return ResponseEntity.ok("Session deleted");
+    }
+
     public ResponseEntity<List<StudySessionDto.Response>> listSessionsForUser(Long userId) {
         User user = userRepository.findById(userId).orElse(null);
         if (user == null) {

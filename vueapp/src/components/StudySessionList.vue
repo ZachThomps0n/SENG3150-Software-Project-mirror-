@@ -43,7 +43,11 @@
           <td>{{ session.templateSourceId ? "Yes" : "No" }}</td>
           <td>
             <button @click="startEdit(session)">Edit</button>
+            <button @click="reusePreviousSession(session)">Reuse</button>
             <button @click="saveAsTemplate(session)">Save as Template</button>
+            <button class="danger" @click="deleteCurrentSession(session.id)">
+              Delete
+            </button>
           </td>
         </tr>
       </tbody>
@@ -115,6 +119,7 @@ async function handleCreate(payload: {
     focusMinutes: payload.focusMinutes ?? undefined,
     breakMinutes: payload.breakMinutes ?? undefined,
   });
+
   showNewForm.value = false;
 }
 
@@ -141,6 +146,7 @@ async function handleUpdate(payload: {
     durationMinutes: payload.durationMinutes ?? undefined,
     focusMinutes: payload.focusMinutes ?? undefined,
     breakMinutes: payload.breakMinutes ?? undefined,
+    subjects: payload.subjects,
   });
 
   editingSession.value = null;
@@ -169,13 +175,54 @@ async function useTemplate(t: StudySession) {
     new Date().toISOString().slice(0, 10),
   );
   if (!date) return;
+
   const time = window.prompt("Start time (HH:MM):", "09:00");
+
   await store.createFromTemplate({
     templateId: t.id,
     userId: props.userId,
     sessionDate: date,
     startTime: time ?? undefined,
   });
+}
+
+async function reusePreviousSession(session: StudySession) {
+  const date = window.prompt(
+    "New session date (YYYY-MM-DD):",
+    new Date().toISOString().slice(0, 10),
+  );
+  if (!date) return;
+
+  const startTime = window.prompt(
+    "Start time (HH:MM):",
+    session.startTime ?? "09:00",
+  );
+
+  const endTime = window.prompt(
+    "End time (HH:MM):",
+    session.endTime ?? "10:00",
+  );
+
+  await store.reuseSession({
+    sourceSession: session,
+    userId: props.userId,
+    sessionDate: date,
+    startTime: startTime ?? undefined,
+    endTime: endTime ?? undefined,
+  });
+}
+
+async function deleteCurrentSession(sessionId: number) {
+  const confirmed = window.confirm(
+    "Are you sure you want to delete this study session?",
+  );
+  if (!confirmed) return;
+
+  await store.deleteSession(sessionId, props.userId);
+
+  if (editingSession.value?.id === sessionId) {
+    editingSession.value = null;
+  }
 }
 </script>
 
@@ -204,5 +251,9 @@ async function useTemplate(t: StudySession) {
 .error {
   color: red;
   margin-top: 0.5rem;
+}
+
+.danger {
+  color: #b91c1c;
 }
 </style>

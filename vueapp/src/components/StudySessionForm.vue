@@ -7,7 +7,11 @@
 
     <div>
       <label>Course Code *</label>
-      <input v-model="form.courseCode" required placeholder="COMP2230" />
+      <input
+        v-model="form.courseCode"
+        required
+        placeholder="COMP2230"
+      />
     </div>
 
     <div>
@@ -27,17 +31,30 @@
 
     <div>
       <label>Focus Time (minutes) *</label>
-      <input type="number" v-model.number="form.focusMinutes" min="1" required />
+      <input
+        type="number"
+        v-model.number="form.focusMinutes"
+        min="1"
+        required
+      />
     </div>
 
     <div>
       <label>Break Time (minutes) *</label>
-      <input type="number" v-model.number="form.breakMinutes" min="0" required />
+      <input
+        type="number"
+        v-model.number="form.breakMinutes"
+        min="0"
+        required
+      />
     </div>
 
     <div>
       <label>Subjects (comma separated)</label>
-      <input v-model="subjectsInput" placeholder="Algorithms, Revision" />
+      <input
+        v-model="subjectsInput"
+        placeholder="Algorithms, Revision"
+      />
     </div>
 
     <div>
@@ -52,7 +69,9 @@
       </label>
     </div>
 
-    <button type="submit">{{ isEditMode ? "Save Changes" : "Create Session" }}</button>
+    <button type="submit">
+      {{ isEditMode ? "Save Changes" : "Create Session" }}
+    </button>
   </form>
 </template>
 
@@ -116,14 +135,18 @@ function calcDuration(start?: string | null, end?: string | null) {
   const startParts = start.split(":");
   const endParts = end.split(":");
 
-  if (startParts.length < 2 || endParts.length < 2) return null;
+  if (startParts.length < 2 || endParts.length < 2) {
+    return null;
+  }
 
   const sh = Number(startParts[0]);
   const sm = Number(startParts[1]);
   const eh = Number(endParts[0]);
   const em = Number(endParts[1]);
 
-  if ([sh, sm, eh, em].some((n) => Number.isNaN(n))) return null;
+  if ([sh, sm, eh, em].some((n) => Number.isNaN(n))) {
+    return null;
+  }
 
   const duration = eh * 60 + em - (sh * 60 + sm);
   return duration > 0 ? duration : null;
@@ -134,6 +157,7 @@ function onSubmit() {
     form.value.startTime,
     form.value.endTime,
   );
+
   emit("submit", { ...form.value });
 }
 </script>
