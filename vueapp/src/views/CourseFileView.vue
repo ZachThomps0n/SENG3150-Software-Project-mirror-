@@ -19,7 +19,7 @@ const userCourses = computed(() => {
   return store.dashConfig?.courseList || [];
 });
 
-const trigger = toRef(props, "updateTableTrigger");
+const trigger = ref<boolean>(false);
 
 const usersContent = ref<Content[]>();
 const courseContent = ref<Content[]>();
@@ -103,14 +103,22 @@ const courseFiles = computed(() => {
 function back() {
   emit("back");
 }
+
+function triggerUpdate() {
+  console.log("triggered");
+  trigger.value = !trigger.value;
+}
 </script>
 
 <template>
   <div v-if="userCourses.length > 0">
     <main class="page">
       <section class="wrap">
-        <header class="head row" style="background: none; border: none">
-          <div class="col-8">
+        <header
+          class="head row"
+          style="background: rgba(11, 58, 138, 0.71); border: none"
+        >
+          <div class="col-10">
             <h1 class="title">
               My Personal Notes Files for {{ course.course_code }}
             </h1>
@@ -118,7 +126,7 @@ function back() {
               Upload and manage your study files (PDFs, images, notes).
             </p>
           </div>
-          <div class="col">
+          <div class="col pb-2">
             <button class="btn-ghost small" @click="back">Back</button>
           </div>
         </header>
@@ -126,7 +134,7 @@ function back() {
         <!-- <div v-for="course in userCourses"> -->
         <!-- To be pulled from Canvas API -->
         <section class="head" style="color: white">
-          Course Files - {{ course.course_code }}
+          <h4>Course Files - {{ course.course_code }}</h4>
         </section>
         <FilesTable
           fileType="course"
@@ -134,14 +142,15 @@ function back() {
           :userID="1"
           :files="courseFiles[course.course_id] || []"
         />
-        <section class="head" style="color: white">
-          Personal Files - {{ course.course_code }}
+        <section class="head pt-2" style="color: white">
+          <h4>Personal Files - {{ course.course_code }}</h4>
         </section>
         <FilesTable
           fileType="user"
           :courseID="course.course_id"
           :userID="1"
           :files="userFilesByCourse[course.course_id] || []"
+          @updateTabbleTrigger="triggerUpdate"
         />
         <!-- </div> -->
       </section>

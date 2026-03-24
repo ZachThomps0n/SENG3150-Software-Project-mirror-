@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.project.software_project.dtos.LoginRequest;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 
 @RestController
+@RequestMapping("/api")
 public class APIController {
 
     @Autowired
@@ -72,8 +74,18 @@ public class APIController {
     @GetMapping("/dashconfig")
     public ResponseEntity<?> getDashConfig(DashconfigDto.DashconfigRequest request, HttpServletResponse response) {
         return dashconfigService.dashconfig(request, response);
+    }   
+
+    @PostMapping("/deleteUserFile")
+    public ResponseEntity<?> deleteUserFiles(@RequestBody FileDto.ModifyRequest request, HttpServletResponse response) {
+        return fileService.deleteUserFile(request, response);
+    }
+
+    @PostMapping("/renameUserFile")
+    public ResponseEntity<?> renameUserFile(@RequestBody FileDto.ModifyRequest request, HttpServletResponse response) {
+        return fileService.renameUserFile(request, response);
     }
     
-    
-    
 }
+
+

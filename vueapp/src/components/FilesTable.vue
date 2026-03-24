@@ -4,6 +4,7 @@ import { useStore } from "../store/store";
 import { computed, ref } from "vue";
 import type { Content } from "../types/FileTypes";
 import { useDateFormat } from "@vueuse/core";
+import ModifyFile from "../components/ModifyFile.vue";
 
 const store = useStore();
 const props = defineProps<{
@@ -16,11 +17,15 @@ const props = defineProps<{
 const server = computed(() => {
   return store.server;
 });
+const emit = defineEmits(["updateTabbleTrigger"]);
 
-// const usersContent = ref<Content[]>();
 const bottomSlice = ref<number>(0);
 const topSlice = ref<number>(5);
 const presignedUrl = ref<string | null>(null);
+
+const isModalOpen = ref<boolean>(false);
+const updateTable = ref<boolean>(false);
+const modifyFile = ref<Content>();
 
 function prevFiles() {
   if (bottomSlice.value == 0) return;
@@ -41,7 +46,7 @@ async function retrieveSignedURL(userContent: Content) {
     fileName: userContent.fileName,
     key: userContent.s3Key,
   };
-  console.log(props.fileType);
+
   const endPoint =
     props.fileType === "course"
       ? server.value + "/retrieveCourseFile"
@@ -98,6 +103,25 @@ function formatFileSize(bytes: number) {
 
   return formattedFileSize;
 }
+
+async function editFile(file: Content) {
+  modifyFile.value = file;
+  isModalOpen.value = true;
+}
+
+async function deleteFile(file: Content) {
+  const parameters = {
+    key: file.s3Key,
+    fileName: file.fileName,
+  };
+
+  const response = await axios.post(
+    server.value + "/deleteUserFile",
+    parameters,
+  );
+
+  emit("updateTabbleTrigger");
+}
 </script>
 <template>
   <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
@@ -113,6 +137,11 @@ function formatFileSize(bytes: number) {
           <th class="border-0 text-uppercase small fw-bold text-muted">
             File Size
           </th>
+          <th
+            v-if="fileType !== 'course'"
+            class="border-0"
+            style="width: 100px"
+          ></th>
         </tr>
       </thead>
       <tbody>
@@ -120,11 +149,17 @@ function formatFileSize(bytes: number) {
           v-for="file in files?.slice(bottomSlice, topSlice)"
           :key="file.s3Key"
           @click="retrieveSignedURL(file)"
+          class="position-relative"
         >
           <td class="ps-4 py-3">
             <div class="d-flex align-items-center">
               <i class="bi bi-file-earmark-text text-primary me-3 fs-5"></i>
-              <span class="fw-semibold text-dark">{{ file.fileName }}</span>
+              <span
+                class="fw-semibold text-dark text-truncate"
+                style="max-width: 250px"
+              >
+                {{ file.fileName }}
+              </span>
             </div>
           </td>
           <td class="text-secondary small">
@@ -132,6 +167,23 @@ function formatFileSize(bytes: number) {
           </td>
           <td class="text-secondary small">
             {{ formatFileSize(file.fileSize) }}
+          </td>
+
+          <td v-if="fileType !== 'course'" class="text-end pe-4">
+            <div class="d-flex justify-content-end gap-2">
+              <img
+                src="../assets/icons/pen-to-square-solid-full.svg"
+                alt="Edit"
+                class="action-icon"
+                @click.stop="editFile(file)"
+              />
+              <img
+                src="../assets/icons/circle-minus-solid-full.svg"
+                alt="Delete"
+                class="action-icon"
+                @click.stop="deleteFile(file)"
+              />
+            </div>
           </td>
         </tr>
       </tbody>
@@ -144,6 +196,14 @@ function formatFileSize(bytes: number) {
         <button type="button" class="btn-primary" @click="nextFiles">›</button>
       </div>
     </div>
+  </div>
+  <div v-if="isModalOpen && modifyFile != undefined">
+    <ModifyFile
+      :show="isModalOpen"
+      @update-table="updateTable = !updateTable"
+      @close="isModalOpen = false"
+      :file="modifyFile"
+    />
   </div>
 </template>
 <style scoped>
@@ -172,5 +232,15 @@ function formatFileSize(bytes: number) {
 
 .btn-primary:hover {
   background: #e5e7eb;
+}
+
+.action-icon {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.action-icon:hover {
+  opacity: 0.7;
 }
 </style>

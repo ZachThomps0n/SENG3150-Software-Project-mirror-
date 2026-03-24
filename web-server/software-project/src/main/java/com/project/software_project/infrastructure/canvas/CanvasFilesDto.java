@@ -13,7 +13,7 @@ import lombok.Data;
 public class CanvasFilesDto {
     private Long id;
 
-    @JsonProperty("content-type") // Matches the dash in JSON
+    @JsonProperty("content-type") 
     private String contentType;
 
     @JsonProperty("display_name")

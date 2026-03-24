@@ -46,8 +46,10 @@ async function retrieveSignedURL() {
     return;
   }
 
+  let formattedFileName = selectedFile.value.name.replace(/\.pdf$/i, "");
+
   const parameters = {
-    fileName: selectedFile.value.name,
+    fileName: formattedFileName,
     courseID: selectedCourseId.value,
     size: selectedFile.value.size,
     contentType: selectedFile.value.type,

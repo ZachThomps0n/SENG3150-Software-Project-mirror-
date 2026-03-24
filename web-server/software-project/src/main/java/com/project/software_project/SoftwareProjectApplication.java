@@ -17,6 +17,13 @@ public class SoftwareProjectApplication {
 		System.setProperty("DB_USERNAME", env.get("DB_USERNAME"));
 		System.setProperty("DB_PASSWORD", env.get("DB_PASSWORD"));
 
+		String syncStatus = env.get("SYNC_ENABLED");
+		if (syncStatus == null) {
+			syncStatus = "false";
+		}
+
+		System.setProperty("SYNC_ENABLED", syncStatus);
+
 		System.setProperty("AWS_ACCESS_KEY", env.get("AWS_ACCESS_KEY"));
 		System.setProperty("AWS_SECRET_ACCESS_KEY", env.get("AWS_SECRET_ACCESS_KEY"));
 		System.setProperty("AWS_REGION", env.get("AWS_REGION"));

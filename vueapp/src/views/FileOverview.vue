@@ -11,21 +11,23 @@ const isModalOpen = ref<boolean>(false);
 <template>
   <section class="card dash-card files-card">
     <div class="row">
-      <h2 class="card-title col-4">My Files</h2>
-      <button
-        class="btn-ghost small col-4"
-        type="button"
-        @click="router.push('/files')"
-      >
-        Go to Files
-      </button>
-      <button
-        class="col flex-grow-1 btn-primary addBtn"
-        type="button"
-        @click="isModalOpen = true"
-      >
-        Upload File
-      </button>
+      <div class="file-top">
+        <h2 class="card-title col-4">My Files</h2>
+        <button
+          class="btn-ghost small col-4"
+          type="button"
+          @click="router.push('/files')"
+        >
+          Go to Files
+        </button>
+        <button
+          class="btn-primary addBtn"
+          type="button"
+          @click="isModalOpen = true"
+        >
+          Upload File
+        </button>
+      </div>
       <AddFile
         :show="isModalOpen"
         @updateTable="updateTable = !updateTable"
@@ -40,19 +42,21 @@ const isModalOpen = ref<boolean>(false);
 </template>
 
 <style scoped>
+.file-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
 .card-title {
   margin: 0 0 8px;
   color: #fff;
 }
 
-.btn-primary {
-  background: #ffffff;
-  color: #1e3a8a;
-  border: none;
-  border-radius: 10px;
+.addBtn {
+  white-space: nowrap;
   padding: 10px 14px;
-  font-weight: 800;
-  cursor: pointer;
 }
 
 .btn-primary:hover {
