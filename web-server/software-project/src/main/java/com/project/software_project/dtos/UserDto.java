@@ -11,7 +11,7 @@ import lombok.Setter;
 @Setter
 public class UserDto {
 
-    private Long user_id;
+    private Long userId;
     private String password;
     
 }
