@@ -10,9 +10,15 @@ import org.springframework.stereotype.Service;
 
 import com.project.software_project.dtos.DashconfigDto;
 import com.project.software_project.repositories.UserCoursesRepository;
+import com.project.software_project.repositories.UserEnrollmentReposistory;
 import com.project.software_project.entities.Course;
 import com.project.software_project.entities.UserCourses;
+<<<<<<< HEAD
 // import com.project.software_project.infrastructure.canvas.CanvasSyncing;
+=======
+import com.project.software_project.entities.UserEnrollment;
+import com.project.software_project.infrastructure.canvas.CanvasSyncing;
+>>>>>>> bfc43b4953679e097ecb246ace3f67a4a261a0e6
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -31,12 +37,16 @@ public class DashconfigService {
     @Autowired
     private UserCoursesRepository userCoursesRepository;
 
+    @Autowired
+    private UserEnrollmentReposistory userEnrollmentReposistory;
+
     public ResponseEntity<DashconfigDto.DashconfigResponse> dashconfig(@RequestBody DashconfigDto.DashconfigRequest request, HttpServletResponse response) {
         DashconfigDto.DashconfigResponse configResponse = new DashconfigDto.DashconfigResponse();
         try {    
-            List<UserCourses> userCourses = userCoursesRepository.findUsersCurrentCourses(request.getUserId());
-
-            List<Course> courses = userCourses.stream().map(UserCourses::getCourse).toList();
+            // List<UserCourses> userCourses = userCoursesRepository.findUsersCurrentCourses(request.getUserId());
+            List<UserEnrollment> userCourses = userEnrollmentReposistory.findAllByUserId(request.getUserId());
+            System.out.println(userCourses);
+            List<Course> courses = userCourses.stream().map(UserEnrollment::getCourse).toList();
     
             configResponse.setCourseList(courses);
     
