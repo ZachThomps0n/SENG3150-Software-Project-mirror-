@@ -119,7 +119,7 @@ async function deleteFile(file: Content) {
     server.value + "/deleteUserFile",
     parameters,
   );
-
+  store.fetchUserFiles();
   emit("updateTabbleTrigger");
 }
 </script>
