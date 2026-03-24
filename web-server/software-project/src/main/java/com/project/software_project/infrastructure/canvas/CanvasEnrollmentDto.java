@@ -16,7 +16,7 @@ public class CanvasEnrollmentDto {
     private Long courseId;
 
     @JsonProperty("user_id")
-    private Long user_id;
+    private Long userId;
     
     @JsonProperty("type")
     private String type;

@@ -20,7 +20,7 @@ import com.project.software_project.entities.CourseContent;
 import com.project.software_project.entities.User;
 import com.project.software_project.entities.UserEnrollment;
 import com.project.software_project.entities.User_info;
-import com.project.software_project.infrastructure.canvas.CanvasFilesDto;
+// import com.project.software_project.infrastructure.canvas.CanvasFilesDto;
 import com.project.software_project.infrastructure.storage.s3.S3Service;
 import com.project.software_project.repositories.AssignmentRepository;
 import com.project.software_project.repositories.CourseContentRepository;

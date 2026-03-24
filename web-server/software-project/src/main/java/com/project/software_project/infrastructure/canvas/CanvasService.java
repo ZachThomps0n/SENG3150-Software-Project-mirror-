@@ -186,7 +186,7 @@ public class CanvasService {
                     CanvasEnrollmentDto ce = new CanvasEnrollmentDto();
                     ce.setId(dto.getId());
                     ce.setCourseId(dto.getCourseId());
-                    ce.setUser_id(dto.getUser_id());
+                    ce.setUserId(dto.getUserId());
                     ce.setType(dto.getType());
                     ce.setUser(dto.getUser());
                     ce.setEnrollment_state(dto.getEnrollment_state());
