@@ -57,6 +57,6 @@ public class UserContent {
     @Column(name = "content_type")
     private String contentType;
 
-    @Column(name = "created_at", insertable = false, updatable = false)
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 }

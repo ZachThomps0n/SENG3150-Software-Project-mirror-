@@ -77,6 +77,7 @@ public class CanvasSyncing {
             c.setFileSize(incoming.getSize());
             c.setCanvas_id(incoming.getId());
             c.setUpdatedAt(incoming.getUpdatedAt().toLocalDateTime());
+            c.setCreatedAt(incoming.getCreatedAt().toLocalDateTime());
 
             CourseContent present = dbMap.get(c.getCanvas_id());
 
@@ -169,7 +170,7 @@ public class CanvasSyncing {
         List<UserEnrollment> currentEnrollments = userEnrollmentReposistory.findAllByCourseId(course.getCourse_id());
 
         Map<Long, UserEnrollment> dbMap = currentEnrollments.stream()
-            .collect(Collectors.toMap(UserEnrollment::getEnrollmentId, a -> a));
+            .collect(Collectors.toMap(UserEnrollment::getCanvasId, a -> a));
 
         for (CanvasEnrollmentDto incoming : incomingEnrollments) {
             if (!incoming.getType().equalsIgnoreCase("studentenrollment")) continue; //Only add students
@@ -199,11 +200,13 @@ public class CanvasSyncing {
             a.setUpdatedAt(incoming.getUpdatedAt().toLocalDateTime());
             a.setCreatedAt(incoming.getCreatedAt().toLocalDateTime());
 
-            UserEnrollment present = dbMap.get(a.getCanvasId());
+            UserEnrollment present = dbMap.get(incoming.getId());
 
             if(present == null) {
                 userEnrollmentReposistory.save(a);
             } else if(a.getUpdatedAt().isAfter(present.getUpdatedAt())) {
+                present.setCurrentlyEnrolled(a.getCurrentlyEnrolled());
+                present.setUpdatedAt(a.getUpdatedAt());
                 userEnrollmentReposistory.save(present);
             }
 

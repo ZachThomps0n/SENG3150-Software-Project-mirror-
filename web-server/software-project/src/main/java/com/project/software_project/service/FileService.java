@@ -1,6 +1,7 @@
 package com.project.software_project.service;
 
 import java.util.UUID;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -8,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cglib.core.Local;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -142,7 +144,7 @@ public class FileService {
 
     public ResponseEntity<FileDto.RetrieveAllCourseResponse> retrieveAllCourseFiles(@RequestBody FileDto.RetrieveAllRequest request, HttpServletResponse response) {
         FileDto.RetrieveAllCourseResponse fileResponse = new FileDto.RetrieveAllCourseResponse();
-
+        System.out.println(request);
         List<CourseContent> allCourseContent = getAllCourseContentByCourseID(request.getId());
 
         fileResponse.setCourseContent(allCourseContent);
@@ -217,6 +219,7 @@ public class FileService {
             uContent.setFileSize(size);
             uContent.setS3Key(key);
             uContent.setCourse(course);
+            uContent.setCreatedAt(LocalDateTime.now());
 
             userContentRepository.save(uContent);
         } catch (Error e) {

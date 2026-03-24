@@ -56,7 +56,7 @@ public class Assignment {
     @Column(name = "lock_at")
     private LocalDateTime lock_at;
 
-    @Column(name = "created_at", insertable = false, updatable = false)
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
