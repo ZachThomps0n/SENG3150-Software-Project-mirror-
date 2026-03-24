@@ -36,7 +36,7 @@ public class UserService {
 
         if (user_info  == null) return false; //Check user exists
 
-        User u = getUserById(user_info.getUser_id());
+        User u = getUserById(user_info.getUserId());
 
         boolean correctPassword = authService.verifyPassword(password, u.getPassword());
 

@@ -36,6 +36,9 @@ public class FileService {
 
     private final String bucket = System.getProperty("AWS_BUCKET");
 
+   //@Autowired
+     //private  UserContentRepository userContentRepository;
+
     @Autowired
     private UserContentRepository userContentRepository;
 
@@ -207,7 +210,7 @@ public class FileService {
         User u = new User();
         try {
 
-            u.setUser_id(1L);
+            u.setUserId(1L);
             uContent.setFileName(fileName);
             uContent.setUser(u);
             uContent.setContentType(contentType);

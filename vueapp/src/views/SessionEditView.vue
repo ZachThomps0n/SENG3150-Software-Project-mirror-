@@ -1,11 +1,15 @@
 <template>
-  <main class="page">
-    <h1 class="page-title">Edit Session</h1>
-    <p class="page-subtitle">You can reorder and edit blocks before starting focus mode.</p>
+  <main class="page edit-session-page">
+    <div class="edit-session-header">
+      <h1 class="page-title">Edit Session</h1>
+      <p class="page-subtitle">
+        You can reorder and edit blocks before starting focus mode.
+      </p>
+    </div>
 
     <div class="layout">
-      <section class="card">
-        <h2 class="card-title">Session blocks</h2>
+      <section class="edit-card">
+        <h2 class="card-title">Session Blocks</h2>
 
         <ul class="blocks">
           <li class="block">
@@ -27,17 +31,17 @@
         </ul>
 
         <div class="actions">
-          <button class="btn btn--ghost" type="button">Save plan</button>
-          <RouterLink class="btn btn--primary" to="/focus">Start focus mode</RouterLink>
+          <button class="btn-ghost" type="button">Save Plan</button>
+          <RouterLink class="btn-primary" to="/focus">Start Focus Mode</RouterLink>
         </div>
       </section>
 
-      <section class="card">
-        <h2 class="card-title">Add block</h2>
+      <section class="edit-card">
+        <h2 class="card-title">Add Block</h2>
 
         <div class="field">
           <label>Block name</label>
-          <input class="input" type="text" placeholder="e.g., Flashcards" />
+          <input class="input" type="text" placeholder="e.g. Flashcards" />
         </div>
 
         <div class="field">
@@ -45,46 +49,167 @@
           <input class="input" type="number" placeholder="10" />
         </div>
 
-        <button class="btn btn--primary" type="button">Add</button>
+        <button class="btn-primary" type="button">Add</button>
       </section>
     </div>
   </main>
 </template>
 
 <style scoped>
-.page-title { margin: 0 0 6px; color: #fff; }
-.page-subtitle { margin: 0 0 18px; color: rgba(255,255,255,.85); }
+.edit-session-page {
+  min-height: calc(100vh - 140px);
+  padding-top: 24px;
+  padding-bottom: 40px;
+  color: #ffffff;
+}
+
+.edit-session-header {
+  margin-bottom: 20px;
+}
+
+.page-title {
+  margin: 0 0 8px;
+  color: #ffffff;
+  font-size: 44px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.page-subtitle {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 16px;
+}
 
 .layout {
   display: grid;
   grid-template-columns: 1fr;
   gap: 16px;
 }
+
 @media (min-width: 960px) {
-  .layout { grid-template-columns: 1.5fr 1fr; }
+  .layout {
+    grid-template-columns: 1.5fr 1fr;
+  }
 }
 
-.card-title { margin: 0 0 12px; color: #fff; }
+.edit-card {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 18px;
+  padding: 24px;
+}
 
-.blocks { list-style: none; padding: 0; margin: 0; }
+.card-title {
+  margin: 0 0 16px;
+  color: #ffffff;
+  font-size: 24px;
+  font-weight: 900;
+}
+
+.blocks {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
 .block {
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  padding: 12px;
-  border-radius: 12px;
-  background: rgba(11,59,134,.08);
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   margin-bottom: 10px;
 }
-.block-title { font-weight: 800; color: #fff; }
-.block-meta { color: rgba(0,0,0,.65); }
 
-.field { margin-bottom: 12px; }
-label { display: block; font-weight: 700; margin-bottom: 6px; color: #fff; }
-.input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(0,0,0,.12); }
+.block-title {
+  font-weight: 900;
+  color: #ffffff;
+}
 
-.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-.btn { padding: 10px 14px; border-radius: 10px; font-weight: 800; border: 0; cursor: pointer; }
-.btn--primary { background: #0b3b86; color: #fff; }
-.btn--ghost { background: rgba(11,59,134,.1); color: #0b3b86; }
+.block-meta {
+  color: rgba(255, 255, 255, 0.82);
+  font-weight: 700;
+}
+
+.field {
+  margin-bottom: 14px;
+}
+
+label {
+  display: block;
+  font-weight: 800;
+  margin-bottom: 8px;
+  color: #ffffff;
+}
+
+.input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.12);
+  color: #ffffff;
+  outline: none;
+}
+
+.input::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.input:focus {
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.06);
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-weight: 900;
+  text-decoration: none;
+  background: #ffffff;
+  color: #0b3a8a;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.btn-primary:hover {
+  background: rgba(255, 255, 255, 0.92);
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-weight: 900;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+}
 </style>

@@ -8,14 +8,35 @@ const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
 
 declare global { interface Window { google?: any; } }
 
-function handleGoogleCredentialResponse(response: any) {
-  // Send response.credential to backend:
-  // - verify ID token
-  // - create user if new
-  // - return session
-  // Google explains verifying tokens and using sub as stable user id.  [oai_citation:3‡Google for Developers](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
-  console.log("Google ID token:", response.credential);
-  router.push("/dashboard");
+async function handleGoogleCredentialResponse(response: any) {
+  try {
+    const res = await fetch("http://localhost:8080/api/auth/google", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        credential: response.credential,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error("Google login failed.");
+    }
+
+    const data = await res.json();
+
+    localStorage.setItem("dashboard_notice",JSON.stringify({type: "success",message: data.message,}));
+
+    localStorage.setItem("studybuddy_user", JSON.stringify(data));
+
+    window.dispatchEvent(new Event("storage"));
+
+    router.push("/dashboard");
+  } catch (err) {
+    error.value = "Unable to sign in with Google right now.";
+    console.error(err);
+  }
 }
 
 onMounted(() => {
@@ -60,7 +81,7 @@ onMounted(() => {
 
         <RouterLink to="/login" class="link-btn">Log in</RouterLink>
 
-        <p class="legal">By continuing, you agree to our <RouterLink to="/terms">Terms</RouterLink> and acknowledge our privacy practices.</p>
+        <p class="legal">By continuing, you agree to our <RouterLink to="/terms">Terms</RouterLink> and acknowledge our <RouterLink to="/privacy">Privacy</RouterLink> practices.</p>
       </div>
     </section>
   </main>

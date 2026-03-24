@@ -21,6 +21,6 @@ public interface UserContentRepository extends JpaRepository<UserContent, Long> 
     @Query("SELECT c FROM UserContent c WHERE c.s3Key = :s3Key")
     UserContent findByS3Key(@Param("s3Key") String s3Key);
 
-    @Query("SELECT c FROM UserContent c WHERE c.user.user_id = :userId")
+    @Query("SELECT c FROM UserContent c WHERE c.user.userId = :userId")
     List<UserContent> findByUserID(@Param("userId") Long userId);
 }

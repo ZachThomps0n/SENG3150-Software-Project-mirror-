@@ -12,7 +12,6 @@ CREATE TABLE IF NOT EXISTS user_information.user_courses (
     FOREIGN KEY (user_id) REFERENCES user_information.users(user_id) ON DELETE CASCADE
 );
 
-
 INSERT INTO meta.migrations (version_id, description, executed_at)
 VALUES ("0_0_3", "ADD user courses table", NOW());
 

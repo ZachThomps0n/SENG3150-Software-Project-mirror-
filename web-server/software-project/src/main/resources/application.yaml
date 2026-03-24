@@ -1,13 +1,13 @@
 spring:
   application:
     name: software-project
-  jpa:
-    show-sql: true
-  datasource:
-    url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
-    driver-class-name: com.mysql.jdbc.Driver
+  #jpa:
+    #show-sql: true
+  #datasource:
+    #url: ${DB_URL}
+    #username: ${DB_USERNAME}
+    #password: ${DB_PASSWORD}
+    #driver-class-name: com.mysql.jdbc.Driver
 #   security:
 #     user:
 #       name: admin
