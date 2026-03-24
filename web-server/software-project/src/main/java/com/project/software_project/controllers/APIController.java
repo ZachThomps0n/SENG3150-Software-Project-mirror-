@@ -20,6 +20,7 @@ import com.project.software_project.dtos.FileDto;
 
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 
 
 
@@ -52,7 +53,7 @@ public class APIController {
     }
 
     @GetMapping("/retrieveUserFile")
-    public ResponseEntity<?> retrieveUserFile(FileDto.RetrieveRequest request, HttpServletResponse response) {
+    public ResponseEntity<?> retrieveUserFile(@ModelAttribute FileDto.RetrieveRequest request, HttpServletResponse response) {
         return fileService.retrieveUserFile(request, response);
     }
 
@@ -72,7 +73,7 @@ public class APIController {
     }
 
     @GetMapping("/dashconfig")
-    public ResponseEntity<?> getDashConfig(DashconfigDto.DashconfigRequest request, HttpServletResponse response) {
+    public ResponseEntity<?> getDashConfig(@ModelAttribute DashconfigDto.DashconfigRequest request, HttpServletResponse response) {
         return dashconfigService.dashconfig(request, response);
     }   
 

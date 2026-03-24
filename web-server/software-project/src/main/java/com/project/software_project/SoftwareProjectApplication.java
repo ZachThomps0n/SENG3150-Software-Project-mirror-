@@ -33,6 +33,7 @@ public class SoftwareProjectApplication {
 
 		System.setProperty("CANVAS_ACCESS_TOKEN", env.get("CANVAS_ACCESS_TOKEN"));
 
+		System.setProperty("AI_SANDBOX_KEY", env.get("AI_SANDBOX_KEY"));
 		
 		SpringApplication.run(SoftwareProjectApplication.class, args);
 	}
