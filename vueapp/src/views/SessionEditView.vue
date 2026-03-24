@@ -158,7 +158,9 @@ function addActivity() {
 }
 
 function removeActivity(id: number) {
-  activityBlocks.value = activityBlocks.value.filter((block) => block.id !== id);
+  activityBlocks.value = activityBlocks.value.filter(
+    (block) => block.id !== id,
+  );
 }
 
 onMounted(loadSession);
@@ -176,8 +178,10 @@ onMounted(loadSession);
     <div class="layout">
       <section class="edit-card">
         <h2 class="card-title">Session Blocks</h2>
+      </section>
+    </div>
 
-    <div v-else-if="error" class="error">
+    <div v-if="error" class="error">
       {{ error }}
     </div>
 
@@ -231,7 +235,9 @@ onMounted(loadSession);
 
         <div class="actions">
           <button class="btn-ghost" type="button">Save Plan</button>
-          <RouterLink class="btn-primary" to="/focus">Start Focus Mode</RouterLink>
+          <RouterLink class="btn-primary" to="/focus"
+            >Start Focus Mode</RouterLink
+          >
         </div>
       </section>
 
@@ -243,10 +249,9 @@ onMounted(loadSession);
           <input class="input" type="text" placeholder="e.g. Flashcards" />
         </div>
 
-          <button type="button" class="primary-btn" @click="addActivity">
-            Add Activity
-          </button>
-        </div>
+        <button type="button" class="primary-btn" @click="addActivity">
+          Add Activity
+        </button>
 
         <button class="btn-primary" type="button">Add</button>
       </section>
@@ -411,7 +416,9 @@ label {
   color: #0b3a8a;
   border: none;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 .btn-primary:hover {
@@ -431,7 +438,9 @@ label {
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.2);
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 .btn-ghost:hover {

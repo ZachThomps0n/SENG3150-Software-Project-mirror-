@@ -13,12 +13,8 @@ import com.project.software_project.repositories.UserCoursesRepository;
 import com.project.software_project.repositories.UserEnrollmentReposistory;
 import com.project.software_project.entities.Course;
 import com.project.software_project.entities.UserCourses;
-<<<<<<< HEAD
-// import com.project.software_project.infrastructure.canvas.CanvasSyncing;
-=======
 import com.project.software_project.entities.UserEnrollment;
 import com.project.software_project.infrastructure.canvas.CanvasSyncing;
->>>>>>> bfc43b4953679e097ecb246ace3f67a4a261a0e6
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;

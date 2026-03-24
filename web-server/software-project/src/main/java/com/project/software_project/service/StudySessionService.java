@@ -39,7 +39,7 @@ public class StudySessionService {
     private StudySessionDto.Response toResponse(StudySession session) {
         StudySessionDto.Response resp = new StudySessionDto.Response();
         resp.setId(session.getId());
-        resp.setUserId(session.getUser().getUser_id());
+        resp.setUserId(session.getUser().getUserId());
         resp.setName(session.getName());
         resp.setCourseCode(session.getCourseCode());
         resp.setNotes(session.getNotes());
@@ -125,7 +125,7 @@ public class StudySessionService {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Session not found");
         }
 
-        if (!session.getUser().getUser_id().equals(request.getUserId())) {
+        if (!session.getUser().getUserId().equals(request.getUserId())) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Not your session");
         }
 
@@ -150,7 +150,7 @@ public class StudySessionService {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Session not found");
         }
 
-        if (!session.getUser().getUser_id().equals(userId)) {
+        if (!session.getUser().getUserId().equals(userId)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Not your session");
         }
 
@@ -203,7 +203,7 @@ public class StudySessionService {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Template not found");
         }
 
-        if (!template.getUser().getUser_id().equals(request.getUserId())) {
+        if (!template.getUser().getUserId().equals(request.getUserId())) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Not your template");
         }
 
@@ -237,7 +237,7 @@ public class StudySessionService {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Session not found");
         }
 
-        if (!session.getUser().getUser_id().equals(request.getUserId())) {
+        if (!session.getUser().getUserId().equals(request.getUserId())) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Not your session");
         }
 
