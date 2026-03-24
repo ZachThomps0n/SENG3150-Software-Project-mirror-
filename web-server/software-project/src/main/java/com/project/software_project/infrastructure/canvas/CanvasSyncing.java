@@ -178,11 +178,11 @@ public class CanvasSyncing {
 
             User_info mappedUserInfo = userInfoRepository.findByEmail(incoming.getUser().getEmail());
             if(mappedUserInfo == null) continue; //User is not signed up to the app.
-            User mappedUser = userRespository.findById(mappedUserInfo.getUser_id())
+            User mappedUser = userRespository.findById(mappedUserInfo.getUserId())
             .orElseThrow(() -> {
-                log.error("Failed to add student: User ID {} not found in database", mappedUserInfo.getUser_id());
+                log.error("Failed to add student: User ID {} not found in database", mappedUserInfo.getUserId());
         
-                return new EntityNotFoundException("User not found with id: " +  mappedUserInfo.getUser_id());
+                return new EntityNotFoundException("User not found with id: " +  mappedUserInfo.getUserId());
             });
 
 

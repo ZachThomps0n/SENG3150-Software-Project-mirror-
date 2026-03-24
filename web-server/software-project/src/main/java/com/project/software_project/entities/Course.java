@@ -29,7 +29,7 @@ import jakarta.persistence.Table;
 @Builder
 @Entity
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@Table(name = "courses", catalog = "course_information")
+@Table(name = "courses")
 public class Course {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -26,7 +26,7 @@ import jakarta.persistence.Table;
 @ToString
 @Builder
 @Entity
-@Table(name = "course_content", catalog = "course_information")
+@Table(name = "course_content")
 public class CourseContent {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

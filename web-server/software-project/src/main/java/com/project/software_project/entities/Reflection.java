@@ -15,7 +15,7 @@ import lombok.Setter;
 @AllArgsConstructor
 @Builder
 @Entity
-@Table(name = "reflections", schema = "user_information")
+@Table(name = "reflections")
 public class Reflection {
 
     @Id

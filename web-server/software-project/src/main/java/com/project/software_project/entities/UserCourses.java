@@ -26,7 +26,7 @@ import jakarta.persistence.Table;
 @Builder
 @Entity
 @IdClass(UserCourseId.class)
-@Table(name = "user_courses", catalog = "user_information")
+@Table(name = "user_courses")
 public class UserCourses {
 
     @Id

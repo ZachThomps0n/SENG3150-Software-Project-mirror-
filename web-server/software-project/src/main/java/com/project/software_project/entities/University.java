@@ -21,7 +21,7 @@ import lombok.ToString;
 @ToString
 @Builder
 @Entity
-@Table(name = "universities", catalog = "course_information")
+@Table(name = "universities")
 public class University {
     
     @Id

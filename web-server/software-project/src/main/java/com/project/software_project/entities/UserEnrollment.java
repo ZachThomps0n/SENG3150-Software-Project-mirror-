@@ -27,7 +27,7 @@ import jakarta.persistence.Table;
 @ToString
 @Builder
 @Entity
-@Table(name = "user_enrollment", catalog = "user_information")
+@Table(name = "user_enrollment")
 public class UserEnrollment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

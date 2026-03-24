@@ -23,7 +23,7 @@ import lombok.ToString;
 @ToString
 @Builder
 @Entity
-@Table(name = "users", catalog = "user_information")
+@Table(name = "users")
 public class User {
 
     @Id
