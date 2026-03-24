@@ -41,7 +41,6 @@ function formatSemYear(course: Course) {
       </div>
     </div>
     <div v-if="selectedCourse != undefined">
-      <
       <CourseFileView
         :updateTableTrigger="false"
         :course="selectedCourse"

@@ -7,6 +7,7 @@ import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
@@ -15,12 +16,17 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
 import java.io.InputStream;
 import java.time.Duration;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.project.software_project.entities.CourseContent;
+import com.project.software_project.service.FileService;
 
 @Service
 public class S3Service {
+
+    private static final Logger log = LoggerFactory.getLogger(FileService.class);
 
     private final String bucket = System.getProperty("AWS_BUCKET");
 
@@ -89,5 +95,20 @@ public class S3Service {
             .build();
 
         s3Client.putObject(putObjRequest, RequestBody.fromInputStream(inputStream, object.getFileSize()));
+    }
+
+    public boolean removeObject(String key) {
+        DeleteObjectRequest object = DeleteObjectRequest.builder()
+            .bucket(bucket)
+            .key(key)
+            .build();
+        System.out.println(object);
+        try {
+            s3Client.deleteObject(object);
+            return true;
+        } catch (Exception e) {
+            log.error("Remove object error", e);
+            return false;
+        }   
     }
 }

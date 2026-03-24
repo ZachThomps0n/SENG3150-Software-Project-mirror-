@@ -61,4 +61,11 @@ public class FileDto {
         private List<UserContent> userContent;
         private List<String> coursesContent; //to do: some return from canvas API 
     }
+
+    @Data
+    public static class ModifyRequest {
+        private String key;
+        private String fileName;
+    }
+
 }

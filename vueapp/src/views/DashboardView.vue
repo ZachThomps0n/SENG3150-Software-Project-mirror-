@@ -306,7 +306,7 @@ function deleteSession(id: string) {
       <!-- RIGHT column -->
       <div class="right-col">
         <!-- Calendar + session list -->
-        <section class="card dash-card calendar-card">
+        <section class="card dash-card calendar-card" style="color: white">
           <div class="calendar-top">
             <div class="calendar-header">
               <button

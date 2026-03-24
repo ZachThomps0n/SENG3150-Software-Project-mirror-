@@ -12,8 +12,8 @@ public class AsyncConfig {
     @Bean(name = "fileSyncExecutor")
     public Executor fileSyncExecutor() {
         ThreadPoolTaskExecutor exec = new ThreadPoolTaskExecutor();
-        exec.setCorePoolSize(3);
-        exec.setMaxPoolSize(10);
+        exec.setCorePoolSize(2);
+        exec.setMaxPoolSize(5);
         exec.setQueueCapacity(500);
         exec.setThreadNamePrefix("CanvasSync-");
         exec.initialize();
