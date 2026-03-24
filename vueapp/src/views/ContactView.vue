@@ -10,73 +10,74 @@ const message = ref("");
 const submitted = ref(false);
 
 function submitContact() {
-  // Later: POST to backend. For now: simulate success.
   submitted.value = true;
 }
 </script>
 
 <template>
-  <main class="page contact">
-    <header class="contact__header">
-      <h1 class="contact__title">Contact</h1>
-      <p class="contact__subtitle">
+  <main class="page contact-page">
+    <header class="contact-header">
+      <h1 class="page-title">Contact</h1>
+      <p class="page-subtitle">
         Need help or have a question? Send us a message and we will get back to you.
       </p>
     </header>
 
-    <section class="card contact__card">
+    <section class="contact-card">
       <div v-if="submitted" class="success">
-        <h2 class="success__title">Message sent</h2>
-        <p class="success__text">
-          Thanks — we have received your message. We will reply to <strong>{{ email }}</strong> if provided.
+        <h2 class="success-title">Message Sent</h2>
+        <p class="success-text">
+          Thanks — we have received your message. We will reply to
+          <strong>{{ email }}</strong> if provided.
         </p>
-        <button class="btn btn--secondary" type="button" @click="submitted = false">
-          Send another
+
+        <button class="btn-ghost" type="button" @click="submitted = false">
+          Send Another
         </button>
       </div>
 
       <form v-else class="form" @submit.prevent="submitContact">
-        <div class="form__row">
+        <div class="form-row">
           <div class="field">
-            <label class="label" for="firstName">First name</label>
+            <label for="firstName">First name</label>
             <input
               id="firstName"
               v-model="firstName"
               class="input"
               type="text"
-              placeholder="seng3150"
+              placeholder="eg. Ryan"
               required
             />
           </div>
 
           <div class="field">
-            <label class="label" for="lastName">Last name</label>
+            <label for="lastName">Last name</label>
             <input
               id="lastName"
               v-model="lastName"
               class="input"
               type="text"
-              placeholder="Matore"
+              placeholder="eg. Gosling"
               required
             />
           </div>
         </div>
 
-        <div class="form__row">
+        <div class="form-row">
           <div class="field">
-            <label class="label" for="email">Email</label>
+            <label for="email">Email</label>
             <input
               id="email"
               v-model="email"
               class="input"
               type="email"
-              placeholder="name@email.com"
+              placeholder="eg. name@email.com"
               required
             />
           </div>
 
           <div class="field">
-            <label class="label" for="subject">Subject</label>
+            <label for="subject">Subject</label>
             <select id="subject" v-model="subject" class="input">
               <option>General enquiry</option>
               <option>Bug / Issue</option>
@@ -88,19 +89,19 @@ function submitContact() {
         </div>
 
         <div class="field">
-          <label class="label" for="message">Message</label>
+          <label for="message">Message</label>
           <textarea
             id="message"
             v-model="message"
             class="input textarea"
             rows="7"
-            placeholder="Write your message here…"
+            placeholder="Write your message here..."
             required
           />
         </div>
 
         <div class="actions">
-          <button class="btn btn--primary" type="submit">Send message</button>
+          <button class="btn-primary" type="submit">Send Message</button>
           <p class="hint">We will respond within 1-2 business days.</p>
         </div>
       </form>
@@ -109,49 +110,54 @@ function submitContact() {
 </template>
 
 <style scoped>
-
-.contact__header {
-  max-width: 1100px;
-  margin: 0 auto 18px;
+.contact-page {
+  min-height: calc(100vh - 140px);
+  padding-top: 24px;
+  padding-bottom: 40px;
+  color: #ffffff;
 }
 
-.contact__title {
-  margin: 0 0 6px;
-  font-size: 42px;
+.contact-header {
+  margin-bottom: 20px;
+}
+
+.page-title {
+  margin: 0 0 8px;
+  color: #ffffff;
+  font-size: 44px;
+  font-weight: 900;
   letter-spacing: -0.02em;
 }
 
-.contact__subtitle {
+.page-subtitle {
   margin: 0;
-  opacity: 0.9;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 16px;
 }
 
-/* Glass card */
-.contact__card {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 26px;
-  border-radius: 18px;
+.contact-card {
   background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 18px;
+  padding: 24px;
 }
 
-/* Form */
 .form {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.form__row {
+.form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
 }
 
 @media (max-width: 900px) {
-  .form__row {
+  .form-row {
     grid-template-columns: 1fr;
   }
 }
@@ -162,27 +168,31 @@ function submitContact() {
   gap: 8px;
 }
 
-.label {
+.field label {
   font-weight: 800;
-  opacity: 0.95;
+  color: #ffffff;
 }
 
 .input {
   border-radius: 12px;
-  padding: 12px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(10, 20, 45, 0.25);
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.12);
   color: #ffffff;
   outline: none;
 }
 
 .input::placeholder {
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .input:focus {
-  border-color: rgba(255, 255, 255, 0.45);
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.06);
+}
+
+select.input option {
+  color: #0f172a;
 }
 
 .textarea {
@@ -190,7 +200,6 @@ function submitContact() {
   min-height: 160px;
 }
 
-/* Buttons */
 .actions {
   display: flex;
   align-items: center;
@@ -199,46 +208,64 @@ function submitContact() {
   margin-top: 6px;
 }
 
-.btn {
-  border-radius: 12px;
-  padding: 10px 14px;
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: 999px;
   font-weight: 900;
-  border: 1px solid transparent;
-  cursor: pointer;
-}
-
-.btn--primary {
   background: #ffffff;
   color: #0b3a8a;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
 }
 
-.btn--primary:hover {
+.btn-primary:hover {
   background: rgba(255, 255, 255, 0.92);
+  transform: translateY(-1px);
 }
 
-.btn--secondary {
-  background: transparent;
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-weight: 900;
+  background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
 }
 
-.btn--secondary:hover {
-  background: rgba(255, 255, 255, 0.10);
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
 }
 
 .hint {
   margin: 0;
   font-size: 13px;
-  opacity: 0.85;
+  color: rgba(255, 255, 255, 0.75);
 }
 
-/* Success */
-.success__title {
-  margin: 0 0 6px;
+.success-title {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 900;
+  color: #ffffff;
 }
 
-.success__text {
-  margin: 0 0 14px;
-  opacity: 0.9;
+.success-text {
+  margin: 0 0 16px;
+  color: rgba(255, 255, 255, 0.9);
+  line-height: 1.6;
+}
+
+.success-text strong {
+  color: #ffffff;
 }
 </style>

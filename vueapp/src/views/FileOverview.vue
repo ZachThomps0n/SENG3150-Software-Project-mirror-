@@ -1,50 +1,62 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
-import { useStore } from "../store/store";
+import { ref } from "vue";
 import AddFile from "../components/AddFile.vue";
-import FilesTable from "../components/FilesTable.vue";
+import FilesTable from "../components/DashboardFilesTable.vue";
 import router from "../router/router";
 
 const updateTable = ref<boolean>(false);
+
+const isModalOpen = ref<boolean>(false);
 </script>
 <template>
   <section class="card dash-card files-card">
     <div class="row">
-      <h2 class="card-title col-8">My Files</h2>
-      <button
-        class="btn-ghost small"
-        type="button"
-        @click="router.push('/files')"
-      >
-        Go to Files
-      </button>
+      <div class="file-top">
+        <h2 class="card-title col-4">My Files</h2>
+        <button
+          class="btn-ghost small col-4"
+          type="button"
+          @click="router.push('/files')"
+        >
+          Go to Files
+        </button>
+        <button
+          class="btn-primary addBtn"
+          type="button"
+          @click="isModalOpen = true"
+        >
+          Upload File
+        </button>
+      </div>
       <AddFile
-        class="col-4"
-        style="padding-left: 10%"
+        :show="isModalOpen"
         @updateTable="updateTable = !updateTable"
+        @close="isModalOpen = false"
       />
     </div>
 
     <div class="pt-2">
-      <FilesTable class="m-0 p-0" :updateTableTrigger="updateTable" />
+      <FilesTable class="m-0 p-0" />
     </div>
   </section>
 </template>
 
 <style scoped>
+.file-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
 .card-title {
   margin: 0 0 8px;
   color: #fff;
 }
 
-.btn-primary {
-  background: #ffffff;
-  color: #1e3a8a;
-  border: none;
-  border-radius: 10px;
+.addBtn {
+  white-space: nowrap;
   padding: 10px 14px;
-  font-weight: 800;
-  cursor: pointer;
 }
 
 .btn-primary:hover {

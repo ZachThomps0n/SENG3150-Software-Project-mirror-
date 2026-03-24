@@ -23,20 +23,20 @@ import lombok.AllArgsConstructor;
 public class UserService {
 
     @Autowired
-    private final UserInfoRepository userInfoRepo;
+    private UserInfoRepository userInfoRepo;
 
     @Autowired
-    private final UserRepository userRepo;
+    private UserRepository userRepo;
 
     @Autowired
-    private final AuthService authService;
+    private AuthService authService;
 
     public boolean verifyLogin(String email, String password) {
         User_info user_info = getUserByEmail(email);
 
         if (user_info  == null) return false; //Check user exists
 
-        User u = getUserById(user_info.getUser_id());
+        User u = getUserById(user_info.getUserId());
 
         boolean correctPassword = authService.verifyPassword(password, u.getPassword());
 
@@ -87,9 +87,7 @@ public class UserService {
             u.setUserInfo(u_info);
             u_info.setUser(u);
             userRepo.save(u);
-            // u_info.setUser_id(saved_user.getUser_id());
-            // userInfoRepo.save(u_info);
-            // System.out.println("Saved users");
+
             return ResponseEntity.ok("Signed Up");
 
         } catch (Error e) {

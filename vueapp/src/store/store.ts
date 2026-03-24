@@ -1,10 +1,68 @@
+import axios from "axios";
 import { defineStore } from "pinia";
+import type { DashConfig } from "../types/General.types";
+import type { Content } from "../types/FileTypes";
 
 export const useStore = defineStore("main", {
-  //   state: () => ({}),
+  state: () => ({
+    dashConfig: {
+      courseList: [],
+    } as DashConfig,
+    server: "http://localhost:8080/api",
+    login: false,
+    files: [] as Content[],
+  }),
   getters: {
-    server: () => {
-      return "http://localhost:8080";
+    filesByCourse: (state) => {
+      return state.files.reduce(
+        (groups, file) => {
+          const id = file.course.course_id || -1;
+          if (!groups[id]) groups[id] = [];
+
+          groups[id].push(file);
+
+          return groups;
+        },
+        {} as Record<number, Content[]>,
+      );
+    },
+    allFiles: (state) => {
+      return state.files;
+    },
+  },
+  actions: {
+    //Pull actual user ID once user it logged in.
+    // Call function once loging action done.
+    async fetchDashConfig() {
+      try {
+        if (false) return;
+        const requestParameters = {
+          userId: 1, //To be upadted when user is logged in
+        };
+
+        const response = await axios.get(`${this.server}/dashconfig`, {
+          params: requestParameters,
+        });
+
+        this.dashConfig = response.data;
+      } catch (error) {
+        console.error("Failed to load dash config");
+      }
+    },
+    async fetchUserFiles() {
+      try {
+        const requestData = {
+          id: 1, //To be upadted when user is logged in
+        };
+
+        const response = await axios.get(`${this.server}/allUserFiles`, {
+          params: requestData,
+        });
+
+        this.files = response.data.usersContent;
+      } catch (e) {
+        console.log(e);
+      }
     },
   },
 });

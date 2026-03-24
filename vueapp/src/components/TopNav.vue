@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from "vue";
+import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
@@ -7,9 +7,39 @@ const router = useRouter();
 const menuOpen = ref(false);
 const menuEl = ref<HTMLElement | null>(null);
 
+const user = ref<any>(null);
+
+function loadUser() {
+  const raw = localStorage.getItem("studybuddy_user");
+  user.value = raw ? JSON.parse(raw) : null;
+}
+
+onMounted(() => {
+  loadUser();
+
+  // updates when login/logout happens
+  window.addEventListener("storage", loadUser);
+});
+
+const fullName = computed(() => {
+  if (!user.value) return "User";
+  return `${user.value.firstName ?? ""} ${user.value.lastName ?? ""}`.trim();
+});
+
+const initials = computed(() => {
+  if (!fullName.value) return "U";
+
+  return fullName.value
+    .split(" ")
+    .map((p) => p[0])
+    .join("")
+    .toUpperCase();
+});
+
 function toggleMenu() {
   menuOpen.value = !menuOpen.value;
 }
+
 function closeMenu() {
   menuOpen.value = false;
 }
@@ -25,9 +55,10 @@ function onKeyDown(e: KeyboardEvent) {
 }
 
 function logout() {
-  // Later: clear auth state / tokens
+  localStorage.removeItem("studybuddy_user");
+  localStorage.removeItem("studybuddy_notice");
   closeMenu();
-  router.push("/welcome");
+  router.push("/");
 }
 
 onMounted(() => {
@@ -38,19 +69,19 @@ onMounted(() => {
 onBeforeUnmount(() => {
   document.removeEventListener("click", onDocClick);
   document.removeEventListener("keydown", onKeyDown);
+
+  window.removeEventListener("storage", loadUser);
 });
 </script>
 
 <template>
   <header class="topnav">
     <div class="topnav__inner">
-      <!-- Logo Left -->
       <RouterLink to="/welcome" class="brand">
         <span class="brand__mark">S</span>
         <span class="brand__name">StudyBuddy</span>
       </RouterLink>
 
-      <!-- Tabs -->
       <nav class="tabs" aria-label="Main navigation">
         <RouterLink to="/welcome" class="tab">Home</RouterLink>
         <RouterLink to="/dashboard" class="tab">Dashboard</RouterLink>
@@ -61,7 +92,6 @@ onBeforeUnmount(() => {
         <RouterLink to="/reflection" class="tab">Reflection</RouterLink>
       </nav>
 
-      <!-- Profile menu -->
       <div class="menu" ref="menuEl">
         <button
           class="menuBtn"
@@ -70,7 +100,7 @@ onBeforeUnmount(() => {
           aria-haspopup="menu"
           @click="toggleMenu"
         >
-          <span class="menuAvatar">S</span>
+          <span class="menuAvatar">{{ initials }}</span>
           <span class="menuLabel">Menu</span>
           <span class="chev" aria-hidden="true">▾</span>
         </button>
@@ -91,7 +121,6 @@ onBeforeUnmount(() => {
 
           <div class="menuDivider"></div>
 
-          <!-- UI-only logout for now -->
           <button class="menuItem danger" role="menuitem" type="button" @click="logout">
             Log out
           </button>
@@ -119,7 +148,6 @@ onBeforeUnmount(() => {
   gap: 18px;
 }
 
-/* Brand */
 .brand {
   display: inline-flex;
   align-items: center;
@@ -144,7 +172,6 @@ onBeforeUnmount(() => {
   letter-spacing: 0.2px;
 }
 
-/* Tabs right */
 .tabs {
   margin-left: auto;
   display: flex;
@@ -169,7 +196,6 @@ onBeforeUnmount(() => {
   color: #1d4ed8;
 }
 
-/* underline for active tab */
 .tab.router-link-active::after {
   content: "";
   position: absolute;
@@ -180,7 +206,6 @@ onBeforeUnmount(() => {
   background: #1d4ed8;
 }
 
-/* Login button */
 .loginBtn {
   margin-left: 14px;
   padding: 10px 14px;
@@ -192,7 +217,6 @@ onBeforeUnmount(() => {
   transition: background 0.15s ease;
 }
 
-/* Profile menu */
 .menu {
   margin-left: 14px;
   position: relative;
@@ -283,10 +307,9 @@ onBeforeUnmount(() => {
   color: #b91c1c;
 }
 
-/* small screens: reduce gap so menu doesn't push off screen */
 @media (max-width: 900px) {
   .tabs { gap: 12px; }
-  .menuLabel { display: none; } /* keep button compact */
+  .menuLabel { display: none; }
 }
 
 .loginBtn:hover {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
 // File and store stuff:  stores for files + subjects are imported here to show recent items on dashboard. Later, we can move this logic to a separate "dashboardStore" if it gets too complex.
@@ -14,8 +14,21 @@ const subjectsStore = useSubjectsStore();
 // shows only a few items on dashboard
 const dashboardFiles = computed(() => filesStore.recentFiles.slice(0, 3));
 const dashboardSubjects = computed(() => subjectsStore.subjects.slice(0, 2));
-import AddFile from "@/components/AddFile.vue";
 import FileOverview from "./FileOverview.vue";
+
+const notice = ref<{ type: string; message: string } | null>(null);
+
+onMounted(() => {
+  const raw = localStorage.getItem("studybuddy_notice");
+  if (raw) {
+    notice.value = JSON.parse(raw);
+    localStorage.removeItem("studybuddy_notice");
+
+    setTimeout(() => {
+      notice.value = null;
+    }, 900);
+  }
+});
 
 /* -------- Calendar state -------- */
 const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -229,7 +242,22 @@ function deleteSession(id: string) {
 <template>
   <main class="page dashboard-page">
     <h1 class="title">Dashboard</h1>
-
+    <!-- Notification toast  -->
+<div
+  v-if="notice"
+  style="
+    margin: 14px 0 20px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    font-weight: 800;
+    max-width: 520px;
+    background: #22c55e;
+    color: white;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.25);
+  "
+>
+  {{ notice.message }}
+</div>
     <div class="dash-layout">
       <!-- LEFT column -->
       <div class="left-col">
@@ -272,56 +300,13 @@ function deleteSession(id: string) {
           </p>
         </section>
 
-        <!-- My Files (now shows names but still “dashboard-style”)
-        <section class="card dash-card files-card">
-          <div class="card-head">
-            <h2 class="card-title">My Files</h2>
-            <button
-              class="link-pill"
-              type="button"
-              @click="router.push('/files')"
-            >
-              View all
-            </button>
-          </div>
-
-          <div class="files-box">
-            <template v-if="dashboardFiles.length === 0">
-              <p class="files-text">
-                No files uploaded yet.<br />
-                Add your notes, quizzes, flashcards, or PDFs in
-                <strong>Files</strong>.
-              </p>
-            </template>
-
-            <template v-else>
-              <ul class="mini-list">
-                <li v-for="f in dashboardFiles" :key="f.id" class="mini-item">
-                  <span class="mini-name">{{ f.name }}</span>
-                  <span class="mini-meta">
-                    {{ new Date(f.uploadedAt).toLocaleDateString() }}
-                  </span>
-                </li>
-              </ul>
-
-              <button
-                class="btn-ghost small"
-                type="button"
-                @click="router.push('/files')"
-              >
-                Upload / Manage files
-              </button>
-            </template>
-          </div>
-        </section> -->
-        <!-- My Files -->
         <FileOverview />
       </div>
 
       <!-- RIGHT column -->
       <div class="right-col">
         <!-- Calendar + session list -->
-        <section class="card dash-card calendar-card">
+        <section class="card dash-card calendar-card" style="color: white">
           <div class="calendar-top">
             <div class="calendar-header">
               <button
@@ -545,6 +530,20 @@ function deleteSession(id: string) {
 <style scoped>
 /* ---------- PAGE BACKGROUND ---------- */
 
+/* notification toast */
+.toast {
+  margin: 14px 0 20px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  font-weight: 800;
+  max-width: 520px;
+  width: fit-content;
+
+  background: #22c55e;
+  color: white;
+
+  box-shadow: 0 8px 25px rgba(0,0,0,0.25);
+}
 /* Title  */
 .title {
   margin: 0 0 22px;

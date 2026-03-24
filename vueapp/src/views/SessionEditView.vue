@@ -165,13 +165,17 @@ onMounted(loadSession);
 </script>
 
 <template>
-  <main class="page">
-    <h1>Edit Study Session</h1>
-    <p class="subtitle">
-      Update your study plan and save the changes to the database.
-    </p>
+  <main class="page edit-session-page">
+    <div class="edit-session-header">
+      <h1 class="page-title">Edit Session</h1>
+      <p class="page-subtitle">
+        You can reorder and edit blocks before starting focus mode.
+      </p>
+    </div>
 
-    <div v-if="loading" class="info">Loading session...</div>
+    <div class="layout">
+      <section class="edit-card">
+        <h2 class="card-title">Session Blocks</h2>
 
     <div v-else-if="error" class="error">
       {{ error }}
@@ -225,47 +229,55 @@ onMounted(loadSession);
           </li>
         </ul>
 
-        <div class="add-activity">
-          <h3>Add Activity</h3>
+        <div class="actions">
+          <button class="btn-ghost" type="button">Save Plan</button>
+          <RouterLink class="btn-primary" to="/focus">Start Focus Mode</RouterLink>
+        </div>
+      </section>
 
-          <label>
-            Activity name
-            <input
-              v-model="newActivityName"
-              type="text"
-              placeholder="e.g. Flashcards"
-            />
-          </label>
+      <section class="edit-card">
+        <h2 class="card-title">Add Block</h2>
 
-          <label>
-            Minutes
-            <input
-              v-model.number="newActivityMinutes"
-              type="number"
-              min="1"
-              placeholder="10"
-            />
-          </label>
+        <div class="field">
+          <label>Block name</label>
+          <input class="input" type="text" placeholder="e.g. Flashcards" />
+        </div>
 
           <button type="button" class="primary-btn" @click="addActivity">
             Add Activity
           </button>
         </div>
+
+        <button class="btn-primary" type="button">Add</button>
       </section>
     </div>
   </main>
 </template>
 
 <style scoped>
-.page {
-  max-width: 1100px;
-  margin: auto;
-  padding: 20px;
+.edit-session-page {
+  min-height: calc(100vh - 140px);
+  padding-top: 24px;
+  padding-bottom: 40px;
+  color: #ffffff;
 }
 
-.subtitle {
+.edit-session-header {
   margin-bottom: 20px;
-  color: #555;
+}
+
+.page-title {
+  margin: 0 0 8px;
+  color: #ffffff;
+  font-size: 44px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.page-subtitle {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 16px;
 }
 
 .layout {
@@ -301,104 +313,129 @@ onMounted(loadSession);
   color: #2563eb;
 }
 
-.error {
-  margin-top: 12px;
-  color: red;
-  font-weight: bold;
+@media (min-width: 960px) {
+  .layout {
+    grid-template-columns: 1.5fr 1fr;
+  }
 }
 
-.activity-list {
+.edit-card {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 18px;
+  padding: 24px;
+}
+
+.card-title {
+  margin: 0 0 16px;
+  color: #ffffff;
+  font-size: 24px;
+  font-weight: 900;
+}
+
+.blocks {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: grid;
-  gap: 10px;
 }
 
-.activity-item {
+.block {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  align-items: center;
-  border: 1px solid #ddd;
-  border-radius: 12px;
-  padding: 12px;
-  background: #fafafa;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  margin-bottom: 10px;
 }
 
-.activity-main {
-  min-width: 0;
+.block-title {
+  font-weight: 900;
+  color: #ffffff;
 }
 
-.activity-name {
+.block-meta {
+  color: rgba(255, 255, 255, 0.82);
   font-weight: 700;
 }
 
-.activity-meta {
-  color: #666;
-  font-size: 14px;
-  margin-top: 4px;
+.field {
+  margin-bottom: 14px;
 }
 
-.activity-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.small-btn {
-  padding: 8px 10px;
-  border: 1px solid #ccc;
-  background: white;
-  border-radius: 10px;
-  cursor: pointer;
-  font-weight: 700;
-}
-
-.small-btn:hover {
-  background: #f3f4f6;
-}
-
-.small-btn.danger {
-  color: #b91c1c;
-  border-color: #ef4444;
-}
-
-.add-activity {
-  margin-top: 18px;
-  padding-top: 18px;
-  border-top: 1px solid #ddd;
-}
-
-.add-activity h3 {
-  margin-top: 0;
-}
-
-.add-activity label {
+label {
   display: block;
-  margin-bottom: 12px;
-  font-weight: 600;
+  font-weight: 800;
+  margin-bottom: 8px;
+  color: #ffffff;
 }
 
-.add-activity input {
+.input {
   width: 100%;
-  margin-top: 6px;
-  padding: 10px 12px;
-  border: 1px solid #ccc;
-  border-radius: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.12);
+  color: #ffffff;
+  outline: none;
 }
 
-.primary-btn {
-  padding: 10px 14px;
+.input::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.input:focus {
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.06);
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-weight: 900;
+  text-decoration: none;
+  background: #ffffff;
+  color: #0b3a8a;
   border: none;
-  background: #2563eb;
-  color: white;
-  border-radius: 10px;
-  font-weight: 700;
   cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
 }
 
-.primary-btn:hover {
-  background: #1d4ed8;
+.btn-primary:hover {
+  background: rgba(255, 255, 255, 0.92);
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-weight: 900;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
 }
 </style>

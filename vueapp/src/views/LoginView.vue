@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
+import { ref, onMounted } from "vue";
 
+const notice = ref("");
 const router = useRouter();
 const error = ref<string | null>(null);
 
-// Put our real client id in .env as VITE_GOOGLE_CLIENT_ID
 const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
 
 declare global {
@@ -14,22 +14,18 @@ declare global {
   }
 }
 
-function handleGoogleCredentialResponse(response: any) {
-  // response.credential is a JWT ID token
-  // Send this token to backend to verify + create/login user
-  // Then route to dashboard on success
-  // This is the correct flow recommended by Google docs.  [oai_citation:2‡Google for Developers](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
-  console.log("Google ID token:", response.credential);
-
-  // For now (UI demo), just route:
-  router.push("/dashboard");
-}
-
 onMounted(() => {
-  if (!clientId) {
+  const msg = localStorage.getItem("studybuddy_notice");
+  if (msg) {
+    notice.value = msg;
+    localStorage.removeItem("studybuddy_notice");
+  }
+
+   if (!clientId) {
     error.value = "Missing VITE_GOOGLE_CLIENT_ID";
     return;
   }
+
   const g = window.google;
   if (!g?.accounts?.id) {
     error.value = "Google Sign-In script not loaded (check index.html).";
@@ -48,12 +44,44 @@ onMounted(() => {
     shape: "pill",
     text: "signin_with",
   });
-
 });
+
+async function handleGoogleCredentialResponse(response: any) {
+  try {
+    const res = await fetch("http://localhost:8080/api/auth/google", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        credential: response.credential,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error("Google login failed.");
+    }
+
+    const data = await res.json();
+
+    localStorage.setItem("dashboard_notice",JSON.stringify({type: "success", message: data.message}));
+
+    localStorage.setItem("studybuddy_user", JSON.stringify(data));
+
+    window.dispatchEvent(new Event("storage"));
+
+    router.push("/dashboard");
+  } catch (err) {
+    error.value = "Unable to sign in with Google right now.";
+    console.error(err);
+  }
+}
+
 </script>
 
 <template>
   <main class="page auth">
+    <div v-if="notice" class="notice">{{ notice }}</div>
     <section class="auth-card">
       <!-- Left panel -->
       <div class="auth-left">
@@ -66,7 +94,7 @@ onMounted(() => {
 
       <!-- Right panel -->
       <div class="auth-right">
-        <h2 class="title">Sign in to StudyBuddy</h2>
+        <h2 class="title">Login to StudyBuddy</h2>
         <p class="hint">Continue with Google to access your dashboard, plans, and focus sessions.</p>
 
         <div id="googleBtn" class="google-btn"></div>
@@ -79,7 +107,7 @@ onMounted(() => {
 
         <RouterLink to="/signup" class="link-btn">Create an account</RouterLink>
 
-        <p class="legal">By continuing, you agree to our <RouterLink to="/terms">Terms</RouterLink> and acknowledge our privacy practices.</p>
+        <p class="legal">By continuing, you agree to our <RouterLink to="/terms">Terms</RouterLink> and acknowledge our <RouterLink to="/privacy">Privacy</RouterLink> practices.</p>
       </div>
     </section>
   </main>
@@ -251,6 +279,18 @@ onMounted(() => {
 
 .legal a:hover {
   text-decoration: underline;
+}
+
+.notice {
+  width: min(980px, 94vw);
+  margin: 0 auto 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(11, 74, 166, 0.10);
+  border: 1px solid rgba(11, 74, 166, 0.22);
+  color: red;
+  font-weight: 800;
+  text-align: center;
 }
 
 /* Responsive */

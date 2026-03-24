@@ -15,6 +15,7 @@ import NewSessionView from "../views/NewSessionView.vue";
 import SessionEditView from "../views/SessionEditView.vue";
 import SessionSummaryView from "../views/SessionSummaryView.vue";
 import ReflectionView from "../views/ReflectionView.vue";
+import ReflectionHistoryView from "../views/ReflectionHistoryView.vue";
 import AboutView from "../views/AboutView.vue";
 import PrivacyView from "../views/PrivacyView.vue";
 import ContactView from "../views/ContactView.vue";
@@ -22,44 +23,121 @@ import ProfileView from "../views/ProfileView.vue";
 import SettingsView from "../views/SettingsView.vue";
 import HelpView from "../views/HelpView.vue";
 import FAQsView from "../views/FAQsView.vue";
-import FilesView from "../views/FilesView.vue";
+import CoursesView from "../views/CoursesView.vue";
 import SubjectsView from "../views/SubjectsView.vue";
 import SubjectDetailView from "../views/SubjectDetailView.vue";
 
-// routes:
-
 const routes: Array<RouteRecordRaw> = [
-  // first landing page
+  // public pages
   { path: "/", name: "Home", component: WelcomeView },
-
-  // authentication
   { path: "/login", name: "Login", component: LoginView },
   { path: "/signup", name: "Signup", component: SignupView },
 
-  // main app pages
-  { path: "/dashboard", name: "Dashboard", component: DashboardView },
-  { path: "/focus", name: "FocusMode", component: FocusModeView },
-  { path: "/suggestions", name: "Suggestions", component: SuggestionsView },
+  // protected app pages
+  {
+    path: "/dashboard",
+    name: "Dashboard",
+    component: DashboardView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/focus",
+    name: "FocusMode",
+    component: FocusModeView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/suggestions",
+    name: "Suggestions",
+    component: SuggestionsView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/plans",
+    name: "Plans",
+    component: PlansView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/plans/:id",
+    name: "PlanDetail",
+    component: PlanDetailView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/sessions/new",
+    name: "NewSession",
+    component: NewSessionView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/sessions/:id/edit",
+    name: "SessionEdit",
+    component: SessionEditView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/sessions/:id/summary",
+    name: "SessionSummary",
+    component: SessionSummaryView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/reflection",
+    name: "Reflection",
+    component: ReflectionView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/reflection/history",
+    name: "ReflectionHistory",
+    component: ReflectionHistoryView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/profile",
+    name: "Profile",
+    component: ProfileView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/settings",
+    name: "Settings",
+    component: SettingsView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/help",
+    name: "Help",
+    component: HelpView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/faqs",
+    name: "FAQs",
+    component: FAQsView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/files",
+    name: "Files",
+    component: CoursesView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/subjects",
+    name: "Subjects",
+    component: SubjectsView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/subjects/:id",
+    name: "SubjectDetail",
+    component: SubjectDetailView,
+    meta: { requiresAuth: true },
+  },
 
-  { path: "/plans", name: "Plans", component: PlansView },
-  { path: "/plans/:id", name: "PlanDetail", component: PlanDetailView },
-
-  { path: "/sessions/new", name: "NewSession", component: NewSessionView },
-  { path: "/sessions/:id/edit", name: "SessionEdit", component: SessionEditView },
-  { path: "/sessions/:id/summary", name: "SessionSummary", component: SessionSummaryView },
-
-  { path: "/reflection", name: "Reflection", component: ReflectionView },
-
-{ path: "/profile", name: "profile", component: ProfileView },
-{ path: "/settings", name: "settings", component: SettingsView },
-{ path: "/help", name: "help", component: HelpView},
-{ path: "/faqs", name: "faqs", component: FAQsView },
-
-{ path: "/files", name: "files", component: FilesView },
-{ path: "/subjects", name: "subjects", component: SubjectsView },
-{ path: "/subjects/:id", name: "subjectDetail", component: SubjectDetailView },
-
-  // footer pages
+  // footer / public info pages
   { path: "/feedback", name: "Feedback", component: FeedbackView },
   { path: "/terms", name: "Terms", component: TermsView },
   { path: "/contact", name: "Contact", component: ContactView },
@@ -73,6 +151,30 @@ const routes: Array<RouteRecordRaw> = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
+});
+
+function isAuthenticated() {
+  return !!localStorage.getItem("studybuddy_user");
+}
+
+router.beforeEach((to, from, next) => {
+  const loggedIn = isAuthenticated();
+
+  if (to.meta.requiresAuth && !loggedIn) {
+  localStorage.setItem(
+    "studybuddy_notice",
+    "Please log in to access this page."
+  );
+  next("/login");
+  return;
+}
+
+  if ((to.path === "/login" || to.path === "/signup") && loggedIn) {
+    next("/dashboard");
+    return;
+  }
+
+  next();
 });
 
 export default router;

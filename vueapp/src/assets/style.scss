@@ -1,15 +1,17 @@
-/* =========================================================
-   StudyBuddy Global Styles (src/assets/style.scss)
-   ========================================================= */
+
+// StudyBuddy Global Styles
 
 :root {
-  /* Brand blues (gradient background) */
+
+  // Brand blues (gradient background) 
+
   --blue-900: #0b3a8a;
   --blue-850: #0a4aa8;
   --blue-800: #0a57c9;
   --blue-700: #0a63e0;
 
-  /* Text */
+  // Text
+
   --white: #ffffff;
   --text-on-blue: rgba(255, 255, 255, 0.92);
   --text-muted-on-blue: rgba(255, 255, 255, 0.78);
@@ -17,12 +19,14 @@
   --text-strong: #0f172a;
   --text-muted: #475569;
 
-  /* Surfaces (glass cards) */
+  // Surfaces (glass cards) 
+  
   --glass: rgba(255, 255, 255, 0.14);
   --glass-strong: rgba(255, 255, 255, 0.18);
   --glass-border: rgba(255, 255, 255, 0.18);
 
-  /* Shadows & radius */
+  // Shadows & radius
+
   --radius-lg: 18px;
   --radius-md: 14px;
   --radius-sm: 12px;
@@ -30,7 +34,8 @@
   --shadow-lg: 0 18px 60px rgba(0, 0, 0, 0.18);
   --shadow-md: 0 12px 40px rgba(0, 0, 0, 0.16);
 
-  /* Buttons */
+  // Buttons
+
   --btn-primary-bg: #ffffff;
   --btn-primary-text: #0b3a8a;
   --btn-primary-hover: rgba(255, 255, 255, 0.92);
@@ -39,14 +44,13 @@
   --btn-ghost-border: rgba(255, 255, 255, 0.22);
   --btn-ghost-hover: rgba(255, 255, 255, 0.22);
 
-  /* Layout */
+  // Layout
+
   --container: 1100px;
   --gutter: 16px;
 }
 
-/* -------------------------
-   1) Base / Reset
-   ------------------------- */
+// 1) Base / Reset
 *,
 *::before,
 *::after {
@@ -72,20 +76,22 @@ body {
   color: var(--text-on-blue);
 }
 
-/* Vue root */
+// Vue root 
+
 #app {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
 }
 
-/* Links */
+// Links 
 a {
   color: inherit;
   text-decoration: none;
 }
 
-/* Headings */
+//  Headings 
+
 h1,
 h2,
 h3 {
@@ -97,9 +103,8 @@ p {
   color: var(--text-muted-on-blue);
 }
 
-/* -------------------------
-   2) Global layout helpers
-   ------------------------- */
+// 2) Global layout helpers
+
 .container {
   width: min(var(--container), calc(100% - 32px));
   margin: 0 auto;
@@ -123,9 +128,8 @@ p {
   margin: 0 0 14px;
 }
 
-/* -------------------------
-   3) Cards (glass)
-   ------------------------- */
+// 3) Cards (glass)
+
 .card {
   background: var(--glass);
   border: 1px solid var(--glass-border);
@@ -152,9 +156,8 @@ p {
   color: var(--text-muted-on-blue);
 }
 
-/* -------------------------
-   4) Buttons
-   ------------------------- */
+// 4) Buttons
+   
 .btn {
   display: inline-flex;
   align-items: center;
@@ -203,15 +206,14 @@ p {
   background: rgba(255, 255, 255, 0.14);
 }
 
-/* Full-width button helper */
+// Full-width button helper
 
 .btn-block {
   width: 100%;
 }
 
-/* -------------------------
-   5) TopNav (consistent)
-   ------------------------- */
+//5) TopNav (consistent)
+
 .topnav {
   position: sticky;
   top: 0;
@@ -231,7 +233,8 @@ p {
   gap: 18px;
 }
 
-/* Brand */
+// Brand 
+
 .brand {
   display: inline-flex;
   align-items: center;
@@ -254,7 +257,8 @@ p {
   letter-spacing: 0.2px;
 }
 
-/* Tabs */
+// Tabs 
+
 .tabs {
   margin-left: auto;
   display: flex;
@@ -287,9 +291,8 @@ p {
   background: #1d4ed8;
 }
 
-/* -------------------------
-   6) Menu button + dropdown
-   ------------------------- */
+// 6) Menu button + dropdown
+   
 .menu-wrap {
   margin-left: 10px;
   position: relative;
@@ -332,7 +335,8 @@ p {
   opacity: 0.7;
 }
 
-/* Dropdown panel */
+// Dropdown panel 
+
 .menu-panel {
   position: absolute;
   right: 0;
@@ -363,9 +367,8 @@ p {
   background: rgba(15, 23, 42, 0.10);
 }
 
-/* -------------------------
-   7) Footer 
-   ------------------------- */
+// 7) Footer 
+
 .app-footer {
   margin-top: auto;
   background: rgba(255, 255, 255, 0.92);
@@ -414,9 +417,8 @@ p {
   color: #1d4ed8;
 }
 
-/* -------------------------
-   8) Welcome/Home page
-   ------------------------- */
+// 8) Welcome/Home page
+
 .welcome {
   min-height: calc(100vh - 140px);
   padding: 60px 20px;
@@ -482,9 +484,8 @@ p {
   opacity: 0.9;
 }
 
-/* -------------------------
-   9) Auth (Login/Signup)
-   ------------------------- */
+// 9) Auth (Login/Signup)
+   
 .auth {
   display: grid;
   place-items: center;
@@ -616,7 +617,7 @@ p {
   font-weight: 900;
 }
 
-/* Auth responsive */
+// Auth responsive
 
 @media (max-width: 900px) {
   .auth-card {
@@ -630,9 +631,8 @@ p {
   }
 }
 
-/* -------------------------
-   10) Dashboard
-   ------------------------- */
+// 10) Dashboard
+   
 .dashboard-page {
   width: min(var(--container), calc(100% - 32px));
   margin: 24px auto 40px;
@@ -647,7 +647,7 @@ p {
   letter-spacing: -0.02em;
 }
 
-/* Layout */
+// Layout
 
 .dash-layout {
   display: grid;
@@ -667,7 +667,7 @@ p {
   gap: 18px;
 }
 
-/* Dashboard cards (glass) */
+// Dashboard cards 
 
 .dash-card {
   background: var(--glass);
@@ -678,7 +678,7 @@ p {
   padding: 18px;
 }
 
-/* Lists */
+// Lists 
 
 .list {
   margin: 0;
@@ -686,7 +686,7 @@ p {
   color: rgba(255, 255, 255, 0.92);
 }
 
-/* Files box */
+// Files box 
 
 .files-box {
   margin-top: 10px;
@@ -705,7 +705,7 @@ p {
   line-height: 1.4;
 }
 
-/* Calendar */
+// Calendar
 
 .calendar-top {
   display: flex;
@@ -809,7 +809,7 @@ p {
   color: rgba(255, 255, 255, 0.86);
 }
 
-/* Sessions list */
+// Sessions list
 
 .sessionList {
   margin-top: 14px;
@@ -860,7 +860,7 @@ p {
   background: rgba(255, 255, 255, 0.24);
 }
 
-/* Modal */
+// Modal
 
 .modalOverlay {
   position: fixed;
@@ -917,7 +917,7 @@ p {
   }
 }
 
-/* Subjects */
+// Subjects 
 
 .subjects-grid {
   display: grid;
@@ -940,9 +940,8 @@ p {
   gap: 10px;
 }
 
-/* -------------------------
-   11) Simple content pages
-   ------------------------- */
+// 11) Simple content pages
+   
 .content-page {
   width: min(var(--container), calc(100% - 32px));
   margin: 24px auto 40px;
@@ -976,7 +975,7 @@ p {
   padding-left: 18px;
 }
 
-/* Settings form helpers */
+// Settings form helpers 
 
 .form-grid {
   display: grid;
@@ -1007,9 +1006,8 @@ p {
   resize: vertical;
 }
 
-/* -------------------------
-   12) Responsive: collapses tabs nicely
-   ------------------------- */
+// 12) Responsive
+
 @media (max-width: 900px) {
   .tabs {
     gap: 12px;

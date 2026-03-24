@@ -4,21 +4,42 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
+import java.io.InputStream;
 import java.time.Duration;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+
+import com.project.software_project.entities.CourseContent;
+import com.project.software_project.service.FileService;
 
 @Service
 public class S3Service {
+
+    private static final Logger log = LoggerFactory.getLogger(FileService.class);
+
+    private final String bucket = System.getProperty("AWS_BUCKET");
+
     AwsBasicCredentials credentials = AwsBasicCredentials.create(
         System.getProperty("AWS_ACCESS_KEY"), 
         System.getProperty("AWS_SECRET_ACCESS_KEY"));
 
     private final S3Presigner presigner = S3Presigner.builder()
+                    .region(Region.AP_SOUTHEAST_2)
+                    .credentialsProvider(StaticCredentialsProvider.create(credentials))
+                    .build();
+    
+    private final S3Client s3Client = S3Client.builder()
                     .region(Region.AP_SOUTHEAST_2)
                     .credentialsProvider(StaticCredentialsProvider.create(credentials))
                     .build();
@@ -30,7 +51,7 @@ public class S3Service {
      * @param contentType - Content type specified, generally PDF
      * @return - Valid pre-signed URL
      */
-    public String generateURL(String bucket, String key, String contentType) {
+    public String generatePutURL(String bucket, String key, String contentType) {
         PutObjectRequest objectRequest = PutObjectRequest.builder()
             .bucket(bucket)
             .key(key)
@@ -43,5 +64,51 @@ public class S3Service {
             .build();
 
         return presigner.presignPutObject(presignRequest).url().toString();
+    }
+
+    /**
+     * Generate Pre-signed url for GET requests
+     * @param bucket -  The aws bucket
+     * @param key - The object key from the DB
+     * @return - Valid pre-signed URL
+     */
+    public String generateGetURL(String bucket, String key) {
+        GetObjectRequest objectRequest = GetObjectRequest.builder()
+            .bucket(bucket)
+            .key(key)
+            .build();
+
+        GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
+            .signatureDuration(Duration.ofMinutes(200))
+            .getObjectRequest(objectRequest)
+            .build();
+
+        return presigner.presignGetObject(presignRequest).url().toString();
+    }
+
+    public void putObject(CourseContent object, InputStream inputStream, String key) {
+        PutObjectRequest putObjRequest = PutObjectRequest.builder()
+            .bucket(bucket)
+            .key(key)
+            .contentType(object.getContentType())
+            .contentLength(object.getFileSize())
+            .build();
+
+        s3Client.putObject(putObjRequest, RequestBody.fromInputStream(inputStream, object.getFileSize()));
+    }
+
+    public boolean removeObject(String key) {
+        DeleteObjectRequest object = DeleteObjectRequest.builder()
+            .bucket(bucket)
+            .key(key)
+            .build();
+        System.out.println(object);
+        try {
+            s3Client.deleteObject(object);
+            return true;
+        } catch (Exception e) {
+            log.error("Remove object error", e);
+            return false;
+        }   
     }
 }

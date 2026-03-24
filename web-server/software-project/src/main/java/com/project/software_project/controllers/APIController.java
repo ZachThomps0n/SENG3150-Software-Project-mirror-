@@ -1,29 +1,30 @@
 package com.project.software_project.controllers;
 
-import java.io.File;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.project.software_project.dtos.LoginRequest;
 import com.project.software_project.dtos.SignupRequest;
+import com.project.software_project.service.DashconfigService;
 import com.project.software_project.service.FileService;
 import com.project.software_project.service.LoginService;
+import com.project.software_project.dtos.DashconfigDto;
 import com.project.software_project.dtos.FileDto;
 
 
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.RequestParam;
 
 
 
 @RestController
+@RequestMapping("/api")
 public class APIController {
 
     @Autowired
@@ -31,6 +32,9 @@ public class APIController {
 
     @Autowired
     private FileService fileService;
+
+    @Autowired
+    private DashconfigService dashconfigService;
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletResponse response) {
@@ -44,15 +48,44 @@ public class APIController {
 
     @PostMapping("/uploadFile")
     public ResponseEntity<?> uploadFile(@RequestBody FileDto.UploadRequest request, HttpServletResponse response) {
-        //TODO: process POST request
-        
         return fileService.uploadFile(request, response);
     }
 
+    @GetMapping("/retrieveUserFile")
+    public ResponseEntity<?> retrieveUserFile(FileDto.RetrieveRequest request, HttpServletResponse response) {
+        return fileService.retrieveUserFile(request, response);
+    }
+
+    @GetMapping("/retrieveCourseFile")
+    public ResponseEntity<?> retrieveCourseFile(FileDto.RetrieveRequest request, HttpServletResponse response) {
+        return fileService.retrieveCourseFile(request, response);
+    }
+
     @GetMapping("/allUserFiles")
-    public ResponseEntity<?> allUserFiles(@ModelAttribute FileDto.RetrieveAllRequest request, HttpServletResponse response) {
-        return fileService.retrieveAllFiles(request, response);
+    public ResponseEntity<?> allUserFiles(FileDto.RetrieveAllRequest request, HttpServletResponse response) {
+        return fileService.retrieveAllUserFiles(request, response);
+    }
+
+    @GetMapping("/allCourseFiles")
+    public ResponseEntity<?> allCourseFiles(FileDto.RetrieveAllRequest request, HttpServletResponse response) {
+        return fileService.retrieveAllCourseFiles(request, response);
+    }
+
+    @GetMapping("/dashconfig")
+    public ResponseEntity<?> getDashConfig(DashconfigDto.DashconfigRequest request, HttpServletResponse response) {
+        return dashconfigService.dashconfig(request, response);
+    }   
+
+    @PostMapping("/deleteUserFile")
+    public ResponseEntity<?> deleteUserFiles(@RequestBody FileDto.ModifyRequest request, HttpServletResponse response) {
+        return fileService.deleteUserFile(request, response);
+    }
+
+    @PostMapping("/renameUserFile")
+    public ResponseEntity<?> renameUserFile(@RequestBody FileDto.ModifyRequest request, HttpServletResponse response) {
+        return fileService.renameUserFile(request, response);
     }
     
-    
 }
+
+
