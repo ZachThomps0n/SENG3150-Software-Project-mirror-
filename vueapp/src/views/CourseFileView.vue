@@ -57,7 +57,7 @@ async function getAllUserFiles() {
 async function getAllCourseFiles() {
   try {
     const requestData = {
-      id: 1,
+      id: props.course.course_id,
     };
 
     const response = await axios.get(server.value + "/allCourseFiles", {
@@ -105,7 +105,6 @@ function back() {
 }
 
 function triggerUpdate() {
-  console.log("triggered");
   trigger.value = !trigger.value;
 }
 </script>
