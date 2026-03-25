@@ -40,7 +40,7 @@ public class DashconfigService {
     public ResponseEntity<DashconfigDto.DashconfigResponse> dashconfig(@RequestBody DashconfigDto.DashconfigRequest request, HttpServletResponse response) {
         DashconfigDto.DashconfigResponse configResponse = new DashconfigDto.DashconfigResponse();
         try {    
-            openAIService.ai();
+            System.out.println(openAIService.fileHandling());
 
             // List<UserCourses> userCourses = userCoursesRepository.findUsersCurrentCourses(request.getUserId());
             List<UserEnrollment> userCourses = userEnrollmentReposistory.findAllByUserId(request.getUserId());

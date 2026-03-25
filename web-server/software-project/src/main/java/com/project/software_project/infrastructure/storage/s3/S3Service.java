@@ -96,6 +96,7 @@ public class S3Service {
             Path tempDir = Path.of(
                 System.getProperty("user.dir") + "/web-server/software-project/src/main/java/com/project/software_project/infrastructure/storage/s3/tempFiles",
              "s3-temp");
+
             Files.createDirectories(tempDir);
 
             Path tempFile = tempDir.resolve("openai-upload-a" + UUID.randomUUID() + ".pdf");
