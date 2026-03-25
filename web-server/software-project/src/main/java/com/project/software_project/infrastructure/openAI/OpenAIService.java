@@ -15,12 +15,9 @@ import org.springframework.stereotype.Service;
 import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
 import com.openai.models.chat.completions.*;
-import com.openai.models.files.FileCreateParams;
-import com.openai.models.files.FileObject;
-import com.openai.models.files.FilePurpose;
-import com.openai.models.vectorstores.VectorStoreCreateParams;
+
 import com.project.software_project.infrastructure.storage.s3.S3Service;
-import com.openai.models.ChatModel;
+
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -58,37 +55,45 @@ public class OpenAIService {
         return completion.choices().get(0).message().content().orElse("");
     }
 
-    public String fileHandling(String s3Key) {  
-        String prompt = "What is the file about";
+    public String fileHandling(List<String> s3Keys, String prompt) {  
         try {
-            Path tempFile = s3Service.getObject(s3Key);
-
-            String pdfText;
-            try (PDDocument document = Loader.loadPDF(tempFile.toFile())) {
-                PDFTextStripper stripper = new PDFTextStripper();
-                pdfText = stripper.getText(document);
-            }
-            Files.deleteIfExists(tempFile);
-
-            if (pdfText.length() <= 50000) {
-                return queryAssistant("Here are the documents:\n\n" + pdfText + "\n\n" + prompt);
-            }
-
-            //handle chunks with summaries
-            List<String> chunks = splitIntoChunks(pdfText, 50000);
             StringBuilder combinedSummary = new StringBuilder();
 
-            for(int i = 0 ; i < chunks.size(); i++) {
-                String chunkSummary = queryAssistant(
-                    "Summarise this chunk (" + (i+1) + " of " + chunks.size() +
-                    ") of one document:\n\n" + chunks.get(i)
-                );
-                combinedSummary.append("Section ").append(i+1).append(":\n");
-                combinedSummary.append(chunkSummary).append("\n\n");
-                System.out.println(chunkSummary);
+            for(int x = 0; x < s3Keys.size(); x++) {
+                String s3Key = s3Keys.get(x);
+                
+                Path tempFile = s3Service.getObject(s3Key);
+                try {
+
+                    String pdfText;
+                    try (PDDocument document = Loader.loadPDF(tempFile.toFile())) {
+                        PDFTextStripper stripper = new PDFTextStripper();
+                        pdfText = stripper.getText(document);
+                    }
+                    Files.deleteIfExists(tempFile);
+        
+                    if (pdfText.length() <= 50000) {
+                        return queryAssistant("Here are the documents:\n\n" + pdfText + "\n\n" + prompt);
+                    }
+        
+                    //handle chunks with summaries
+                    List<String> chunks = splitIntoChunks(pdfText, 50000);
+        
+                    for(int i = 0 ; i < chunks.size(); i++) {
+                        String chunkSummary = queryAssistant(
+                            "Summarise this chunk (" + (i+1) + " of " + chunks.size() +
+                            ") of one document:\n\n" + chunks.get(i)
+                        );
+                        combinedSummary.append("Section ").append(i+1).append(":\n");
+                        combinedSummary.append(chunkSummary).append("\n\n");
+                    }
+                } finally {
+                    Files.deleteIfExists(tempFile);
+                }
+                
+                return queryAssistant(combinedSummary + "\n\n" + prompt);
             }
-            
-            return queryAssistant(combinedSummary + "\n\n" + prompt);
+
         } catch (IOException e) {
                log.error("create temp file error: ", e);
         }

@@ -1,0 +1,94 @@
+package com.project.software_project.infrastructure.openAI;
+
+import java.util.List;
+import java.util.stream.Stream;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+
+import com.project.software_project.dtos.StudySessionDto;
+import com.project.software_project.entities.CourseContent;
+import com.project.software_project.entities.UserContent;
+import com.project.software_project.infrastructure.openAI.dtos.StudySessionGenerationDto;
+import com.project.software_project.infrastructure.storage.s3.S3Service;
+import com.project.software_project.repositories.CourseContentRepository;
+import com.project.software_project.repositories.UserContentRepository;
+
+import io.swagger.v3.oas.annotations.parameters.RequestBody;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+@Service
+public class SessionGenerator {
+
+    private final String SESSION_SUGGESTION_FORMAT = "At the moment this is for testing purposes," +
+    " provide a test version of a JSON response, the of this purpose provide the JSON make sure the JSON format has only " +
+    "Task heading, e.g. Read/skim notes, Practice Questions, etc., description of the task, and duration for each task as a pair." +
+    "[{heading: null, description: null, duration: 6}, {...}]. This is an example and fill with the values you see fit. " +
+    "Make sure the total duration does not pass the total duration the user has requested. JUST RAW JSON.";
+    
+    @Autowired
+    private OpenAIService openAIService;
+
+    @Autowired
+    private CourseContentRepository courseContentRepository;
+
+    @Autowired
+    private UserContentRepository userContentRepository;
+
+    private static final Logger log = LoggerFactory.getLogger(SessionGenerator.class);
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+
+    public ResponseEntity<StudySessionGenerationDto.AIGenerationResponse> generateSessionSuggestion(@RequestBody StudySessionDto.GenerateSessionRequest request) {
+
+        List<CourseContent> courseContent = courseContentRepository.findAllCourseById(request.getCourseId());
+        List<UserContent> userContent = userContentRepository.findByUserIDAndCourseId(request.getUserId(), request.getCourseId());
+
+        List<String> s3Keys = Stream.concat(
+            courseContent.stream().map(CourseContent::getS3Key),
+            userContent.stream().map(UserContent::getS3Key)
+        ).toList();
+
+        System.out.println(courseContent);
+        System.out.println(userContent);
+
+        String prompt = "You are a study assistant tool." +
+        "You are to help the user plan their study sessions based on their course content " + 
+        "and personal notes for that course. The user wahts the duration of the study session to be" + request.getDuration() +
+        " , the energy levels required: " + request.getEnergy() + " and the goal is to: " + request.getGoal() +
+        "You are to return a response in JSON based on this format: " + 
+        SESSION_SUGGESTION_FORMAT;
+
+
+        String basicResponse = openAIService.fileHandling(s3Keys, prompt);
+
+        String cleanedResponse = basicResponse.replace("```json", "").replace("```", "").trim();
+
+        System.out.println(cleanedResponse);
+        try {
+            List<StudySessionGenerationDto.StudySessionItem> sessions = objectMapper.readValue(
+                cleanedResponse,
+                objectMapper.getTypeFactory().constructCollectionType(
+                    List.class,
+                    StudySessionGenerationDto.StudySessionItem.class
+                )
+            );
+
+            StudySessionGenerationDto.AIGenerationResponse response = new StudySessionGenerationDto.AIGenerationResponse();
+            response.setSessionItems(sessions);
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        } catch (Exception e) {
+            log.error("Generate Session AI Error: ", e);
+            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+        }     
+    }
+
+}

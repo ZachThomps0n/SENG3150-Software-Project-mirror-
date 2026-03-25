@@ -7,6 +7,15 @@ import lombok.Data;
 public class StudySessionDto {
 
     @Data
+    public static class GenerateSessionRequest {
+        private Long courseId;
+        private Long userId;
+        private Long duration;
+        private String energy;
+        private String goal;
+    }
+
+    @Data
     public static class CreateRequest {
         private Long userId;
         private Long planId;

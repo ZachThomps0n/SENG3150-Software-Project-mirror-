@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useStore } from "../store/store";
+import axios from "axios";
 
 type Energy = "Low" | "Medium" | "High";
 
@@ -30,8 +32,10 @@ const goal = ref("Exam prep");
 const suggestion = ref<PlanItem[]>([]);
 const generated = ref(false);
 
+const store = useStore();
+
 const totalMinutes = computed(() =>
-  suggestion.value.reduce((sum, i) => sum + i.minutes, 0)
+  suggestion.value.reduce((sum, i) => sum + i.minutes, 0),
 );
 
 function clamp(n: number, min: number, max: number) {
@@ -44,25 +48,42 @@ function buildSuggestion(): PlanItem[] {
   const isAssign = goal.value.toLowerCase().includes("assign");
 
   const blocks: PlanItem[] = [];
-  blocks.push({ activity: "Read/skim notes", minutes: energy.value === "Low" ? 8 : 6 });
+
+  // Always start with a short "setup" (mentally reduces friction)
+  blocks.push({
+    activity: "Read/skim notes",
+    minutes: energy.value === "Low" ? 8 : 6,
+  });
 
   if (energy.value === "Low") {
     blocks.push({ activity: "Flashcards", minutes: 10 });
     blocks.push({ activity: "Break/reset", minutes: 5 });
     blocks.push({ activity: "Summarise notes", minutes: 12 });
     blocks.push({ activity: "Break/reset", minutes: 5 });
-    blocks.push({ activity: isAssign ? "Assignment tasks" : "Practice questions", minutes: 15 });
+    blocks.push({
+      activity: isAssign ? "Assignment tasks" : "Practice questions",
+      minutes: 15,
+    });
   } else if (energy.value === "Medium") {
-    blocks.push({ activity: isExam ? "Practice questions" : "Summarise notes", minutes: 18 });
+    blocks.push({
+      activity: isExam ? "Practice questions" : "Summarise notes",
+      minutes: 18,
+    });
     blocks.push({ activity: "Review mistakes", minutes: 10 });
     blocks.push({ activity: "Break/reset", minutes: 5 });
     blocks.push({ activity: "Flashcards", minutes: 12 });
-    blocks.push({ activity: isAssign ? "Assignment tasks" : "Practice questions", minutes: 15 });
+    blocks.push({
+      activity: isAssign ? "Assignment tasks" : "Practice questions",
+      minutes: 15,
+    });
   } else {
     blocks.push({ activity: "Practice questions", minutes: 22 });
     blocks.push({ activity: "Review mistakes", minutes: 12 });
     blocks.push({ activity: "Break/reset", minutes: 5 });
-    blocks.push({ activity: isAssign ? "Assignment tasks" : "Practice questions", minutes: 20 });
+    blocks.push({
+      activity: isAssign ? "Assignment tasks" : "Practice questions",
+      minutes: 20,
+    });
     blocks.push({ activity: "Summarise notes", minutes: 10 });
   }
 
@@ -84,15 +105,37 @@ function buildSuggestion(): PlanItem[] {
       b.activity === "Practice questions"
         ? "Aim for accuracy over speed."
         : b.activity === "Review mistakes"
-        ? "Write 1- 2 key fixes per mistake."
-        : b.activity === "Break/reset"
-        ? "Stand up + water."
-        : undefined,
+          ? "Write 1–2 key fixes per mistake."
+          : b.activity === "Break/reset"
+            ? "Stand up + water."
+            : undefined,
   }));
+}
+
+async function aiBuildSuggestion() {
+  //Map with actual values
+  const parameters = {
+    courseId: 2,
+    userId: 1,
+    duration: duration.value,
+    energy: energy.value,
+    goal: goal.value, //Add some data validation for SQL Injection, etc.
+  };
+
+  const response = await axios.post(
+    store.server + "/generate-session-suggestion",
+    parameters,
+    // {
+    //   params: parameters,
+    // },
+  );
+  console.log(response.data);
+  // suggestion.value = response.data;
 }
 
 function generate() {
   suggestion.value = buildSuggestion();
+  aiBuildSuggestion();
   generated.value = true;
 }
 
@@ -190,7 +233,10 @@ function sendAiPrompt() {
 
         <label class="field grow">
           <span>Goal / output</span>
-          <input v-model="goal" placeholder="e.g. Exam prep, Notes, Assignment" />
+          <input
+            v-model="goal"
+            placeholder="e.g. Exam prep, Notes, Assignment"
+          />
         </label>
 
         <button class="btn-primary" type="button" @click="generate">
@@ -202,7 +248,9 @@ function sendAiPrompt() {
     <section v-if="generated" class="card panel">
       <div class="topRow">
         <h2>Suggested plan</h2>
-        <div class="meta">Total: <strong>{{ totalMinutes }}</strong> mins</div>
+        <div class="meta">
+          Total: <strong>{{ totalMinutes }}</strong> mins
+        </div>
       </div>
 
       <ol class="list">
@@ -228,7 +276,8 @@ function sendAiPrompt() {
       </div>
 
       <p class="hint">
-        You stay in control — apply this to your draft, then edit activities and times before Focus Mode.
+        You stay in control — apply this to your draft, then edit activities and
+        times before Focus Mode.
       </p>
     </section>
 
@@ -249,16 +298,27 @@ function sendAiPrompt() {
       </div>
 
       <p class="ai-rule">
-        StudyBuddy AI helps with revision, planning, reflection, and hints. It does not complete assessed work.
+        StudyBuddy AI helps with revision, planning, reflection, and hints. It
+        does not complete assessed work.
       </p>
 
       <div class="mode-grid">
-        <button class="mode-btn" @click="chooseMode('Explain a topic')">Explain</button>
+        <button class="mode-btn" @click="chooseMode('Explain a topic')">
+          Explain
+        </button>
         <button class="mode-btn" @click="chooseMode('Quiz me')">Quiz me</button>
-        <button class="mode-btn" @click="chooseMode('Help me revise')">Revise</button>
-        <button class="mode-btn" @click="chooseMode('Give me hints')">Hints</button>
-        <button class="mode-btn" @click="chooseMode('Reflect with me')">Reflect</button>
-        <button class="mode-btn" @click="chooseMode('Summarise notes')">Summarise</button>
+        <button class="mode-btn" @click="chooseMode('Help me revise')">
+          Revise
+        </button>
+        <button class="mode-btn" @click="chooseMode('Give me hints')">
+          Hints
+        </button>
+        <button class="mode-btn" @click="chooseMode('Reflect with me')">
+          Reflect
+        </button>
+        <button class="mode-btn" @click="chooseMode('Summarise notes')">
+          Summarise
+        </button>
       </div>
 
       <div class="chat-box">

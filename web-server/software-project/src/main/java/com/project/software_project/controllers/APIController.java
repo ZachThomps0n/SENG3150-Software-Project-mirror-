@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.project.software_project.dtos.LoginRequest;
 import com.project.software_project.dtos.SignupRequest;
+import com.project.software_project.dtos.StudySessionDto;
+import com.project.software_project.infrastructure.openAI.SessionGenerator;
 import com.project.software_project.service.DashconfigService;
 import com.project.software_project.service.FileService;
 import com.project.software_project.service.LoginService;
@@ -36,6 +38,9 @@ public class APIController {
 
     @Autowired
     private DashconfigService dashconfigService;
+
+    @Autowired
+    private SessionGenerator sessionGenerator;
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletResponse response) {
@@ -85,6 +90,11 @@ public class APIController {
     @PostMapping("/renameUserFile")
     public ResponseEntity<?> renameUserFile(@RequestBody FileDto.ModifyRequest request, HttpServletResponse response) {
         return fileService.renameUserFile(request, response);
+    }
+
+    @PostMapping("/generate-session-suggestion")
+    public ResponseEntity<?> generateSessionSuggestion(@RequestBody StudySessionDto.GenerateSessionRequest request) {
+        return sessionGenerator.generateSessionSuggestion(request);
     }
     
 }

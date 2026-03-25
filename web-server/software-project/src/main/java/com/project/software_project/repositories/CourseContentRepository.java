@@ -11,7 +11,7 @@ import com.project.software_project.entities.CourseContent;
 public interface CourseContentRepository extends JpaRepository<CourseContent, Long> {
     
     @Query("SELECT c FROM CourseContent c WHERE c.course.course_id = :courseId")
-    List<CourseContent> findAllContentById(@Param("courseId") Long course_id);
+    List<CourseContent> findAllCourseById(@Param("courseId") Long course_id);
 
     @Query("SELECT c FROM CourseContent c WHERE c.s3Key = :s3Key")
     CourseContent findByS3Key(@Param("s3Key") String s3Key);

@@ -2,10 +2,12 @@ package com.project.software_project.controllers;
 
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import com.project.software_project.dtos.StudySessionDto;
+import com.project.software_project.infrastructure.openAI.SessionGenerator;
 import com.project.software_project.service.StudySessionService;
 
 import lombok.RequiredArgsConstructor;
@@ -16,6 +18,8 @@ import lombok.RequiredArgsConstructor;
 public class StudySessionController {
 
     private final StudySessionService studySessionService;
+
+
 
     @PostMapping
     public ResponseEntity<?> createSession(@RequestBody StudySessionDto.CreateRequest request) {
@@ -55,4 +59,6 @@ public class StudySessionController {
             @RequestParam Long userId) {
         return studySessionService.completeSession(id, userId);
     }
+
+
 }

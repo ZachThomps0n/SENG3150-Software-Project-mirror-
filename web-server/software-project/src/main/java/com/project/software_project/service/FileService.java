@@ -204,7 +204,7 @@ public class FileService {
     }
 
     public List<CourseContent> getAllCourseContentByCourseID(Long courseId) {
-        return courseContentRepository.findAllContentById(courseId);
+        return courseContentRepository.findAllCourseById(courseId);
     }
 
     public void saveS3Key(String fileName, String contentType, Long size, String key, Course course) {
