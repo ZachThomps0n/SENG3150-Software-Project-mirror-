@@ -13,8 +13,12 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
+import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -86,6 +90,31 @@ public class S3Service {
         return presigner.presignGetObject(presignRequest).url().toString();
     }
 
+    //Used for OPEN AI Service
+    public Path getObject(String key) {
+        try {
+            Path tempDir = Path.of(
+                System.getProperty("user.dir") + "/web-server/software-project/src/main/java/com/project/software_project/infrastructure/storage/s3/tempFiles",
+             "s3-temp");
+            Files.createDirectories(tempDir);
+
+            Path tempFile = tempDir.resolve("openai-upload-a" + UUID.randomUUID() + ".pdf");
+            Files.deleteIfExists(tempFile);
+
+            GetObjectRequest object = GetObjectRequest.builder()
+                .bucket(bucket)
+                .key(key)
+                .build();
+
+            s3Client.getObject(object, tempFile);
+            
+            return tempFile;
+        } catch (IOException e) {
+            log.info("OPEN AI FILE FETCH: ", e);
+            return null;
+        }
+    }
+
     public void putObject(CourseContent object, InputStream inputStream, String key) {
         PutObjectRequest putObjRequest = PutObjectRequest.builder()
             .bucket(bucket)
@@ -102,7 +131,7 @@ public class S3Service {
             .bucket(bucket)
             .key(key)
             .build();
-        System.out.println(object);
+
         try {
             s3Client.deleteObject(object);
             return true;
