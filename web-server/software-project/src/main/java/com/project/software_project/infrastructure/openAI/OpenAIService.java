@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
 import com.openai.models.chat.completions.*;
-
+import com.project.software_project.entities.Reflection;
 import com.project.software_project.infrastructure.storage.s3.S3Service;
 
 
@@ -44,10 +44,11 @@ public class OpenAIService {
 
     }
 
-    public String queryAssistant(String message) {
+    //Used to take in content and prompt for Desired response
+    public String formattedQueryAssistant(String content, String prompt) {
         ChatCompletionCreateParams params = ChatCompletionCreateParams.builder()
             .model("gpt-4o")
-            .addUserMessage(message)                
+            .addUserMessage(content + "\n\n" + prompt)                
             .build();
                     
         ChatCompletion completion = client.chat().completions().create(params);
@@ -55,7 +56,19 @@ public class OpenAIService {
         return completion.choices().get(0).message().content().orElse("");
     }
 
-    public String fileHandling(List<String> s3Keys, String prompt) {  
+    //Used for general summaries
+    public String queryAssistant(String content) {
+        ChatCompletionCreateParams params = ChatCompletionCreateParams.builder()
+            .model("gpt-4o")
+            .addUserMessage(content)                
+            .build();
+                    
+        ChatCompletion completion = client.chat().completions().create(params);
+                
+        return completion.choices().get(0).message().content().orElse("");
+    }
+
+    public String fileHandlingSummaries(List<String> s3Keys) {  
         try {
             StringBuilder combinedSummary = new StringBuilder();
 
@@ -73,7 +86,9 @@ public class OpenAIService {
                     Files.deleteIfExists(tempFile);
         
                     if (pdfText.length() <= 50000) {
-                        return queryAssistant("Here are the documents:\n\n" + pdfText + "\n\n" + prompt);
+                        combinedSummary.append("Section ").append(":\n");
+                        combinedSummary.append(pdfText).append("\n\n");
+                        // return queryAssistant("Here are the documents:\n\n" + pdfText + "\n\n");
                     }
         
                     //handle chunks with summaries
@@ -91,14 +106,42 @@ public class OpenAIService {
                     Files.deleteIfExists(tempFile);
                 }
                 
-                return queryAssistant(combinedSummary + "\n\n" + prompt);
             }
+            return queryAssistant(combinedSummary + "\n\n");
 
         } catch (IOException e) {
-               log.error("create temp file error: ", e);
+            log.error("create temp file error: ", e);
         }
         return null; //Check this on returned value for errors
     }  
+
+
+    public String reflectionSummary(List<Reflection> reflections) {
+        try {
+            StringBuilder combinedSummary = new StringBuilder();
+            System.out.println(reflections);
+            for (int i = 0; i < reflections.size(); i++) {
+                Reflection reflection = reflections.get(i);
+
+                String summaryContent = "This is (" + (i+1) + " of " + reflections.size() + ") of reflections: \n\n" +
+                "Energy Level: "        + reflection.getEnergyLevel()   + "\n" +
+                "Focus Rating: "        + reflection.getFocusRating()   + "\n" +
+                "Improve Next: "        + reflection.getImproveNext()   + "\n" +
+                "Notes: "               + reflection.getNotes()         + "\n" +
+                "What Worked Well: "    + reflection.getWorkedWell()    + "\n" +
+                "Created At: "          + reflection.getCreatedAt()     + "\n";
+                String summary = queryAssistant(summaryContent);
+                
+                combinedSummary.append("Section ").append(i+1).append(":\n");
+                combinedSummary.append(summary).append("\n\n");
+            }
+            return combinedSummary.toString();
+        } catch (Exception e) {
+            log.error("Reflection AI summary error: ", e);
+        }
+
+        return null;
+    }
     
     //Helper method to chunk pdf texts, to better fit into chat contexts. We may loose some level of context though
     public List<String> splitIntoChunks(String text, int chunkSize) {

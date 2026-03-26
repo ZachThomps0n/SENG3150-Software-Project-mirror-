@@ -8,16 +8,16 @@ import org.slf4j.LoggerFactory;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.project.software_project.dtos.StudySessionDto;
 import com.project.software_project.entities.CourseContent;
+import com.project.software_project.entities.Reflection;
 import com.project.software_project.entities.UserContent;
 import com.project.software_project.infrastructure.openAI.dtos.StudySessionGenerationDto;
-import com.project.software_project.infrastructure.storage.s3.S3Service;
 import com.project.software_project.repositories.CourseContentRepository;
+import com.project.software_project.repositories.ReflectionRepository;
 import com.project.software_project.repositories.UserContentRepository;
 
 import io.swagger.v3.oas.annotations.parameters.RequestBody;
@@ -42,6 +42,9 @@ public class SessionGenerator {
     @Autowired
     private UserContentRepository userContentRepository;
 
+    @Autowired
+    private ReflectionRepository reflectionRepository;
+
     private static final Logger log = LoggerFactory.getLogger(SessionGenerator.class);
 
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -51,14 +54,12 @@ public class SessionGenerator {
 
         List<CourseContent> courseContent = courseContentRepository.findAllCourseById(request.getCourseId());
         List<UserContent> userContent = userContentRepository.findByUserIDAndCourseId(request.getUserId(), request.getCourseId());
+        List<Reflection> reflection = reflectionRepository.findByUserUserIdOrderByCreatedAtDesc(request.getUserId());
 
         List<String> s3Keys = Stream.concat(
             courseContent.stream().map(CourseContent::getS3Key),
             userContent.stream().map(UserContent::getS3Key)
         ).toList();
-
-        System.out.println(courseContent);
-        System.out.println(userContent);
 
         String prompt = "You are a study assistant tool." +
         "You are to help the user plan their study sessions based on their course content " + 
@@ -68,11 +69,22 @@ public class SessionGenerator {
         SESSION_SUGGESTION_FORMAT;
 
 
-        String basicResponse = openAIService.fileHandling(s3Keys, prompt);
+        //AI response cleaning preparing for JSON format through objectMapper
+        String fileSummaries = openAIService.fileHandlingSummaries(s3Keys);
+        String reflectionSummaries = openAIService.reflectionSummary(reflection);
+
+        String combinedSummaries = "File Summaries: \n" + fileSummaries + "reflection Summaries: \n"  + reflectionSummaries;
+
+        // String basicResponse = openAIService.fileHandling(s3Keys, prompt);
+        if (fileSummaries == null && reflectionSummaries == null) {
+            log.error("Generate Session AI Error: NULL Response from fileHandling");
+            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+
+        String basicResponse = openAIService.formattedQueryAssistant(combinedSummaries, prompt);
 
         String cleanedResponse = basicResponse.replace("```json", "").replace("```", "").trim();
 
-        System.out.println(cleanedResponse);
         try {
             List<StudySessionGenerationDto.StudySessionItem> sessions = objectMapper.readValue(
                 cleanedResponse,
