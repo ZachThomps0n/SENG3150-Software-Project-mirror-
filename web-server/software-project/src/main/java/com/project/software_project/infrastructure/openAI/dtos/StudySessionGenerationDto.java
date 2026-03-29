@@ -17,8 +17,8 @@ public class StudySessionGenerationDto {
     @Data
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class StudySessionItem {
-        private String heading;
-        private String description;
+        private String activity;
+        private String notes;
         private Long duration;
     }
 }

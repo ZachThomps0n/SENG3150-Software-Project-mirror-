@@ -27,10 +27,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @Service
 public class SessionGenerator {
 
-    private final String SESSION_SUGGESTION_FORMAT = "At the moment this is for testing purposes," +
-    " provide a test version of a JSON response, the of this purpose provide the JSON make sure the JSON format has only " +
-    "Task heading, e.g. Read/skim notes, Practice Questions, etc., description of the task, and duration for each task as a pair." +
-    "[{heading: null, description: null, duration: 6}, {...}]. This is an example and fill with the values you see fit. " +
+    private final String SESSION_SUGGESTION_FORMAT = "The make sure the response  JSON format has only " +
+    "Task activity, e.g. Read/skim notes, Practice Questions, etc., notes for the task, and duration for each task as a pair." +
+    "[{activity: null, notes: null, duration: 6}, {...}]. " + 
+    "This is an example and fill with the values you see fit. " +
     "Make sure the total duration does not pass the total duration the user has requested. JUST RAW JSON.";
     
     @Autowired
@@ -65,7 +65,15 @@ public class SessionGenerator {
         "You are to help the user plan their study sessions based on their course content " + 
         "and personal notes for that course. The user wahts the duration of the study session to be" + request.getDuration() +
         " , the energy levels required: " + request.getEnergy() + " and the goal is to: " + request.getGoal() +
-        "You are to return a response in JSON based on this format: " + 
+        "You will have the heading as some 'Activity Key" + "Read/skim notes"
+        + "Summarise notes"
+        + "Flashcards"
+        + "Review mistakes"
+        + "Practice questions"
+        + "Watch lecture/video"
+        + "Assignment tasks"
+        + "Break/reset"
+        + "You are to return a response in JSON based on this format, include a single sentence under notes: " + 
         SESSION_SUGGESTION_FORMAT;
 
 
@@ -84,7 +92,7 @@ public class SessionGenerator {
         String basicResponse = openAIService.formattedQueryAssistant(combinedSummaries, prompt);
 
         String cleanedResponse = basicResponse.replace("```json", "").replace("```", "").trim();
-
+        System.out.println(cleanedResponse);
         try {
             List<StudySessionGenerationDto.StudySessionItem> sessions = objectMapper.readValue(
                 cleanedResponse,
@@ -96,6 +104,7 @@ public class SessionGenerator {
 
             StudySessionGenerationDto.AIGenerationResponse response = new StudySessionGenerationDto.AIGenerationResponse();
             response.setSessionItems(sessions);
+
             return new ResponseEntity<>(response, HttpStatus.OK);
         } catch (Exception e) {
             log.error("Generate Session AI Error: ", e);

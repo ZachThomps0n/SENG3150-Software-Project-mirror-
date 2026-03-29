@@ -15,7 +15,7 @@ type ActivityKey =
   | "Assignment tasks"
   | "Break/reset";
 
-type PlanItem = { activity: ActivityKey; minutes: number; note?: string };
+type PlanItem = { activity: ActivityKey; duration: number; notes?: string };
 
 type AiMode =
   | "Explain a topic"
@@ -30,13 +30,22 @@ const energy = ref<Energy>("Medium");
 const goal = ref("Exam prep");
 
 const suggestion = ref<PlanItem[]>([]);
-const generated = ref(false);
+const generated = ref<Boolean>(false);
+const loading = ref<Boolean>(false);
 
 const store = useStore();
 
-const totalMinutes = computed(() =>
-  suggestion.value.reduce((sum, i) => sum + i.minutes, 0),
-);
+const totalMinutes = computed(() => {
+  if (suggestion.value == null || suggestion.value == undefined) return 0;
+  console.log("triggered");
+  var totalTime = 0;
+  suggestion.value.forEach((activity: PlanItem) => {
+    totalTime += activity.duration;
+  });
+
+  return totalTime;
+  // suggestion.value.reduce((sum, i) => sum + i.minutes, 0),
+});
 
 function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n));
@@ -49,68 +58,72 @@ function buildSuggestion(): PlanItem[] {
 
   const blocks: PlanItem[] = [];
 
-  // Always start with a short "setup" (mentally reduces friction)
-  blocks.push({
-    activity: "Read/skim notes",
-    minutes: energy.value === "Low" ? 8 : 6,
-  });
+//   // Always start with a short "setup" (mentally reduces friction)
+//   blocks.push({
+//     activity: "Read/skim notes",
+//     minutes: energy.value === "Low" ? 8 : 6,
+//   });
 
-  if (energy.value === "Low") {
-    blocks.push({ activity: "Flashcards", minutes: 10 });
-    blocks.push({ activity: "Break/reset", minutes: 5 });
-    blocks.push({ activity: "Summarise notes", minutes: 12 });
-    blocks.push({ activity: "Break/reset", minutes: 5 });
-    blocks.push({
-      activity: isAssign ? "Assignment tasks" : "Practice questions",
-      minutes: 15,
-    });
-  } else if (energy.value === "Medium") {
-    blocks.push({
-      activity: isExam ? "Practice questions" : "Summarise notes",
-      minutes: 18,
-    });
-    blocks.push({ activity: "Review mistakes", minutes: 10 });
-    blocks.push({ activity: "Break/reset", minutes: 5 });
-    blocks.push({ activity: "Flashcards", minutes: 12 });
-    blocks.push({
-      activity: isAssign ? "Assignment tasks" : "Practice questions",
-      minutes: 15,
-    });
-  } else {
-    blocks.push({ activity: "Practice questions", minutes: 22 });
-    blocks.push({ activity: "Review mistakes", minutes: 12 });
-    blocks.push({ activity: "Break/reset", minutes: 5 });
-    blocks.push({
-      activity: isAssign ? "Assignment tasks" : "Practice questions",
-      minutes: 20,
-    });
-    blocks.push({ activity: "Summarise notes", minutes: 10 });
-  }
+//   if (energy.value === "Low") {
+//     blocks.push({ activity: "Flashcards", minutes: 10 });
+//     blocks.push({ activity: "Break/reset", minutes: 5 });
+//     blocks.push({ activity: "Summarise notes", minutes: 12 });
+//     blocks.push({ activity: "Break/reset", minutes: 5 });
+//     blocks.push({
+//       activity: isAssign ? "Assignment tasks" : "Practice questions",
+//       minutes: 15,
+//     });
+//   } else if (energy.value === "Medium") {
+//     blocks.push({
+//       activity: isExam ? "Practice questions" : "Summarise notes",
+//       minutes: 18,
+//     });
+//     blocks.push({ activity: "Review mistakes", minutes: 10 });
+//     blocks.push({ activity: "Break/reset", minutes: 5 });
+//     blocks.push({ activity: "Flashcards", minutes: 12 });
+//     blocks.push({
+//       activity: isAssign ? "Assignment tasks" : "Practice questions",
+//       minutes: 15,
+//     });
+//   } else {
+//     // High energy = deeper work + more practice
+//     blocks.push({ activity: "Practice questions", minutes: 22 });
+//     blocks.push({ activity: "Review mistakes", minutes: 12 });
+//     blocks.push({ activity: "Break/reset", minutes: 5 });
+//     blocks.push({
+//       activity: isAssign ? "Assignment tasks" : "Practice questions",
+//       minutes: 20,
+//     });
+//     blocks.push({ activity: "Summarise notes", minutes: 10 });
+//   }
 
-  const currentTotal = blocks.reduce((s, b) => s + b.minutes, 0);
-  const diff = d - currentTotal;
+//   // Adjust total to match duration (add/remove from the last work block)
+//   const currentTotal = blocks.reduce((s, b) => s + b.minutes, 0);
+//   const diff = d - currentTotal;
 
-  if (diff !== 0) {
-    for (let i = blocks.length - 1; i >= 0; i--) {
-      if (blocks[i].activity !== "Break/reset") {
-        blocks[i].minutes = clamp(blocks[i].minutes + diff, 5, 120);
-        break;
-      }
-    }
-  }
+//   if (diff !== 0) {
+//     // Find the last non-break block to adjust
+//     for (let i = blocks.length - 1; i >= 0; i--) {
+//       if (blocks[i].activity !== "Break/reset") {
+//         blocks[i].minutes = clamp(blocks[i].minutes + diff, 5, 120);
+//         break;
+//       }
+//     }
+//   }
 
-  return blocks.map((b) => ({
-    ...b,
-    note:
-      b.activity === "Practice questions"
-        ? "Aim for accuracy over speed."
-        : b.activity === "Review mistakes"
-          ? "Write 1–2 key fixes per mistake."
-          : b.activity === "Break/reset"
-            ? "Stand up + water."
-            : undefined,
-  }));
-}
+//   // Add quick notes (helps explainability)
+//   return blocks.map((b) => ({
+//     ...b,
+//     note:
+//       b.activity === "Practice questions"
+//         ? "Aim for accuracy over speed."
+//         : b.activity === "Review mistakes"
+//           ? "Write 1–2 key fixes per mistake."
+//           : b.activity === "Break/reset"
+//             ? "Stand up + water."
+//             : undefined,
+//   }));
+// }
 
 async function aiBuildSuggestion() {
   //Map with actual values
@@ -129,14 +142,52 @@ async function aiBuildSuggestion() {
     //   params: parameters,
     // },
   );
-  console.log(response.data);
-  // suggestion.value = response.data;
+  console.log(response.data.sessionItems);
+  suggestion.value = response.data.sessionItems;
+  generated.value = true;
+  loading.value = false;
 }
 
 function generate() {
-  suggestion.value = buildSuggestion();
-  aiBuildSuggestion();
+  loading.value = true;
+
+  //TEMP Stud reduce token use
+
+  suggestion.value = [
+    {
+      activity: "Read/skim notes",
+      duration: 15,
+      notes: "Go through the security and sorting algorithms summaries.",
+    },
+    {
+      activity: "Summarise notes",
+      duration: 10,
+      notes: "Condense key points from the wireless attacks and IDPS sections.",
+    },
+    {
+      activity: "Practice questions",
+      duration: 15,
+      notes:
+        "Attempt questions related to sorting algorithm complexities and attack detection.",
+    },
+    {
+      activity: "Flashcards",
+      duration: 10,
+      notes:
+        "Review flashcards for encryption protocols and sorting algorithm types.",
+    },
+    {
+      activity: "Break/reset",
+      duration: 10,
+      notes: "Take a quick break and refresh for the next session.",
+    },
+  ];
+  // aiBuildSuggestion();
+
   generated.value = true;
+  loading.value = false;
+
+  // suggestion.value = buildSuggestion();
 }
 
 function applyToDraft() {
@@ -242,9 +293,11 @@ function sendAiPrompt() {
         <button class="btn-primary" type="button" @click="generate">
           Generate suggestion
         </button>
+        <div v-if="loading">
+          <h4>This may take some, please do not change pages</h4>
+        </div>
       </div>
     </section>
-
     <section v-if="generated" class="card panel">
       <div class="topRow">
         <h2>Suggested plan</h2>
@@ -257,11 +310,11 @@ function sendAiPrompt() {
         <li v-for="(item, idx) in suggestion" :key="idx" class="item">
           <div class="left">
             <div class="name">{{ item.activity }}</div>
-            <div v-if="item.note" class="note">{{ item.note }}</div>
+            <div v-if="item.notes" class="note">{{ item.notes }}</div>
           </div>
 
           <div class="right">
-            <span class="mins">{{ item.minutes }}m</span>
+            <span class="mins">{{ item.duration }}m</span>
           </div>
         </li>
       </ol>

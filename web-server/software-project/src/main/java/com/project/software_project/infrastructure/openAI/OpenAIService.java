@@ -119,7 +119,7 @@ public class OpenAIService {
     public String reflectionSummary(List<Reflection> reflections) {
         try {
             StringBuilder combinedSummary = new StringBuilder();
-            System.out.println(reflections);
+
             for (int i = 0; i < reflections.size(); i++) {
                 Reflection reflection = reflections.get(i);
 
