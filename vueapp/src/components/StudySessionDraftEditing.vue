@@ -56,6 +56,9 @@ const session = computed<StudySession | undefined>(() =>
   store.sessions.find((s) => s.id === sessionId),
 );
 
+//Ensures list is updated from prop
+//In this case very unlucky since we control the user getting AI
+//Study session response
 watch(
   () => props.activityBlocks,
   (newBlocks) => {
@@ -144,30 +147,31 @@ async function handleUpdate(payload: {
 
 function moveUp(index: number) {
   if (index <= 0) return;
+  const blocks = [...filteredActivities.value];
 
-  const current = props.activityBlocks[index];
-  const previous = props.activityBlocks[index - 1];
+  const current = blocks[index];
+  const previous = blocks[index - 1];
 
   if (!current || !previous) return;
 
-  props.activityBlocks[index - 1] = current;
-  props.activityBlocks[index] = previous;
+  filteredActivities.value[index - 1] = current;
+  filteredActivities.value[index] = previous;
 }
 
 function moveDown(index: number) {
-  if (index >= props.activityBlocks.length - 1) return;
+  if (index >= filteredActivities.value.length - 1) return;
+  const blocks = [...filteredActivities.value];
 
-  const current = props.activityBlocks[index];
-  const next = props.activityBlocks[index + 1];
+  const current = blocks[index];
+  const next = blocks[(index = 1)];
 
   if (!current || !next) return;
 
-  props.activityBlocks[index + 1] = current;
-  props.activityBlocks[index] = next;
+  filteredActivities.value[index + 1] = current;
+  filteredActivities.value[index] = next;
 }
 
 function addActivity() {
-  console.log(newActivityName.value);
   if (
     !newActivityName.value.trim() ||
     !newActivityMinutes.value ||
