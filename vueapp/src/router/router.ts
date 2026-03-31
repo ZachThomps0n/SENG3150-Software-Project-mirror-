@@ -35,6 +35,7 @@ const routes: Array<RouteRecordRaw> = [
   { path: "/signup", name: "Signup", component: SignupView },
 
   // protected app pages
+<<<<<<< HEAD
   {path: "/dashboard", name: "Dashboard", component: DashboardView, meta: { requiresAuth: true },},
   {path: "/focus/:id", name: "FocusMode", component: FocusModeView, meta: { requiresAuth: true },},
   {path: "/focus", name: "FocusLanding",component: FocusLandingView, meta: { requiresAuth: true },},
@@ -53,6 +54,110 @@ const routes: Array<RouteRecordRaw> = [
   {path: "/files",name: "Files", component: CoursesView, meta: { requiresAuth: true },},
   {path: "/subjects",name: "Subjects",component: SubjectsView,meta: { requiresAuth: true },},
   {path: "/subjects/:id",name: "SubjectDetail",component: SubjectDetailView,meta: { requiresAuth: true },},
+=======
+  {
+    path: "/dashboard",
+    name: "Dashboard",
+    component: DashboardView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/focus",
+    name: "FocusMode",
+    component: FocusModeView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/suggestions",
+    name: "Suggestions",
+    component: SuggestionsView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/plans",
+    name: "Plans",
+    component: PlansView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/plans/:id",
+    name: "PlanDetail",
+    component: PlanDetailView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/sessions/new",
+    name: "NewSession",
+    component: NewSessionView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/sessions/edit",
+    name: "SessionEdit",
+    component: SessionEditView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/sessions/:id/summary",
+    name: "SessionSummary",
+    component: SessionSummaryView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/reflection",
+    name: "Reflection",
+    component: ReflectionView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/reflection/history",
+    name: "ReflectionHistory",
+    component: ReflectionHistoryView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/profile",
+    name: "Profile",
+    component: ProfileView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/settings",
+    name: "Settings",
+    component: SettingsView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/help",
+    name: "Help",
+    component: HelpView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/faqs",
+    name: "FAQs",
+    component: FAQsView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/files",
+    name: "Files",
+    component: CoursesView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/subjects",
+    name: "Subjects",
+    component: SubjectsView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/subjects/:id",
+    name: "SubjectDetail",
+    component: SubjectDetailView,
+    meta: { requiresAuth: true },
+  },
+>>>>>>> 08060e9 (Handle edit draft session from AI response, not by web server request for sessions)
 
   // footer / public info pages
   { path: "/feedback", name: "Feedback", component: FeedbackView },
@@ -73,13 +178,13 @@ router.beforeEach((to, from, next) => {
   const loggedIn = isAuthenticated();
 
   if (to.meta.requiresAuth && !loggedIn) {
-  localStorage.setItem(
-    "studybuddy_notice",
-    "Please log in to access this page."
-  );
-  next("/login");
-  return;
-}
+    localStorage.setItem(
+      "studybuddy_notice",
+      "Please log in to access this page.",
+    );
+    next("/login");
+    return;
+  }
 
   if ((to.path === "/login" || to.path === "/signup") && loggedIn) {
     next("/dashboard");
