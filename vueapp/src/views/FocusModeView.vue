@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 type Phase = "focus" | "break";
 
@@ -13,6 +13,12 @@ const running = ref<boolean>(false);
 
 const secondsLeft = ref<number>(focusMinutes.value * 60);
 let timer: number | null = null;
+
+const stats = ref({
+  totalSessions: 0,
+  totalFocusMinutes: 0,
+  averageFocusBlock: 0,
+});
 
 const mmss = computed(() => {
   const m = Math.floor(secondsLeft.value / 60);
@@ -34,6 +40,60 @@ const progressPct = computed(() => {
   );
 });
 
+function getStoredUserId(): number | null {
+  const raw = localStorage.getItem("studybuddy_user");
+  if (!raw) return null;
+  const user = JSON.parse(raw);
+  return user.userId ?? null;
+}
+
+async function loadFocusStats() {
+  const userId = getStoredUserId();
+  if (!userId) return;
+
+  try {
+    const res = await fetch(`http://localhost:8080/api/focus/stats/${userId}`);
+    if (!res.ok) throw new Error("Failed to load focus stats.");
+    stats.value = await res.json();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+async function saveCompletedSession() {
+  const userId = getStoredUserId();
+  if (!userId) return;
+
+  const now = new Date();
+  const totalDuration = (focusMinutes.value + breakMinutes.value) * cyclesTotal.value;
+  const start = new Date(now.getTime() - totalDuration * 60000);
+
+  try {
+    const res = await fetch("http://localhost:8080/api/focus/sessions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        userId,
+        courseId: null,
+        title: "Focus Mode Session",
+        focusTime: focusMinutes.value,
+        breakTime: breakMinutes.value,
+        startTime: start.toISOString().slice(0, 19),
+        endTime: now.toISOString().slice(0, 19),
+        durationMinutes: totalDuration,
+      }),
+    });
+
+    if (!res.ok) throw new Error("Failed to save session.");
+
+    await loadFocusStats();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
 function syncSecondsForPhase() {
   secondsLeft.value =
     (phase.value === "focus" ? focusMinutes.value : breakMinutes.value) * 60;
@@ -43,7 +103,7 @@ function start() {
   if (running.value) return;
   running.value = true;
 
-  timer = window.setInterval(() => {
+  timer = window.setInterval(async () => {
     if (secondsLeft.value > 0) {
       secondsLeft.value -= 1;
       return;
@@ -57,6 +117,7 @@ function start() {
         phase.value = "focus";
       } else {
         stop();
+        await saveCompletedSession();
         return;
       }
     }
@@ -104,6 +165,10 @@ watch(cyclesTotal, () => {
   if (cycleIndex.value > cyclesTotal.value) cycleIndex.value = cyclesTotal.value;
 });
 
+onMounted(() => {
+  loadFocusStats();
+});
+
 onBeforeUnmount(() => stop());
 </script>
 
@@ -117,7 +182,6 @@ onBeforeUnmount(() => stop());
     </header>
 
     <div class="focus-layout">
-      <!-- LEFT: Timer -->
       <section class="focus-card timer-card">
         <div class="timer-top">
           <div>
@@ -155,7 +219,6 @@ onBeforeUnmount(() => stop());
         </div>
       </section>
 
-      <!-- RIGHT: Settings -->
       <aside class="focus-card settings-card">
         <h2 class="card-title">Timer Settings</h2>
 
@@ -214,6 +277,25 @@ onBeforeUnmount(() => stop());
           <div class="upnext-item">
             <div class="upnext-label">Next break</div>
             <div class="upnext-value">{{ breakMinutes }} min</div>
+          </div>
+        </div>
+
+        <h3 class="upnext-title">Focus Stats</h3>
+
+        <div class="upnext">
+          <div class="upnext-item">
+            <div class="upnext-label">Sessions completed</div>
+            <div class="upnext-value">{{ stats.totalSessions }}</div>
+          </div>
+
+          <div class="upnext-item">
+            <div class="upnext-label">Total focus minutes</div>
+            <div class="upnext-value">{{ Math.round(stats.totalFocusMinutes) }}</div>
+          </div>
+
+          <div class="upnext-item">
+            <div class="upnext-label">Average focus block</div>
+            <div class="upnext-value">{{ Math.round(stats.averageFocusBlock) }} min</div>
           </div>
         </div>
 
@@ -480,3 +562,4 @@ onBeforeUnmount(() => stop());
   line-height: 1.5;
 }
 </style>
+
