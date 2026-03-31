@@ -23,6 +23,8 @@ import com.project.software_project.dtos.FileDto;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.RequestParam;
+
 
 
 
@@ -63,9 +65,15 @@ public class APIController {
     }
 
     @GetMapping("/retrieveCourseFile")
-    public ResponseEntity<?> retrieveCourseFile(FileDto.RetrieveRequest request, HttpServletResponse response) {
+    public ResponseEntity<?> retrieveCourseFile(@ModelAttribute FileDto.RetrieveRequest request, HttpServletResponse response) {
         return fileService.retrieveCourseFile(request, response);
     }
+
+    @GetMapping("/retrieveUnkownFileType")
+    public ResponseEntity<?> retrieveUnkownFileType(@ModelAttribute FileDto.RetrieveRequest request, HttpServletResponse response) {
+        return fileService.retrieveUnkownFile(request, response);
+    }
+    
 
     @GetMapping("/allUserFiles")
     public ResponseEntity<?> allUserFiles(FileDto.RetrieveAllRequest request, HttpServletResponse response) {

@@ -71,14 +71,15 @@ public class OpenAIService {
     public String fileHandlingSummaries(List<String> s3Keys) {  
         try {
             StringBuilder combinedSummary = new StringBuilder();
+            combinedSummary.append("IMPORTANT - FILE KEY REFERENCE (use these EXACT keys in your response):\n");
 
             for(int x = 0; x < s3Keys.size(); x++) {
                 String s3Key = s3Keys.get(x);
                 
                 Path tempFile = s3Service.getObject(s3Key);
-
                 try {
-
+                    combinedSummary.append("FILE ").append(x + 1).append(":\n");
+                    combinedSummary.append("  FILE_KEY: ").append(s3Key).append("\n");
                     String pdfText;
                     try (PDDocument document = Loader.loadPDF(tempFile.toFile())) {
                         PDFTextStripper stripper = new PDFTextStripper();
@@ -89,7 +90,6 @@ public class OpenAIService {
                     if (pdfText.length() <= 1000) {
                         combinedSummary.append("Section ").append(":\n");
                         combinedSummary.append(pdfText).append("\n\n");
-                        // return queryAssistant("Here are the documents:\n\n" + pdfText + "\n\n");
                     }
         
                     //handle chunks with summaries
@@ -97,17 +97,15 @@ public class OpenAIService {
         
                     for(int i = 0 ; i < chunks.size(); i++) {
                         String chunkSummary = queryAssistant(
-                            "Summarise this chunk (" + (i+1) + " of " + chunks.size() +
-                            ") of one document. " +
-                            "Each document chunk you have been provided with contains the files FILE_KEY (s3 key)" +
-                            "When you suggest study material, reference the exact FILE_KEY. The filename should indicate the task assigned to it " +
-                            "(S3 Key: " + s3Key + ", File Name: " + 
-                            "keep the key for all the summaries to make sure you can suggest the appropriate files to reviese):\n\n" 
-                            + chunks.get(i)
+                            "You are summarising chunk (" + (i+1) + " of " + chunks.size() + ") of a document.\n" +
+                            "IMPORTANT: In your summary you MUST include this exact line at the top. DO NOT CHANGE FILE_KEY:\n" +
+                            "FILE_KEY: " + s3Key + "\n" +
+                            "FILE_NAME: derive the FILE_NAME from the FILE_KEY \n\n" +
+                            "Summarise the following content, keeping the FILE_KEY and FILE_NAME at the top of your response:\n\n" +
+                            chunks.get(i)
                         );
                         combinedSummary.append("Section ").append(i+1).append(":\n");
                         combinedSummary.append(chunkSummary).append("\n\n");
-
                     }
                 } finally {
                     Files.deleteIfExists(tempFile);

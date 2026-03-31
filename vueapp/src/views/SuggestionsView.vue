@@ -3,7 +3,6 @@ import { computed, ref } from "vue";
 import { useStore } from "../store/store";
 import axios from "axios";
 import { useFileDownload } from "../helpers/downloadBlob";
-import type { Course } from "../types/General.types";
 
 type Energy = "Low" | "Medium" | "High";
 
@@ -60,27 +59,68 @@ const userId = computed(() => {
   return store.userID;
 });
 
+const server = store.server;
+const presignedURL = ref<string>();
+
 const totalMinutes = computed(() => {
   if (suggestion.value == null || suggestion.value == undefined) return 0;
-  console.log("triggered");
+
   var totalTime = 0;
   suggestion.value.forEach((activity: PlanItem) => {
     totalTime += activity.duration;
   });
 
   return totalTime;
-  // suggestion.value.reduce((sum, i) => sum + i.minutes, 0),
 });
 
-function clamp(n: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, n));
+async function retrieveSignedURL(key: string, fileName: string) {
+  const parameters = {
+    fileName: fileName,
+    key: key,
+  };
+  //Need to check against both courser and user content
+  const response = await axios.get(server + "/retrieveUnkownFileType", {
+    params: parameters,
+  });
+  presignedURL.value = response.data.presignedURL;
+  downloadFile(key, fileName);
+  // return response.data.presignedURL;
+}
+
+async function downloadFile(key: string, fileName: string) {
+  try {
+    // presignedURL.value = await retrieveSignedURL(key, fileName);
+
+    if (presignedURL.value == undefined) return;
+
+    const response = await axios.get(presignedURL.value, {
+      responseType: "blob",
+    });
+
+    const blob = new Blob([response.data], {
+      type: "application/pdf",
+    });
+
+    const url = window.URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", fileName);
+    document.body.appendChild(link);
+    link.click();
+
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  } catch (e) {
+    console.log("Download failed", e);
+  }
 }
 
 async function aiBuildSuggestion() {
   //Map with actual values
   const parameters = {
-    courseId: courseId,
-    userId: userId,
+    courseId: courseId.value,
+    userId: userId.value,
     duration: duration.value,
     energy: energy.value,
     goal: goal.value, //Add some data validation for SQL Injection, etc.
@@ -89,11 +129,7 @@ async function aiBuildSuggestion() {
   const response = await axios.post(
     store.server + "/generate-session-suggestion",
     parameters,
-    // {
-    //   params: parameters,
-    // },
   );
-  console.log(response.data.sessionItems);
   suggestion.value = response.data.sessionItems;
   generated.value = true;
   loading.value = false;
@@ -101,49 +137,68 @@ async function aiBuildSuggestion() {
 
 function generate() {
   loading.value = true;
+  // aiBuildSuggestion();
 
   //TEMP Stud reduce token use
 
   suggestion.value = [
     {
       activity: "Read/skim notes",
-      duration: 20,
+      duration: 10,
       fileName: "Lecture_5.pdf",
       key: "0dc043d0-7701-4db8-8a7c-2b8c910b3bcd-1773142019_171__Lecture_5.pdf",
       notes:
-        "Focus on understanding wireless network attacks and their countermeasures.",
+        "Skim wireless network attack mitigation strategies to familiarize quickly.",
     },
     {
       activity: "Summarise notes",
-      duration: 15,
-      fileName: "lecture08slides_(1).pdf",
-      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
+      duration: 10,
+      fileName: "Lecture_5.pdf",
+      key: "0dc043d0-7701-4db8-8a7c-2b8c910b3bcd-1773142019_171__Lecture_5.pdf",
       notes:
-        "Condense key points from sorting algorithms, focusing on Quick Sort and Counting Sort.",
+        "Create a summary focusing on key wireless attack types and preventative measures.",
     },
     {
       activity: "Flashcards",
-      duration: 15,
-      fileName: "Lecture 8",
-      key: "fe131cb0-585f-43d9-a36d-9899689a997f-Lecture 8",
+      duration: 8,
+      fileName: "Lecture_5.pdf",
+      key: "0dc043d0-7701-4db8-8a7c-2b8c910b3bcd-1773142019_171__Lecture_5.pdf",
       notes:
-        "Create flashcards for IDPS detection types and models for quick review.",
+        "Generate flashcards for the wireless attack types and their respective mitigations.",
+    },
+    {
+      activity: "Read/skim notes",
+      duration: 8,
+      fileName: "lecture08slides_(1).pdf",
+      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
+      notes:
+        "Skim sorting algorithm definitions and methods to understand the foundations.",
+    },
+    {
+      activity: "Summarise notes",
+      duration: 10,
+      fileName: "lecture08slides_(1).pdf",
+      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
+      notes: "Summarise sorting algorithm applications and efficiency.",
+    },
+    {
+      activity: "Practice questions",
+      duration: 10,
+      fileName: "lecture08slides_(1).pdf",
+      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
+      notes:
+        "Answer questions related to sorting algorithms to reinforce your understanding.",
     },
     {
       activity: "Break/reset",
-      duration: 10,
+      duration: 4,
       fileName: null,
       key: null,
-      notes:
-        "A brief rest before starting practice questions to maintain focus.",
+      notes: "Take a short break to refresh and reset.",
     },
   ];
-  // aiBuildSuggestion();
-
   generated.value = true;
   loading.value = false;
-
-  // suggestion.value = buildSuggestion();
 }
 
 function applyToDraft() {
@@ -303,7 +358,7 @@ function sendAiPrompt() {
         </label>
 
         <label class="field" style="max-width: 250px">
-          <span>Course *</span>
+          <span>Course</span>
           <select v-model="courseId">
             <option v-for="course in userCourses" :value="course.course_id">
               {{ course.course_code }}
@@ -322,7 +377,7 @@ function sendAiPrompt() {
         <button class="btn-primary" type="button" @click="generate">
           Generate suggestion
         </button>
-        <div v-if="loading">
+        <div v-if="loading" class="p-2">
           <h4>This may take some, please do not change pages</h4>
         </div>
       </div>
@@ -344,7 +399,7 @@ function sendAiPrompt() {
             <div v-if="item.key && item.fileName" class="note">
               <button
                 class="btn-primary small"
-                @click="useFileDownload(item.key, item.fileName)"
+                @click="retrieveSignedURL(item.key, item.fileName)"
               >
                 Download suggested content
               </button>

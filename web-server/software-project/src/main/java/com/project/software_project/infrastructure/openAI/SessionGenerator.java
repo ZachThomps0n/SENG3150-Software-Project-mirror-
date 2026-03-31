@@ -27,11 +27,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @Service
 public class SessionGenerator {
 
-    private final String SESSION_SUGGESTION_FORMAT = "The make sure the response  JSON format has only " +
-    "Task activity, e.g. Read/skim notes, Practice Questions, etc., notes for the task, and duration for each task as a pair." +
-    "[{activity: null, notes: null, duration: 6, key: <s3 key provided for the specific file>, fileName: <file name> }, {...}]. " + 
-    "This is an example and fill with the values you see fit. " +
-    "Make sure the total duration does not pass the total duration the user has requested. JUST RAW JSON.";
+    private final String SESSION_SUGGESTION_FORMAT =   "[{\"activity\": null, \"notes\": null, \"duration\": 6, \"key\": \"<exact s3 key>\", \"fileName\": \"<exact file name>\"}, {...}]";
+    
+    
+    // "The make sure the response  JSON format has only " +
+    // "Task activity, e.g. Read/skim notes, Practice Questions, etc., notes for the task, and duration for each task as a pair." +
+    // "[{activity: null, notes: null, duration: 6, key: <s3 key provided for the specific file>, fileName: <file name> }, {...}]. " + 
+    // "This is an example and fill with the values you see fit. " +
+    // "Make sure the total duration does not pass the total duration the user has requested. JUST RAW JSON.";
     
     @Autowired
     private OpenAIService openAIService;
@@ -61,22 +64,47 @@ public class SessionGenerator {
             userContent.stream().map(UserContent::getS3Key)
         ).toList();
 
-        String prompt = "You are a study assistant tool." +
-        "Each document you have been provided with contains the files FILE_KEY (s3 key)" +
-        "When you suggest study material, reference the exact FILE_KEY. " +
-        "You are to help the user plan their study sessions based on their course content " + 
-        "and personal notes for that course. The user wahts the duration of the study session to be" + request.getDuration() +
-        " , the energy levels required: " + request.getEnergy() + " and the goal is to: " + request.getGoal() +
-        "You will have the heading as some 'Activity Key" + "Read/skim notes"
-        + "Summarise notes"
-        + "Flashcards"
-        + "Review mistakes"
-        + "Practice questions"
-        + "Watch lecture/video"
-        + "Assignment tasks"
-        + "Break/reset"
-        + "You are to return a response in JSON based on this format, include a single sentence under notes: " + 
-        SESSION_SUGGESTION_FORMAT;
+        String prompt = """
+            You are a study assistant tool helping a student plan their study session.
+            
+            STUDENT PREFERENCES:
+            - Total duration: %d minutes (do not exceed this)
+            - Energy level: %s
+            - Goal: %s
+            
+            AVAILABLE ACTIVITY TYPES (use only these for the activity field):
+            - Read/skim notes
+            - Summarise notes
+            - Flashcards
+            - Review mistakes
+            - Practice questions
+            - Watch lecture/video
+            - Assignment tasks
+            - Break/reset
+            
+            INSTRUCTIONS:
+            - Each document provided is prefixed with FILE_KEY and FILE_NAME
+            - The FILE KEY REFERENCE section above lists the EXACT keys you must use
+            - The 'key' field in your JSON MUST be the full FILE_KEY (e.g. '9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf')
+            - NEVER use just the filename as the key - always use the full FILE_KEY
+            - Two files may share the same FILE_NAME - always use the FILE_KEY to distinguish them
+            - The FILE KEY REFERENCE section lists every file with its exact FILE_KEY
+            - Cross reference FILE 1, FILE 2 etc. with the FILE KEY REFERENCE to get the correct key
+            - NEVER guess or reuse a key from another file
+            - Do not modify, shorten, or paraphrase the FILE_KEY
+            - Each task should have a single sentence under notes
+            - Total duration of all tasks must not exceed %d minutes
+            - Return ONLY raw JSON, no markdown, no backticks
+            
+            RESPONSE FORMAT:
+            %s
+            """.formatted(
+                request.getDuration(),
+                request.getEnergy(),
+                request.getGoal(),
+                request.getDuration(),
+                SESSION_SUGGESTION_FORMAT
+            );
 
 
         //AI response cleaning preparing for JSON format through objectMapper
@@ -94,7 +122,7 @@ public class SessionGenerator {
         String basicResponse = openAIService.formattedQueryAssistant(combinedSummaries, prompt);
 
         String cleanedResponse = basicResponse.replace("```json", "").replace("```", "").trim();
-        System.out.println(cleanedResponse);
+
         try {
             List<StudySessionGenerationDto.StudySessionItem> sessions = objectMapper.readValue(
                 cleanedResponse,
