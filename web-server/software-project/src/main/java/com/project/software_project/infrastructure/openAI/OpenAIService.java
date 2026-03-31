@@ -76,6 +76,7 @@ public class OpenAIService {
                 String s3Key = s3Keys.get(x);
                 
                 Path tempFile = s3Service.getObject(s3Key);
+
                 try {
 
                     String pdfText;
@@ -85,7 +86,7 @@ public class OpenAIService {
                     }
                     Files.deleteIfExists(tempFile);
         
-                    if (pdfText.length() <= 50000) {
+                    if (pdfText.length() <= 1000) {
                         combinedSummary.append("Section ").append(":\n");
                         combinedSummary.append(pdfText).append("\n\n");
                         // return queryAssistant("Here are the documents:\n\n" + pdfText + "\n\n");
@@ -97,10 +98,16 @@ public class OpenAIService {
                     for(int i = 0 ; i < chunks.size(); i++) {
                         String chunkSummary = queryAssistant(
                             "Summarise this chunk (" + (i+1) + " of " + chunks.size() +
-                            ") of one document:\n\n" + chunks.get(i)
+                            ") of one document. " +
+                            "Each document chunk you have been provided with contains the files FILE_KEY (s3 key)" +
+                            "When you suggest study material, reference the exact FILE_KEY. The filename should indicate the task assigned to it " +
+                            "(S3 Key: " + s3Key + ", File Name: " + 
+                            "keep the key for all the summaries to make sure you can suggest the appropriate files to reviese):\n\n" 
+                            + chunks.get(i)
                         );
                         combinedSummary.append("Section ").append(i+1).append(":\n");
                         combinedSummary.append(chunkSummary).append("\n\n");
+
                     }
                 } finally {
                     Files.deleteIfExists(tempFile);

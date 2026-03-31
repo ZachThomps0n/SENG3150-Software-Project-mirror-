@@ -2,6 +2,8 @@
 import { computed, ref } from "vue";
 import { useStore } from "../store/store";
 import axios from "axios";
+import { useFileDownload } from "../helpers/downloadBlob";
+import type { Course } from "../types/General.types";
 
 type Energy = "Low" | "Medium" | "High";
 
@@ -15,7 +17,21 @@ type ActivityKey =
   | "Assignment tasks"
   | "Break/reset";
 
-type PlanItem = { activity: ActivityKey; duration: number; notes?: string };
+type PlanItem = {
+  activity: ActivityKey;
+  duration: number;
+  notes?: string;
+  key: string | null;
+  fileName: string | null;
+};
+
+type AiMode =
+  | "Explain a topic"
+  | "Quiz me"
+  | "Help me revise"
+  | "Give me hints"
+  | "Reflect with me"
+  | "Summarise notes";
 
 type AiMode =
   | "Explain a topic"
@@ -32,8 +48,17 @@ const goal = ref("Exam prep");
 const suggestion = ref<PlanItem[]>([]);
 const generated = ref<Boolean>(false);
 const loading = ref<Boolean>(false);
+const courseId = ref<number>();
 
 const store = useStore();
+
+const userCourses = computed(() => {
+  return store.dashConfig.courseList;
+});
+
+const userId = computed(() => {
+  return store.userID;
+});
 
 const totalMinutes = computed(() => {
   if (suggestion.value == null || suggestion.value == undefined) return 0;
@@ -51,85 +76,11 @@ function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n));
 }
 
-function buildSuggestion(): PlanItem[] {
-  const d = clamp(Number(duration.value) || 60, 10, 180);
-  const isExam = goal.value.toLowerCase().includes("exam");
-  const isAssign = goal.value.toLowerCase().includes("assign");
-
-  const blocks: PlanItem[] = [];
-
-//   // Always start with a short "setup" (mentally reduces friction)
-//   blocks.push({
-//     activity: "Read/skim notes",
-//     minutes: energy.value === "Low" ? 8 : 6,
-//   });
-
-//   if (energy.value === "Low") {
-//     blocks.push({ activity: "Flashcards", minutes: 10 });
-//     blocks.push({ activity: "Break/reset", minutes: 5 });
-//     blocks.push({ activity: "Summarise notes", minutes: 12 });
-//     blocks.push({ activity: "Break/reset", minutes: 5 });
-//     blocks.push({
-//       activity: isAssign ? "Assignment tasks" : "Practice questions",
-//       minutes: 15,
-//     });
-//   } else if (energy.value === "Medium") {
-//     blocks.push({
-//       activity: isExam ? "Practice questions" : "Summarise notes",
-//       minutes: 18,
-//     });
-//     blocks.push({ activity: "Review mistakes", minutes: 10 });
-//     blocks.push({ activity: "Break/reset", minutes: 5 });
-//     blocks.push({ activity: "Flashcards", minutes: 12 });
-//     blocks.push({
-//       activity: isAssign ? "Assignment tasks" : "Practice questions",
-//       minutes: 15,
-//     });
-//   } else {
-//     // High energy = deeper work + more practice
-//     blocks.push({ activity: "Practice questions", minutes: 22 });
-//     blocks.push({ activity: "Review mistakes", minutes: 12 });
-//     blocks.push({ activity: "Break/reset", minutes: 5 });
-//     blocks.push({
-//       activity: isAssign ? "Assignment tasks" : "Practice questions",
-//       minutes: 20,
-//     });
-//     blocks.push({ activity: "Summarise notes", minutes: 10 });
-//   }
-
-//   // Adjust total to match duration (add/remove from the last work block)
-//   const currentTotal = blocks.reduce((s, b) => s + b.minutes, 0);
-//   const diff = d - currentTotal;
-
-//   if (diff !== 0) {
-//     // Find the last non-break block to adjust
-//     for (let i = blocks.length - 1; i >= 0; i--) {
-//       if (blocks[i].activity !== "Break/reset") {
-//         blocks[i].minutes = clamp(blocks[i].minutes + diff, 5, 120);
-//         break;
-//       }
-//     }
-//   }
-
-//   // Add quick notes (helps explainability)
-//   return blocks.map((b) => ({
-//     ...b,
-//     note:
-//       b.activity === "Practice questions"
-//         ? "Aim for accuracy over speed."
-//         : b.activity === "Review mistakes"
-//           ? "Write 1–2 key fixes per mistake."
-//           : b.activity === "Break/reset"
-//             ? "Stand up + water."
-//             : undefined,
-//   }));
-// }
-
 async function aiBuildSuggestion() {
   //Map with actual values
   const parameters = {
-    courseId: 2,
-    userId: 1,
+    courseId: courseId,
+    userId: userId,
     duration: duration.value,
     energy: energy.value,
     goal: goal.value, //Add some data validation for SQL Injection, etc.
@@ -156,30 +107,35 @@ function generate() {
   suggestion.value = [
     {
       activity: "Read/skim notes",
-      duration: 15,
-      notes: "Go through the security and sorting algorithms summaries.",
+      duration: 20,
+      fileName: "Lecture_5.pdf",
+      key: "0dc043d0-7701-4db8-8a7c-2b8c910b3bcd-1773142019_171__Lecture_5.pdf",
+      notes:
+        "Focus on understanding wireless network attacks and their countermeasures.",
     },
     {
       activity: "Summarise notes",
-      duration: 10,
-      notes: "Condense key points from the wireless attacks and IDPS sections.",
-    },
-    {
-      activity: "Practice questions",
       duration: 15,
+      fileName: "lecture08slides_(1).pdf",
+      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
       notes:
-        "Attempt questions related to sorting algorithm complexities and attack detection.",
+        "Condense key points from sorting algorithms, focusing on Quick Sort and Counting Sort.",
     },
     {
       activity: "Flashcards",
-      duration: 10,
+      duration: 15,
+      fileName: "Lecture 8",
+      key: "fe131cb0-585f-43d9-a36d-9899689a997f-Lecture 8",
       notes:
-        "Review flashcards for encryption protocols and sorting algorithm types.",
+        "Create flashcards for IDPS detection types and models for quick review.",
     },
     {
       activity: "Break/reset",
       duration: 10,
-      notes: "Take a quick break and refresh for the next session.",
+      fileName: null,
+      key: null,
+      notes:
+        "A brief rest before starting practice questions to maintain focus.",
     },
   ];
   // aiBuildSuggestion();
@@ -192,6 +148,70 @@ function generate() {
 
 function applyToDraft() {
   alert("Applied to draft plan.");
+}
+
+/* Floating AI Chat */
+const aiOpen = ref(false);
+const aiMode = ref<AiMode>("Explain a topic");
+const aiInput = ref("");
+
+const aiMessages = ref<{ role: "assistant" | "user"; text: string }[]>([
+  {
+    role: "assistant",
+    text: "Hi, I'm Buddy! I can help with revision, planning, hints, and reflection.",
+  },
+]);
+
+function toggleAi() {
+  aiOpen.value = !aiOpen.value;
+}
+
+function chooseMode(mode: AiMode) {
+  aiMode.value = mode;
+
+  let text = "";
+  if (mode === "Explain a topic") {
+    text = "Tell me the topic and I'll explain it simply with examples.";
+  } else if (mode === "Quiz me") {
+    text = "Tell me the topic and I'll give you short practice questions.";
+  } else if (mode === "Help me revise") {
+    text = "Tell me what you're revising and I'll suggest a study approach.";
+  } else if (mode === "Give me hints") {
+    text = "Tell me what you're stuck on and I'll give hints, not answers.";
+  } else if (mode === "Reflect with me") {
+    text = "Tell me about your study session and I'll help you reflect.";
+  } else if (mode === "Summarise notes") {
+    text = "Paste a short idea or topic and I'll help summarise it.";
+  }
+
+  aiMessages.value.push({ role: "user", text: mode });
+  aiMessages.value.push({ role: "assistant", text });
+}
+
+function sendAiPrompt() {
+  if (!aiInput.value.trim()) return;
+
+  const userText = aiInput.value.trim();
+  aiMessages.value.push({ role: "user", text: userText });
+
+  let reply = "";
+
+  if (aiMode.value === "Explain a topic") {
+    reply = `A good way to understand "${userText}" is to start with the main definition, then connect it to one example from your class or notes.`;
+  } else if (aiMode.value === "Quiz me") {
+    reply = `Try these self-check prompts for "${userText}": What is it? Why does it matter? Can you give one example?`;
+  } else if (aiMode.value === "Help me revise") {
+    reply = `For "${userText}", revise in 3 steps: read key notes, test yourself from memory, then summarise the idea in your own words.`;
+  } else if (aiMode.value === "Give me hints") {
+    reply = `Hint for "${userText}": break it into smaller steps, identify what you already know, and focus on the first missing link rather than the full answer.`;
+  } else if (aiMode.value === "Reflect with me") {
+    reply = `Think about "${userText}" like this: what worked well, what slowed you down, and what one change would improve your next study session?`;
+  } else if (aiMode.value === "Summarise notes") {
+    reply = `A simple summary of "${userText}" should include the key idea, 2-3 important points, and one example or application.`;
+  }
+
+  aiMessages.value.push({ role: "assistant", text: reply });
+  aiInput.value = "";
 }
 
 /* Floating AI Chat */
@@ -282,6 +302,15 @@ function sendAiPrompt() {
           </select>
         </label>
 
+        <label class="field" style="max-width: 250px">
+          <span>Course *</span>
+          <select v-model="courseId">
+            <option v-for="course in userCourses" :value="course.course_id">
+              {{ course.course_code }}
+            </option>
+          </select>
+        </label>
+
         <label class="field grow">
           <span>Goal / output</span>
           <input
@@ -311,6 +340,15 @@ function sendAiPrompt() {
           <div class="left">
             <div class="name">{{ item.activity }}</div>
             <div v-if="item.notes" class="note">{{ item.notes }}</div>
+            <!-- Add download button for content suggested. -->
+            <div v-if="item.key && item.fileName" class="note">
+              <button
+                class="btn-primary small"
+                @click="useFileDownload(item.key, item.fileName)"
+              >
+                Download suggested content
+              </button>
+            </div>
           </div>
 
           <div class="right">
@@ -333,7 +371,8 @@ function sendAiPrompt() {
         times before Focus Mode.
       </p>
     </section>
-
+    <<<<<<< HEAD ======= >>>>>>> 8adfeb7 (Generic blob retrieval, and css
+    background touchups)
     <!-- FLOATING AI BUTTON -->
     <button class="ai-launcher" @click="toggleAi" aria-label="Open AI chat">
       <span class="ai-avatar">AI</span>
@@ -422,7 +461,7 @@ function sendAiPrompt() {
 
 .controls {
   display: grid;
-  grid-template-columns: 170px 160px 1fr auto;
+  grid-template-columns: 170px 160px 160px 1fr auto;
   gap: 12px;
   align-items: end;
 }

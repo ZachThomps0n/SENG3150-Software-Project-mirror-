@@ -20,5 +20,7 @@ public class StudySessionGenerationDto {
         private String activity;
         private String notes;
         private Long duration;
+        private String key;
+        private String fileName;
     }
 }

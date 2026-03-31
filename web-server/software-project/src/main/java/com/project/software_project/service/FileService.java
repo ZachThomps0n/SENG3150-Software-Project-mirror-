@@ -9,7 +9,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.springframework.beans.factory.annotation.Autowired;
+<<<<<<< HEAD
 // import org.springframework.cglib.core.Local;
+=======
+>>>>>>> 8adfeb7 (Generic blob retrieval, and css background touchups)
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;

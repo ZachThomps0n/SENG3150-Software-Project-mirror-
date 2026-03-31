@@ -29,7 +29,7 @@ public class SessionGenerator {
 
     private final String SESSION_SUGGESTION_FORMAT = "The make sure the response  JSON format has only " +
     "Task activity, e.g. Read/skim notes, Practice Questions, etc., notes for the task, and duration for each task as a pair." +
-    "[{activity: null, notes: null, duration: 6}, {...}]. " + 
+    "[{activity: null, notes: null, duration: 6, key: <s3 key provided for the specific file>, fileName: <file name> }, {...}]. " + 
     "This is an example and fill with the values you see fit. " +
     "Make sure the total duration does not pass the total duration the user has requested. JUST RAW JSON.";
     
@@ -62,6 +62,8 @@ public class SessionGenerator {
         ).toList();
 
         String prompt = "You are a study assistant tool." +
+        "Each document you have been provided with contains the files FILE_KEY (s3 key)" +
+        "When you suggest study material, reference the exact FILE_KEY. " +
         "You are to help the user plan their study sessions based on their course content " + 
         "and personal notes for that course. The user wahts the duration of the study session to be" + request.getDuration() +
         " , the energy levels required: " + request.getEnergy() + " and the goal is to: " + request.getGoal() +

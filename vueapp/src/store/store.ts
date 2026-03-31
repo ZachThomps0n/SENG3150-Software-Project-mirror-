@@ -10,6 +10,7 @@ export const useStore = defineStore("main", {
     } as DashConfig,
     server: "http://localhost:8080/api",
     login: false,
+    userID: -1, //If -1 then invalid user ID
     files: [] as Content[],
   }),
   getters: {
@@ -28,6 +29,9 @@ export const useStore = defineStore("main", {
     },
     allFiles: (state) => {
       return state.files;
+    },
+    userId: (state) => {
+      return state.userID;
     },
   },
   actions: {
@@ -51,8 +55,10 @@ export const useStore = defineStore("main", {
     },
     async fetchUserFiles() {
       try {
+        if (this.userId == -1) return [];
+
         const requestData = {
-          id: 1, //To be upadted when user is logged in
+          id: this.userId, //To be upadted when user is logged in
         };
 
         const response = await axios.get(`${this.server}/allUserFiles`, {
@@ -63,6 +69,9 @@ export const useStore = defineStore("main", {
       } catch (e) {
         console.log(e);
       }
+    },
+    setUserId(id: number) {
+      this.userID = id;
     },
   },
 });

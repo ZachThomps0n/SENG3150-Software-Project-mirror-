@@ -5,6 +5,7 @@ import { computed, ref } from "vue";
 import type { Content } from "../types/FileTypes";
 import { useDateFormat } from "@vueuse/core";
 import ModifyFile from "../components/ModifyFile.vue";
+import { useFileDownload } from "../helpers/downloadBlob";
 
 const store = useStore();
 const props = defineProps<{
@@ -39,52 +40,6 @@ function nextFiles() {
 
   bottomSlice.value = bottomSlice.value + 5;
   topSlice.value = topSlice.value + 5;
-}
-
-async function retrieveSignedURL(userContent: Content) {
-  const parameters = {
-    fileName: userContent.fileName,
-    key: userContent.s3Key,
-  };
-
-  const endPoint =
-    props.fileType === "course"
-      ? server.value + "/retrieveCourseFile"
-      : server.value + "/retrieveUserFile";
-
-  const response = await axios.get(endPoint, {
-    params: parameters,
-  });
-
-  presignedUrl.value = response.data.presignedURL;
-  downloadFile(userContent);
-}
-
-async function downloadFile(userContent: Content) {
-  try {
-    if (presignedUrl.value == undefined) return;
-
-    const response = await axios.get(presignedUrl.value, {
-      responseType: "blob",
-    });
-
-    const blob = new Blob([response.data], {
-      type: "application/pdf",
-    });
-
-    const url = window.URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", userContent.fileName);
-    document.body.appendChild(link);
-    link.click();
-
-    link.remove();
-    window.URL.revokeObjectURL(url);
-  } catch (e) {
-    console.log("Download failed", e);
-  }
 }
 
 function formatFileSize(bytes: number) {
@@ -148,7 +103,7 @@ async function deleteFile(file: Content) {
         <tr
           v-for="file in files?.slice(bottomSlice, topSlice)"
           :key="file.s3Key"
-          @click="retrieveSignedURL(file)"
+          @click="useFileDownload(file.s3Key, file.fileName)"
           class="position-relative"
         >
           <td class="ps-4 py-3">
