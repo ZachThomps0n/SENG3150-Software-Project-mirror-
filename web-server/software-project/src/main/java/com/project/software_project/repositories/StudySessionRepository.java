@@ -10,7 +10,12 @@ import com.project.software_project.entities.User;
 
 @Repository
 public interface StudySessionRepository extends JpaRepository<StudySession, Long> {
-    List<StudySession> findByUserAndIsTemplate(User user, Boolean isTemplate);
 
     List<StudySession> findByUser(User user);
+
+    List<StudySession> findByUserOrderByStartedAtDesc(User user);
+
+    List<StudySession> findByUserAndStatus(User user, String status);
+
+    List<StudySession> findByPlanId(Long planId);
 }

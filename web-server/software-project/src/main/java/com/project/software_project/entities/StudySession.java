@@ -1,7 +1,7 @@
 package com.project.software_project.entities;
 
-import java.time.LocalDate;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
+import java.util.List;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -18,45 +18,41 @@ public class StudySession {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "session_id")
-    private Long id;
+    private Long sessionId;
 
     @ManyToOne
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "plan_id")
+    private Long planId;
+
+    @ManyToOne
+    @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(name = "name", nullable = false)
-    private String name;
+    @Column(name = "title", nullable = false)
+    private String title;
 
-    @Column(name = "course_code", nullable = false)
-    private String courseCode;
+    @Column(name = "status", nullable = false)
+    private String status;
 
-    @Column(name = "notes", columnDefinition = "TEXT")
-    private String notes;
+    @Column(name = "started_at")
+    private LocalDateTime startedAt;
 
-    @Column(name = "session_date")
-    private LocalDate sessionDate;
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
 
-    @Column(name = "start_time")
-    private LocalTime startTime;
+    @Column(name = "total_minutes", nullable = false)
+    private Integer totalMinutes;
 
-    @Column(name = "end_time")
-    private LocalTime endTime;
+    @OneToMany(mappedBy = "studySession", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<SessionActivity> activities;
 
-    @Column(name = "duration_minutes")
-    private Integer durationMinutes;
-
-    @Column(name = "focus_minutes")
-    private Integer focusMinutes;
-
-    @Column(name = "break_minutes")
-    private Integer breakMinutes;
-
-    @Column(name = "subjects")
-    private String subjects;
-
-    @Column(name = "is_template")
-    private Boolean isTemplate = false;
-
-    @Column(name = "template_source_id")
-    private Long templateSourceId;
+    @PrePersist
+    public void prePersist() {
+        if (status == null) {
+            status = "ACTIVE";
+        }
+        if (startedAt == null) {
+            startedAt = LocalDateTime.now();
+        }
+    }
 }

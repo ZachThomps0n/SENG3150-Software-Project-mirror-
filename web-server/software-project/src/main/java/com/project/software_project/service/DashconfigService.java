@@ -12,9 +12,9 @@ import com.project.software_project.dtos.DashconfigDto;
 import com.project.software_project.repositories.UserCoursesRepository;
 import com.project.software_project.repositories.UserEnrollmentReposistory;
 import com.project.software_project.entities.Course;
-import com.project.software_project.entities.UserCourses;
+// import com.project.software_project.entities.UserCourses;
 import com.project.software_project.entities.UserEnrollment;
-import com.project.software_project.infrastructure.canvas.CanvasSyncing;
+// import com.project.software_project.infrastructure.canvas.CanvasSyncing;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
