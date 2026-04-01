@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
 import com.openai.models.chat.completions.*;
+import com.project.software_project.entities.Assignment;
 import com.project.software_project.entities.Reflection;
 import com.project.software_project.infrastructure.storage.s3.S3Service;
 
@@ -147,6 +148,31 @@ public class OpenAIService {
 
         return null;
     }
+
+    public String assignmentSummary(List<Assignment> assignments) {
+        try {
+            StringBuilder combinedSummary = new StringBuilder();
+
+            for (int i = 0; i < assignments.size(); i++) {
+                Assignment assignment = assignments.get(i);
+
+                String summaryAssignment = "This is (" + (i+1) + " of " + assignments.size() + ") of assignments for this course: \n\n" +
+                "Assignment Name: "     + assignment.getAssessmentName()    + "\n" + 
+                "Due Date: "            + assignment.getDue_date()          + "\n" +
+                "Weighting: "           + assignment.getWeighting()         + "\n";
+                String summary = queryAssistant(summaryAssignment);
+
+                combinedSummary.append("Section ").append(i+1).append(":\n");
+                combinedSummary.append(summary).append("\n\n");
+            }
+            return combinedSummary.toString();
+        } catch (Exception e) {
+            log.error("Assignment AI summary error: ", e);
+        }
+
+        return null;
+    }
+
     
     //Helper method to chunk pdf texts, to better fit into chat contexts. We may loose some level of context though
     public List<String> splitIntoChunks(String text, int chunkSize) {

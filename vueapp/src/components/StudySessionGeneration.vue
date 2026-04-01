@@ -2,9 +2,6 @@
 import { computed, ref } from "vue";
 import { useStore } from "../store/store";
 import axios from "axios";
-import { useFileDownload } from "../helpers/downloadBlob";
-import router from "../router/router";
-import AIFloatingChart from "../components/AIFloatingChat.vue";
 
 type Energy = "Low" | "Medium" | "High";
 
@@ -24,6 +21,7 @@ type PlanItem = {
   notes?: string;
   key: string | null;
   fileName: string | null;
+  suggesstedDate?: Date | null;
 };
 
 const emit = defineEmits(["editDraft"]);
@@ -115,6 +113,7 @@ async function aiBuildSuggestion() {
     store.server + "/generate-session-suggestion",
     parameters,
   );
+
   suggestion.value = response.data.sessionItems;
   generated.value = true;
   loading.value = false;
@@ -130,56 +129,44 @@ function generate() {
     {
       activity: "Read/skim notes",
       duration: 10,
-      fileName: "Lecture_5.pdf",
-      key: "0dc043d0-7701-4db8-8a7c-2b8c910b3bcd-1773142019_171__Lecture_5.pdf",
+      fileName: "lecture08slides_(1).pdf",
+      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
       notes:
-        "Skim wireless network attack mitigation strategies to familiarize quickly.",
+        "Quickly skim through to identify key topics and areas needing focus.",
+      suggesstedDate: null,
     },
     {
       activity: "Summarise notes",
-      duration: 10,
-      fileName: "Lecture_5.pdf",
-      key: "0dc043d0-7701-4db8-8a7c-2b8c910b3bcd-1773142019_171__Lecture_5.pdf",
+      duration: 15,
+      fileName: "lecture08slides_(1).pdf",
+      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
       notes:
-        "Create a summary focusing on key wireless attack types and preventative measures.",
+        "Condense the main points into concise summaries for easier review.",
+      suggesstedDate: null,
     },
     {
       activity: "Flashcards",
-      duration: 8,
-      fileName: "Lecture_5.pdf",
-      key: "0dc043d0-7701-4db8-8a7c-2b8c910b3bcd-1773142019_171__Lecture_5.pdf",
-      notes:
-        "Generate flashcards for the wireless attack types and their respective mitigations.",
-    },
-    {
-      activity: "Read/skim notes",
-      duration: 8,
-      fileName: "lecture08slides_(1).pdf",
-      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
-      notes:
-        "Skim sorting algorithm definitions and methods to understand the foundations.",
-    },
-    {
-      activity: "Summarise notes",
       duration: 10,
       fileName: "lecture08slides_(1).pdf",
       key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
-      notes: "Summarise sorting algorithm applications and efficiency.",
+      notes: "Create flashcards for important concepts to reinforce learning.",
+      suggesstedDate: null,
     },
     {
       activity: "Practice questions",
-      duration: 10,
+      duration: 15,
       fileName: "lecture08slides_(1).pdf",
       key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
-      notes:
-        "Answer questions related to sorting algorithms to reinforce your understanding.",
+      notes: "Answer key questions from the material to test comprehension.",
+      suggesstedDate: null,
     },
     {
       activity: "Break/reset",
-      duration: 4,
-      fileName: null,
-      key: null,
-      notes: "Take a short break to refresh and reset.",
+      duration: 10,
+      fileName: "lecture08slides_(1).pdf",
+      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
+      notes: "Take a short break to recharge.",
+      suggesstedDate: null,
     },
   ];
   generated.value = true;
@@ -199,46 +186,46 @@ function editDraft() {
     </header>
 
     <section class="card panel">
-      <div class="controls">
+      <form @submit.prevent="generate">
         <!-- Add form checking for fields before generation -->
-        <label class="field">
-          <span>Duration (minutes)</span>
-          <input type="number" v-model="duration" min="10" max="180" />
-        </label>
+        <div class="controls">
+          <label class="field">
+            <span>Duration (minutes)</span>
+            <input type="number" v-model="duration" min="10" max="180" />
+          </label>
 
-        <label class="field">
-          <span>Energy level</span>
-          <select v-model="energy">
-            <option>Low</option>
-            <option>Medium</option>
-            <option>High</option>
-          </select>
-        </label>
+          <label class="field">
+            <span>Energy level</span>
+            <select v-model="energy">
+              <option>Low</option>
+              <option>Medium</option>
+              <option>High</option>
+            </select>
+          </label>
 
-        <label class="field" style="max-width: 250px">
-          <span>Course</span>
-          <select v-model="courseId" required>
-            <option v-for="course in userCourses" :value="course.course_id">
-              {{ course.course_code }}
-            </option>
-          </select>
-        </label>
+          <label class="field" style="max-width: 250px">
+            <span>Course</span>
+            <select v-model="courseId" required>
+              <option v-for="course in userCourses" :value="course.course_id">
+                {{ course.course_code }}
+              </option>
+            </select>
+          </label>
 
-        <label class="field grow">
-          <span>Goal / output</span>
-          <input
-            v-model="goal"
-            placeholder="e.g. Exam prep, Notes, Assignment"
-          />
-        </label>
+          <label class="field grow">
+            <span>Goal / output</span>
+            <input
+              v-model="goal"
+              placeholder="e.g. Exam prep, Notes, Assignment"
+            />
+          </label>
 
-        <button class="btn-primary" type="button" @click="generate">
-          Generate suggestion
-        </button>
-        <div v-if="loading" class="p-2">
-          <h4>This may take some, please do not change pages</h4>
+          <button class="btn-primary" type="submit">Generate suggestion</button>
+          <div v-if="loading" class="p-2">
+            <h4>This may take some, please do not change pages</h4>
+          </div>
         </div>
-      </div>
+      </form>
     </section>
     <section v-if="generated" class="card panel">
       <div class="topRow">

@@ -12,10 +12,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.project.software_project.dtos.StudySessionDto;
+import com.project.software_project.entities.Assignment;
 import com.project.software_project.entities.CourseContent;
 import com.project.software_project.entities.Reflection;
 import com.project.software_project.entities.UserContent;
 import com.project.software_project.infrastructure.openAI.dtos.StudySessionGenerationDto;
+import com.project.software_project.repositories.AssignmentRepository;
 import com.project.software_project.repositories.CourseContentRepository;
 import com.project.software_project.repositories.ReflectionRepository;
 import com.project.software_project.repositories.UserContentRepository;
@@ -27,7 +29,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @Service
 public class SessionGenerator {
 
-    private final String SESSION_SUGGESTION_FORMAT =   "[{\"activity\": null, \"notes\": null, \"duration\": 6, \"key\": \"<exact s3 key>\", \"fileName\": \"<exact file name>\"}, {...}]";
+    private final String SESSION_SUGGESTION_FORMAT = 
+        "[{\"activity\": null, \"notes\": null, \"duration\": 6, " +
+        "\"key\": \"<exact s3 key>\", \"fileName\": \"<exact file name>\", " +
+        "\"suggestedDate\": \"2026-01-01\"}, {...}]";;
     
     
     // "The make sure the response  JSON format has only " +
@@ -48,6 +53,9 @@ public class SessionGenerator {
     @Autowired
     private ReflectionRepository reflectionRepository;
 
+    @Autowired
+    private AssignmentRepository assignmentRepository;
+
     private static final Logger log = LoggerFactory.getLogger(SessionGenerator.class);
 
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -58,11 +66,19 @@ public class SessionGenerator {
         List<CourseContent> courseContent = courseContentRepository.findAllCourseById(request.getCourseId());
         List<UserContent> userContent = userContentRepository.findByUserIDAndCourseId(request.getUserId(), request.getCourseId());
         List<Reflection> reflection = reflectionRepository.findByUserUserIdOrderByCreatedAtDesc(request.getUserId());
+        List<Assignment> courseAssignments = assignmentRepository.findAllByCourseId(request.getCourseId());
 
         List<String> s3Keys = Stream.concat(
             courseContent.stream().map(CourseContent::getS3Key),
             userContent.stream().map(UserContent::getS3Key)
         ).toList();
+
+        
+        //AI response cleaning preparing for JSON format through objectMapper
+        String fileSummaries = openAIService.fileHandlingSummaries(s3Keys);
+        String reflectionSummaries = openAIService.reflectionSummary(reflection);
+
+        String assignmentSummaries = openAIService.assignmentSummary(courseAssignments).replace("%", "%%");
 
         String prompt = """
             You are a study assistant tool helping a student plan their study session.
@@ -71,6 +87,9 @@ public class SessionGenerator {
             - Total duration: %d minutes (do not exceed this)
             - Energy level: %s
             - Goal: %s
+
+            STUDENT ASSIGNMENTS (Some assignments may have already been completed if todays date is past the due date):
+            - Assignment Summaries: %s
             
             AVAILABLE ACTIVITY TYPES (use only these for the activity field):
             - Read/skim notes
@@ -95,6 +114,7 @@ public class SessionGenerator {
             - Each task should have a single sentence under notes
             - Total duration of all tasks must not exceed %d minutes
             - Return ONLY raw JSON, no markdown, no backticks
+            - Suggest a date for this study session to be completed.
             
             RESPONSE FORMAT:
             %s
@@ -102,14 +122,12 @@ public class SessionGenerator {
                 request.getDuration(),
                 request.getEnergy(),
                 request.getGoal(),
+                assignmentSummaries,
                 request.getDuration(),
                 SESSION_SUGGESTION_FORMAT
             );
 
 
-        //AI response cleaning preparing for JSON format through objectMapper
-        String fileSummaries = openAIService.fileHandlingSummaries(s3Keys);
-        String reflectionSummaries = openAIService.reflectionSummary(reflection);
 
         String combinedSummaries = "File Summaries: \n" + fileSummaries + "reflection Summaries: \n"  + reflectionSummaries;
 
