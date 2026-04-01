@@ -10,6 +10,10 @@ import com.project.software_project.entities.User;
 
 @Repository
 public interface StudySessionRepository extends JpaRepository<StudySession, Long> {
+<<<<<<< HEAD
+=======
+    // List<StudySession> findByUserAndIsTemplate(User user, Boolean isTemplate);
+>>>>>>> 54e89e8 (Adjust study sessions to better suite our requirements and defintions, and save AI suggesstions into the DB)
 
     List<StudySession> findByUser(User user);
 

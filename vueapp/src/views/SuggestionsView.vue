@@ -47,6 +47,7 @@ const suggestion = ref<PlanItem[]>();
 
 const generateSession = ref<boolean>(true);
 const draftPlan = ref<boolean>(false);
+const courseId = ref<number>(-1);
 
 const activityBlocks = computed<ActivityBlock[]>(() => {
   if (!suggestion.value) return [];
@@ -69,8 +70,9 @@ function applyToDraft() {
   // alert("Applied to draft (hook up to Session Builder next).");
 }
 
-async function toggleViewToEditing(newSuggestion: PlanItem[]) {
+async function toggleViewToEditing(newSuggestion: PlanItem[], cId: number) {
   suggestion.value = newSuggestion;
+  courseId.value = cId;
   generateSession.value = false;
 
   await nextTick(); //Give the DOM time to update
@@ -84,7 +86,10 @@ async function toggleViewToEditing(newSuggestion: PlanItem[]) {
     <StudySessionGeneration @edit-draft="toggleViewToEditing" />
   </div>
   <div v-if="draftPlan && suggestion != null">
-    <StudySessionDraftEditing :activityBlocks="activityBlocks" />
+    <StudySessionDraftEditing
+      :activityBlocks="activityBlocks"
+      :courseId="courseId"
+    />
   </div>
 
   <AIFloatingChart />

@@ -33,6 +33,9 @@ export const useStore = defineStore("main", {
     userId: (state) => {
       return state.userID;
     },
+    getServer: (state) => {
+      return state.server;
+    },
   },
   actions: {
     //Pull actual user ID once user it logged in.

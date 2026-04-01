@@ -7,7 +7,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import com.project.software_project.dtos.StudySessionDto;
-import com.project.software_project.infrastructure.openAI.SessionGenerator;
 import com.project.software_project.service.StudySessionService;
 
 import lombok.RequiredArgsConstructor;
@@ -17,12 +16,13 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class StudySessionController {
 
-    private final StudySessionService studySessionService;
+    @Autowired
+    private StudySessionService studySessionService;
 
 
-
-    @PostMapping
+    @PostMapping("/createSession")
     public ResponseEntity<?> createSession(@RequestBody StudySessionDto.CreateRequest request) {
+        System.out.println(request);
         return studySessionService.createSession(request);
     }
 
@@ -33,25 +33,25 @@ public class StudySessionController {
         request.setSessionId(id);
         return studySessionService.updateSession(request);
     }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteSession(
-            @PathVariable("id") Long id,
-            @RequestParam Long userId) {
-        return studySessionService.deleteSession(id, userId);
-    }
-
+    
     @GetMapping
     public ResponseEntity<List<StudySessionDto.Response>> listSessions(@RequestParam Long userId) {
         return studySessionService.listSessionsForUser(userId);
     }
 
+<<<<<<< HEAD
     @GetMapping("/{id}")
     public ResponseEntity<StudySessionDto.Response> getSessionById(
             @PathVariable("id") Long id,
             @RequestParam Long userId) {
         return studySessionService.getSessionById(id, userId);
     }
+=======
+    // @GetMapping("/templates")
+    // public ResponseEntity<List<StudySessionDto.Response>> listTemplates(@RequestParam Long userId) {
+    //     return studySessionService.listTemplatesForUser(userId);
+    // }
+>>>>>>> 54e89e8 (Adjust study sessions to better suite our requirements and defintions, and save AI suggesstions into the DB)
 
     @PostMapping("/{id}/complete")
     public ResponseEntity<?> completeSession(
@@ -59,6 +59,12 @@ public class StudySessionController {
             @RequestParam Long userId) {
         return studySessionService.completeSession(id, userId);
     }
-
+    
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteSession(
+            @PathVariable("id") Long id,
+            @RequestParam Long userId) {
+        return studySessionService.deleteSession(id, userId);
+    }
 
 }

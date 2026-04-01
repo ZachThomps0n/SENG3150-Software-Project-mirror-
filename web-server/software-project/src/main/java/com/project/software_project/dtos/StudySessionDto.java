@@ -18,12 +18,27 @@ public class StudySessionDto {
     @Data
     public static class CreateRequest {
         private Long userId;
+<<<<<<< HEAD
         private Long planId;
         private String title;
         private String status;
         private LocalDateTime startedAt;
         private LocalDateTime completedAt;
         private Integer totalMinutes;
+=======
+        private String name;
+        private Long courseId;
+        private String notes;
+        private LocalDate sessionDate;
+        private LocalTime startTime;
+        private LocalTime endTime;
+        private Integer durationMinutes;
+        // private Integer focusMinutes;
+        private Integer breakMinutes;
+        // private List<String> subjects;
+        // private Long templateSourceId;
+        // private Boolean saveAsTemplate;
+>>>>>>> 54e89e8 (Adjust study sessions to better suite our requirements and defintions, and save AI suggesstions into the DB)
     }
 
     @Data

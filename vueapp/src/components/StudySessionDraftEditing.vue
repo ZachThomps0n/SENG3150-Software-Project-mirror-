@@ -5,6 +5,8 @@ import { useStudySessionsStore } from "../store/StudySessionStore";
 import StudySessionForm from "../components/StudySessionForm.vue";
 import type { StudySession } from "../types/StudySession";
 import { validateLocaleAndSetLanguage } from "typescript";
+import axios from "axios";
+import { useStore } from "../store/store";
 
 type Energy = "Low" | "Medium" | "High";
 
@@ -34,13 +36,14 @@ type ActivityBlock = {
 
 const props = defineProps<{
   activityBlocks: ActivityBlock[];
+  courseId: number;
 }>();
 
 const filteredActivities = ref<ActivityBlock[]>([...props.activityBlocks]);
 
 const route = useRoute();
-const router = useRouter();
 const store = useStudySessionsStore();
+const mainStore = useStore();
 
 const userId = 1;
 const sessionId = Number(route.params.id);
@@ -51,6 +54,8 @@ const error = ref<string | null>(null);
 
 const newActivityName = ref("");
 const newActivityMinutes = ref<number | null>(10);
+
+const server = mainStore.server;
 
 const session = computed<StudySession | undefined>(() =>
   store.sessions.find((s) => s.id === sessionId),
@@ -68,21 +73,20 @@ watch(
 );
 
 const initialData = computed(() => {
-  if (!session.value) return undefined;
-
+  //   if (!props.courseId) return undefined;
+  console.log(props.courseId);
   return {
-    userId: session.value.userId,
-    name: session.value.name,
-    courseCode: session.value.courseCode,
-    notes: session.value.notes ?? "",
-    sessionDate: session.value.sessionDate,
-    startTime: session.value.startTime ?? "",
-    endTime: session.value.endTime ?? "",
-    durationMinutes: session.value.durationMinutes ?? null,
-    focusMinutes: session.value.focusMinutes ?? 25,
-    breakMinutes: session.value.breakMinutes ?? 5,
-    subjects: session.value.subjects ?? [],
-    saveAsTemplate: false,
+    userId: mainStore.userId,
+    sessionName: "",
+    courseId: props.courseId,
+    // notes: "",
+    // Recommended values from AI
+    // sessionDate: session.value.sessionDate ?? "",
+    // startTime: session.value.startTime ?? "",
+    // endTime: session.value.endTime ?? "",
+    // durationMinutes: session.value.durationMinutes ?? null,
+    // breakMinutes: session.value.breakMinutes ?? 5,
+    // saveAsTemplate: false,
   };
 });
 
@@ -107,42 +111,63 @@ async function loadSession() {
 
 async function handleUpdate(payload: {
   userId: number;
-  name: string;
-  courseCode: string;
+  sessionName: string;
+  courseId: number;
   notes?: string;
   sessionDate: string;
   startTime?: string | null;
   endTime?: string | null;
   durationMinutes?: number | null;
-  focusMinutes?: number | null;
   breakMinutes?: number | null;
-  subjects: string[];
-  saveAsTemplate?: boolean;
 }) {
   try {
-    saving.value = true;
-    error.value = null;
+    console.log(payload);
 
-    await store.updateSession(sessionId, {
-      userId,
-      name: payload.name,
-      courseCode: payload.courseCode,
+    const parameters = {
+      userId: payload.userId,
+      name: payload.sessionName,
+      courseId: payload.courseId,
       notes: payload.notes,
       sessionDate: payload.sessionDate,
-      startTime: payload.startTime ?? undefined,
-      endTime: payload.endTime ?? undefined,
-      durationMinutes: payload.durationMinutes ?? undefined,
-      focusMinutes: payload.focusMinutes ?? undefined,
-      breakMinutes: payload.breakMinutes ?? undefined,
-      subjects: payload.subjects,
-    });
+      startTime: payload.startTime,
+      endTime: payload.endTime,
+      durationMinutes: payload.durationMinutes,
+      breakMinutes: payload.breakMinutes,
+    };
 
-    router.push("/dashboard");
-  } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : "Failed to update session.";
-  } finally {
-    saving.value = false;
+    const response = await axios.post(
+      server + "/study-sessions/createSession",
+      parameters,
+    );
+    console.log(response.data);
+  } catch (e) {
+    console.error(e);
   }
+
+  //   try {
+  //     saving.value = true;
+  //     error.value = null;
+
+  //     await store.updateSession(sessionId, {
+  //       userId,
+  //       name: payload.name,
+  //       courseCode: payload.courseCode,
+  //       notes: payload.notes,
+  //       sessionDate: payload.sessionDate,
+  //       startTime: payload.startTime ?? undefined,
+  //       endTime: payload.endTime ?? undefined,
+  //       durationMinutes: payload.durationMinutes ?? undefined,
+  //       focusMinutes: payload.focusMinutes ?? undefined,
+  //       breakMinutes: payload.breakMinutes ?? undefined,
+  //       subjects: payload.subjects,
+  //     });
+
+  //     router.push("/dashboard");
+  //   } catch (e: unknown) {
+  //     error.value = e instanceof Error ? e.message : "Failed to update session.";
+  //   } finally {
+  //     saving.value = false;
+  //   }
 }
 
 function moveUp(index: number) {

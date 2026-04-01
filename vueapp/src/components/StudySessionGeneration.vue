@@ -187,7 +187,7 @@ function generate() {
 }
 
 function editDraft() {
-  emit("editDraft", suggestion.value);
+  emit("editDraft", suggestion.value, courseId.value);
 }
 </script>
 
@@ -200,6 +200,7 @@ function editDraft() {
 
     <section class="card panel">
       <div class="controls">
+        <!-- Add form checking for fields before generation -->
         <label class="field">
           <span>Duration (minutes)</span>
           <input type="number" v-model="duration" min="10" max="180" />
@@ -216,7 +217,7 @@ function editDraft() {
 
         <label class="field" style="max-width: 250px">
           <span>Course</span>
-          <select v-model="courseId">
+          <select v-model="courseId" required>
             <option v-for="course in userCourses" :value="course.course_id">
               {{ course.course_code }}
             </option>

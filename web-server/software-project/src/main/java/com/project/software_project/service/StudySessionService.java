@@ -4,13 +4,16 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.project.software_project.dtos.StudySessionDto;
+import com.project.software_project.entities.Course;
 import com.project.software_project.entities.StudySession;
 import com.project.software_project.entities.User;
+import com.project.software_project.repositories.CourseRepository;
 import com.project.software_project.repositories.StudySessionRepository;
 import com.project.software_project.repositories.UserRepository;
 
@@ -20,8 +23,14 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class StudySessionService {
 
-    private final StudySessionRepository studySessionRepository;
-    private final UserRepository userRepository;
+    @Autowired
+    private StudySessionRepository studySessionRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private CourseRepository courseRepository;
 
     private StudySessionDto.Response toResponse(StudySession session) {
         StudySessionDto.Response response = new StudySessionDto.Response();

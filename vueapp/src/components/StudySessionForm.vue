@@ -2,13 +2,13 @@
   <form class="study-session-form" @submit.prevent="onSubmit">
     <div>
       <label>Session Name *</label>
-      <input v-model="form.name" required />
+      <input v-model="form.sessionName" required />
     </div>
 
-    <div>
+    <!-- <div>
       <label>Course Code *</label>
       <input v-model="form.courseCode" required placeholder="COMP2230" />
-    </div>
+    </div> -->
 
     <div>
       <label>Date *</label>
@@ -24,8 +24,7 @@
       <label>End Time *</label>
       <input type="time" v-model="form.endTime" required />
     </div>
-
-    <div>
+    <!-- <div>
       <label>Focus Time (minutes) *</label>
       <input
         type="number"
@@ -33,7 +32,7 @@
         min="1"
         required
       />
-    </div>
+    </div> -->
 
     <div>
       <label>Break Time (minutes) *</label>
@@ -45,22 +44,22 @@
       />
     </div>
 
-    <div>
+    <!-- <div>
       <label>Subjects (comma separated)</label>
       <input v-model="subjectsInput" placeholder="Algorithms, Revision" />
-    </div>
+    </div> -->
 
     <div>
       <label>Notes</label>
       <textarea v-model="form.notes" />
     </div>
 
-    <div class="form-actions">
+    <!-- <div class="form-actions">
       <label>
         <input type="checkbox" v-model="form.saveAsTemplate" />
         Save this as a reusable template
       </label>
-    </div>
+    </div> -->
 
     <button type="submit">
       {{ isEditMode ? "Save Changes" : "Create Session" }}
@@ -73,22 +72,22 @@ import { computed, ref, watch } from "vue";
 
 interface FormData {
   userId: number;
-  name: string;
-  courseCode: string;
+  sessionName: string;
+  courseId: number;
   notes?: string;
   sessionDate: string;
   startTime?: string | null;
   endTime?: string | null;
   durationMinutes?: number | null;
-  focusMinutes?: number | null;
+  // focusMinutes?: number | null;
   breakMinutes?: number | null;
-  subjects: string[];
-  saveAsTemplate?: boolean;
+  // subjects: string[];
+  // saveAsTemplate?: boolean;
 }
 
 const props = defineProps<{
   userId: number;
-  initialData?: Partial<FormData>;
+  initialData: Partial<FormData>;
 }>();
 
 const emit = defineEmits<{
@@ -99,28 +98,28 @@ const isEditMode = computed(() => !!props.initialData);
 
 const form = ref<FormData>({
   userId: props.userId,
-  name: props.initialData?.name ?? "",
-  courseCode: props.initialData?.courseCode ?? "",
+  sessionName: props.initialData?.sessionName ?? "",
+  courseId: props.initialData?.courseId ?? -1,
   notes: props.initialData?.notes ?? "",
   sessionDate:
     props.initialData?.sessionDate ?? new Date().toISOString().slice(0, 10),
   startTime: props.initialData?.startTime ?? "",
   endTime: props.initialData?.endTime ?? "",
   durationMinutes: props.initialData?.durationMinutes ?? null,
-  focusMinutes: props.initialData?.focusMinutes ?? 25,
+  // focusMinutes: props.initialData?.focusMinutes ?? 25,
   breakMinutes: props.initialData?.breakMinutes ?? 5,
-  subjects: props.initialData?.subjects ?? [],
-  saveAsTemplate: props.initialData?.saveAsTemplate ?? false,
+  // subjects: props.initialData?.subjects ?? [],
+  // saveAsTemplate: props.initialData?.saveAsTemplate ?? false,
 });
 
-const subjectsInput = ref(form.value.subjects.join(", "));
+// const subjectsInput = ref(form.value.subjects.join(", "));
 
-watch(subjectsInput, (val) => {
-  form.value.subjects = val
-    .split(",")
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
-});
+// watch(subjectsInput, (val) => {
+//   form.value.subjects = val
+//     .split(",")
+//     .map((s) => s.trim())
+//     .filter((s) => s.length > 0);
+// });
 
 function calcDuration(start?: string | null, end?: string | null) {
   if (!start || !end) return null;

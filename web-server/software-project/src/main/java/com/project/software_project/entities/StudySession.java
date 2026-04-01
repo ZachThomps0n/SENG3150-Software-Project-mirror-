@@ -31,8 +31,17 @@ public class StudySession {
     @Column(name = "title", nullable = false)
     private String title;
 
+<<<<<<< HEAD
     @Column(name = "status", nullable = false)
     private String status;
+=======
+    // @Column(name = "course_code", nullable = false)
+    // private String courseCode;
+
+    @ManyToOne
+    @JoinColumn(name = "course_id")
+    private Course course;
+>>>>>>> 54e89e8 (Adjust study sessions to better suite our requirements and defintions, and save AI suggesstions into the DB)
 
     @Column(name = "started_at")
     private LocalDateTime startedAt;
@@ -46,6 +55,7 @@ public class StudySession {
     @OneToMany(mappedBy = "studySession", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SessionActivity> activities;
 
+<<<<<<< HEAD
     @PrePersist
     public void prePersist() {
         if (status == null) {
@@ -55,4 +65,23 @@ public class StudySession {
             startedAt = LocalDateTime.now();
         }
     }
+=======
+    @Column(name = "duration_minutes")
+    private Integer durationMinutes;
+
+    // @Column(name = "focus_minutes")
+    // private Integer focusMinutes;
+
+    @Column(name = "break_minutes")
+    private Integer breakMinutes;
+
+    // @Column(name = "subjects")
+    // private String subjects;
+
+    // @Column(name = "is_template")
+    // private Boolean isTemplate = false;
+
+    // @Column(name = "template_source_id")
+    // private Long templateSourceId;
+>>>>>>> 54e89e8 (Adjust study sessions to better suite our requirements and defintions, and save AI suggesstions into the DB)
 }
