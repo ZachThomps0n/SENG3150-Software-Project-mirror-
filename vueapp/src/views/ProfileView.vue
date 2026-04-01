@@ -83,7 +83,7 @@ onMounted(() => {
           <h1>{{ fullName }}</h1>
           <p class="email">{{ email }}</p>
           <span class="badge">{{ provider }} Account</span>
-          <!-- <p v-if="userId" class="meta">User ID: {{ userId }}</p> -->
+           <p v-if="userId" class="meta">User ID: {{ userId }}</p> 
         </div>
       </div>
 

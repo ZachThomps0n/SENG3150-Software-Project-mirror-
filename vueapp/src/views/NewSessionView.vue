@@ -1,5 +1,52 @@
 <script setup lang="ts">
-import StudySessionList from "../components/StudySessionList.vue";
+import { ref } from "vue";
+import { useRouter } from "vue-router";
+
+const router = useRouter();
+
+const userId = 1;
+
+const duration = ref<number>(60);
+const energyLevel = ref<string>("Medium");
+const goal = ref<string>("Exam prep");
+
+const loading = ref(false);
+const error = ref<string | null>(null);
+
+async function createManualSession() {
+  try {
+    error.value = null;
+
+    const res = await fetch("http://localhost:8080/api/study-sessions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        userId: 1,
+        planId: null,
+        title: "New Session",
+        status: "ACTIVE",
+        totalMinutes: 60,
+      }),
+    });
+
+    if (!res.ok) {
+      const msg = await res.text();
+      throw new Error(msg || "Failed to create session.");
+    }
+
+    const created = await res.json();
+
+    router.push(`/sessions/${created.sessionId}/edit`);
+  } catch (e: any) {
+    error.value = e.message;
+  }
+}
+
+function goToAiSuggestions() {
+  router.push("/suggestions");
+}
 </script>
 
 <template>
@@ -17,32 +64,34 @@ import StudySessionList from "../components/StudySessionList.vue";
       <div class="grid">
         <div class="field">
           <label>Duration (minutes)</label>
-          <input class="input" type="number" value="60" />
+          <input class="input" type="number" v-model.number="duration" min="1" />
         </div>
 
         <div class="field">
           <label>Energy level</label>
-          <select class="input">
+          <select class="input" v-model="energyLevel">
             <option>Low</option>
-            <option selected>Medium</option>
+            <option>Medium</option>
             <option>High</option>
           </select>
         </div>
 
         <div class="field grid-span">
           <label>Goal / output</label>
-          <input class="input" type="text" value="Exam prep" />
+          <input class="input" type="text" v-model="goal" />
         </div>
       </div>
 
-      <div class="actions">
-        <RouterLink class="btn-primary" to="/suggestions">
-          Use AI Suggestions
-        </RouterLink>
+      <div v-if="error" class="error">
+        {{ error }}
+      </div>
 
-        <RouterLink class="btn-ghost" to="/sessions/1/edit">
-          Create Manually
-        </RouterLink>
+      <div class="actions">
+        <button class="btn-primary" type="button" @click="goToAiSuggestions">
+          Use AI Suggestions
+        </button>
+
+        <button class="btn-ghost" @click="createManualSession"> Create Manually</button>
       </div>
     </section>
   </main>
@@ -136,6 +185,15 @@ select.input option {
   color: #0f172a;
 }
 
+.error {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.4);
+  border: 1px solid rgba(254, 202, 202, 0.35);
+}
+
 .actions {
   display: flex;
   gap: 10px;
@@ -153,6 +211,8 @@ select.input option {
   text-decoration: none;
   background: #ffffff;
   color: #0b3a8a;
+  border: none;
+  cursor: pointer;
   transition: background 0.15s ease, transform 0.15s ease;
 }
 
@@ -172,11 +232,17 @@ select.input option {
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
   transition: background 0.15s ease, transform 0.15s ease;
 }
 
 .btn-ghost:hover {
   background: rgba(255, 255, 255, 0.2);
   transform: translateY(-1px);
+}
+
+.btn-ghost:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 </style>
