@@ -9,7 +9,7 @@ import lombok.*;
 @NoArgsConstructor
 @Builder
 @Entity
-@Table(name = "session_activities", catalog = "user_information")
+@Table(name = "session_activities")
 public class SessionActivity {
 
     @Id

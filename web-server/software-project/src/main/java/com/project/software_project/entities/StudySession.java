@@ -12,7 +12,7 @@ import lombok.*;
 @NoArgsConstructor
 @Builder
 @Entity
-@Table(name = "study_sessions", catalog = "user_information")
+@Table(name = "study_sessions")
 public class StudySession {
 
     @Id
@@ -20,8 +20,8 @@ public class StudySession {
     @Column(name = "session_id")
     private Long sessionId;
 
-    @ManyToOne
-    @JoinColumn(name = "plan_id")
+   // Optional plan association for session templates
+    @Column(name = "plan_id")
     private Long planId;
 
     @ManyToOne
