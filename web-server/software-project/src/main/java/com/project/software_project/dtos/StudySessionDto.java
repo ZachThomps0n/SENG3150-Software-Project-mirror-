@@ -1,6 +1,13 @@
 package com.project.software_project.dtos;
 
+<<<<<<< HEAD
 import java.time.LocalDateTime;
+=======
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
+>>>>>>> 88f14f6 (Study session writting, matched DS with group with required additions (Course))
 
 import lombok.Data;
 
@@ -14,10 +21,10 @@ public class StudySessionDto {
         private String energy;
         private String goal;
     }
-
-    @Data
+ @Data
     public static class CreateRequest {
         private Long userId;
+<<<<<<< HEAD
 <<<<<<< HEAD
         private Long planId;
         private String title;
@@ -39,6 +46,15 @@ public class StudySessionDto {
         // private Long templateSourceId;
         // private Boolean saveAsTemplate;
 >>>>>>> 54e89e8 (Adjust study sessions to better suite our requirements and defintions, and save AI suggesstions into the DB)
+=======
+        private Long planId;
+        private Long courseId;
+        private String title;
+        private String status;
+        private LocalDateTime startedAt;
+        private LocalDateTime completedAt;
+        private Integer totalMinutes;
+>>>>>>> 88f14f6 (Study session writting, matched DS with group with required additions (Course))
     }
 
     @Data
@@ -54,6 +70,21 @@ public class StudySessionDto {
 
     @Data
     public static class Response {
+<<<<<<< HEAD
+=======
+        private Long sessionId;
+        private Long planId;
+        private Long userId;
+        private String title;
+        private String status;
+        private LocalDateTime startedAt;
+        private LocalDateTime completedAt;
+        private Integer totalMinutes;
+    }
+
+    @Data
+    public static class TemplateCreateRequest {
+>>>>>>> 88f14f6 (Study session writting, matched DS with group with required additions (Course))
         private Long sessionId;
         private Long planId;
         private Long userId;

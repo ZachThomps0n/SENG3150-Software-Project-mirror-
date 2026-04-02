@@ -72,6 +72,16 @@ watch(
   { immediate: true },
 );
 
+const sessionTotalDuration = computed(() => {
+  var duration = 0;
+
+  props.activityBlocks.forEach((a: ActivityBlock) => {
+    duration += a.minutes
+  });
+
+  return duration;
+})
+
 const initialData = computed(() => {
   //   if (!props.courseId) return undefined;
   console.log(props.courseId);
@@ -79,12 +89,12 @@ const initialData = computed(() => {
     userId: mainStore.userId,
     sessionName: "",
     courseId: props.courseId,
+    durationMinutes: sessionTotalDuration.value ,
     // notes: "",
     // Recommended values from AI
     // sessionDate: session.value.sessionDate ?? "",
     // startTime: session.value.startTime ?? "",
     // endTime: session.value.endTime ?? "",
-    // durationMinutes: session.value.durationMinutes ?? null,
     // breakMinutes: session.value.breakMinutes ?? 5,
     // saveAsTemplate: false,
   };
@@ -125,14 +135,14 @@ async function handleUpdate(payload: {
 
     const parameters = {
       userId: payload.userId,
-      name: payload.sessionName,
-      courseId: payload.courseId,
+      planId: 1,
+      courseId: props.courseId,
+      title: payload.sessionName,
+      status: "ACTIVE",
       notes: payload.notes,
-      sessionDate: payload.sessionDate,
-      startTime: payload.startTime,
-      endTime: payload.endTime,
-      durationMinutes: payload.durationMinutes,
-      breakMinutes: payload.breakMinutes,
+      startedAt: payload.startTime,
+      totalMinutes: sessionTotalDuration.value + (payload.breakMinutes  ?? 0),
+      // breakMinutes: payload.breakMinutes,
     };
 
     const response = await axios.post(

@@ -10,19 +10,19 @@
       <input v-model="form.courseCode" required placeholder="COMP2230" />
     </div> -->
 
-    <div>
+    <!-- <div>
       <label>Date *</label>
       <input type="date" v-model="form.sessionDate" required />
-    </div>
+    </div> -->
 
     <div>
       <label>Start Time *</label>
-      <input type="time" v-model="form.startTime" required />
+      <input type="datetime-local" v-model="form.startTime" required />
     </div>
 
     <div>
       <label>End Time *</label>
-      <input type="time" v-model="form.endTime" required />
+      <input type="datetime-local" v-model="form.endTime"/>
     </div>
     <!-- <div>
       <label>Focus Time (minutes) *</label>
