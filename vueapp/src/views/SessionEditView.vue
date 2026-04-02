@@ -32,13 +32,13 @@ const sessionId = Number(route.params.id);
 const loading = ref(true);
 const saving = ref(false);
 const error = ref<string | null>(null);
+const success = ref<string | null>(null);
 
 const session = ref<StudySession | null>(null);
 const activities = ref<SessionActivity[]>([]);
 
 const title = ref("");
 const status = ref("ACTIVE");
-const totalMinutes = ref<number | null>(null);
 
 const newActivityName = ref("");
 const newActivityMinutes = ref<number | null>(10);
@@ -48,10 +48,15 @@ const sortedActivities = computed(() =>
   [...activities.value].sort((a, b) => a.activityOrder - b.activityOrder),
 );
 
+const totalMinutes = computed(() =>
+  activities.value.reduce((sum, activity) => sum + activity.durationMinutes, 0),
+);
+
 async function loadSession() {
   try {
     loading.value = true;
     error.value = null;
+    success.value = null;
 
     const sessionRes = await fetch(
       `http://localhost:8080/api/study-sessions/${sessionId}?userId=${userId}`,
@@ -66,7 +71,6 @@ async function loadSession() {
 
     title.value = sessionData.title;
     status.value = sessionData.status;
-    totalMinutes.value = sessionData.totalMinutes;
 
     const activitiesRes = await fetch(
       `http://localhost:8080/api/session-activities?sessionId=${sessionId}`,
@@ -78,8 +82,8 @@ async function loadSession() {
 
     const activityData = await activitiesRes.json();
     activities.value = activityData.map((item: SessionActivity) => ({
-  ...item,
-  note: item.note ?? null,
+      ...item,
+      note: item.note ?? null,
     }));
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "Failed to load session.";
@@ -92,6 +96,7 @@ async function saveSession() {
   try {
     saving.value = true;
     error.value = null;
+    success.value = null;
 
     const res = await fetch(
       `http://localhost:8080/api/study-sessions/${sessionId}`,
@@ -114,7 +119,7 @@ async function saveSession() {
       throw new Error("Failed to update session.");
     }
 
-    router.push(`/sessions/${sessionId}/summary`);
+    success.value = "Session saved.";
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "Failed to update session.";
   } finally {
@@ -122,12 +127,28 @@ async function saveSession() {
   }
 }
 
+async function saveAsPlan() {
+  try {
+    await saveSession();
+    success.value = "Session saved as a reusable plan setup.";
+  } catch {
+    error.value = "Failed to save as plan.";
+  }
+}
+
 async function addActivity() {
-  if (!newActivityName.value.trim() || !newActivityMinutes.value || newActivityMinutes.value <= 0) {
+  if (
+    !newActivityName.value.trim() ||
+    !newActivityMinutes.value ||
+    newActivityMinutes.value <= 0
+  ) {
     return;
   }
 
   try {
+    error.value = null;
+    success.value = null;
+
     const nextOrder =
       activities.value.length > 0
         ? Math.max(...activities.value.map((a) => a.activityOrder)) + 1
@@ -154,9 +175,11 @@ async function addActivity() {
 
     const saved: SessionActivity = await res.json();
     activities.value.push({
-   ...saved,
-    note: saved.note ?? null,
-   });
+      ...saved,
+      note: saved.note ?? null,
+    });
+
+    await saveSessionSilently();
 
     newActivityName.value = "";
     newActivityMinutes.value = 10;
@@ -168,6 +191,9 @@ async function addActivity() {
 
 async function removeActivity(id: number) {
   try {
+    error.value = null;
+    success.value = null;
+
     const res = await fetch(`http://localhost:8080/api/session-activities/${id}`, {
       method: "DELETE",
     });
@@ -177,12 +203,29 @@ async function removeActivity(id: number) {
     }
 
     activities.value = activities.value.filter((a) => a.sessionActivityId !== id);
+    await saveSessionSilently();
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "Failed to remove activity.";
   }
 }
 
-function moveUp(index: number) {
+async function saveSessionSilently() {
+  await fetch(`http://localhost:8080/api/study-sessions/${sessionId}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      sessionId,
+      userId,
+      title: title.value,
+      status: status.value,
+      totalMinutes: totalMinutes.value,
+    }),
+  });
+}
+
+async function moveUp(index: number) {
   if (index <= 0) return;
 
   const reordered = [...sortedActivities.value];
@@ -201,7 +244,7 @@ function moveUp(index: number) {
   }));
 }
 
-function moveDown(index: number) {
+async function moveDown(index: number) {
   if (index >= sortedActivities.value.length - 1) return;
 
   const reordered = [...sortedActivities.value];
@@ -220,6 +263,10 @@ function moveDown(index: number) {
   }));
 }
 
+function startFocusMode() {
+  router.push(`/focus/${sessionId}`);
+}
+
 onMounted(loadSession);
 </script>
 
@@ -228,7 +275,7 @@ onMounted(loadSession);
     <div class="edit-session-header">
       <h1 class="page-title">Edit Session</h1>
       <p class="page-subtitle">
-        Update the session details and activity order before starting focus mode.
+        Update the session details, add activities, and reorder them before starting focus mode.
       </p>
     </div>
 
@@ -258,52 +305,23 @@ onMounted(loadSession);
 
         <div class="field">
           <label>Total Minutes</label>
-          <input v-model.number="totalMinutes" class="input" type="number" min="1" />
+          <input class="input" type="number" :value="totalMinutes" readonly />
         </div>
 
         <div class="actions">
           <button class="btn-primary" type="button" @click="saveSession">
             Save Session
           </button>
-          <RouterLink class="btn-ghost" :to="`/focus/${sessionId}`">
+          <button class="btn-secondary" type="button" @click="saveAsPlan">
+            Save as Plan
+          </button>
+          <button class="btn-ghost" type="button" @click="startFocusMode">
             Start Focus Mode
-          </RouterLink>
+          </button>
         </div>
 
         <div v-if="saving" class="info">Saving changes...</div>
-      </section>
-
-      <section class="panel">
-        <h2>Activity Order</h2>
-        <p class="panel-subtitle">
-          Reorder and manage the session activities.
-        </p>
-
-        <ul class="activity-list">
-          <li
-            v-for="(block, index) in sortedActivities"
-            :key="block.sessionActivityId"
-            class="activity-item"
-          >
-            <div class="activity-main">
-              <div class="activity-name">{{ block.activityName }}</div>
-              <div class="activity-meta">{{ block.durationMinutes }} min</div>
-              <div v-if="block.note" class="activity-note">{{ block.note }}</div>
-            </div>
-
-            <div class="activity-actions">
-              <button type="button" class="small-btn" @click="moveUp(index)">↑</button>
-              <button type="button" class="small-btn" @click="moveDown(index)">↓</button>
-              <button
-                type="button"
-                class="small-btn danger"
-                @click="removeActivity(block.sessionActivityId)"
-              >
-                Remove
-              </button>
-            </div>
-          </li>
-        </ul>
+        <div v-if="success" class="success">{{ success }}</div>
       </section>
 
       <section class="edit-card">
@@ -343,6 +361,39 @@ onMounted(loadSession);
           Add Activity
         </button>
       </section>
+
+      <section class="panel">
+        <h2>Activity Order</h2>
+        <p class="panel-subtitle">
+          Reorder and manage the session activities.
+        </p>
+
+        <ul class="activity-list">
+          <li
+            v-for="(block, index) in sortedActivities"
+            :key="block.sessionActivityId"
+            class="activity-item"
+          >
+            <div class="activity-main">
+              <div class="activity-name">{{ block.activityName }}</div>
+              <div class="activity-meta">{{ block.durationMinutes }} min</div>
+              <div v-if="block.note" class="activity-note">{{ block.note }}</div>
+            </div>
+
+            <div class="activity-actions">
+              <button type="button" class="small-btn" @click="moveUp(index)">↑</button>
+              <button type="button" class="small-btn" @click="moveDown(index)">↓</button>
+              <button
+                type="button"
+                class="small-btn danger"
+                @click="removeActivity(block.sessionActivityId)"
+              >
+                Remove
+              </button>
+            </div>
+          </li>
+        </ul>
+      </section>
     </div>
   </main>
 </template>
@@ -375,7 +426,7 @@ onMounted(loadSession);
 
 .layout {
   display: grid;
-  grid-template-columns: 1.3fr 1fr 0.9fr;
+  grid-template-columns: 1.2fr 0.8fr 1fr;
   gap: 20px;
 }
 
@@ -405,6 +456,13 @@ onMounted(loadSession);
 .info {
   margin-top: 12px;
   color: #2563eb;
+  font-weight: 700;
+}
+
+.success {
+  margin-top: 12px;
+  color: #166534;
+  font-weight: 700;
 }
 
 .error {
@@ -511,20 +569,8 @@ label {
   margin-top: 16px;
 }
 
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 18px;
-  border-radius: 999px;
-  font-weight: 900;
-  text-decoration: none;
-  background: #ffffff;
-  color: #0b3a8a;
-  border: none;
-  cursor: pointer;
-}
-
+.btn-primary,
+.btn-secondary,
 .btn-ghost {
   display: inline-flex;
   align-items: center;
@@ -533,9 +579,23 @@ label {
   border-radius: 999px;
   font-weight: 900;
   text-decoration: none;
+  cursor: pointer;
+  border: none;
+}
+
+.btn-primary {
+  background: #ffffff;
+  color: #0b3a8a;
+}
+
+.btn-secondary {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.btn-ghost {
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  cursor: pointer;
 }
 </style>
