@@ -315,7 +315,7 @@ onMounted(loadSession);
           <button class="btn-secondary" type="button" @click="saveAsPlan">
             Save as Plan
           </button>
-          <button class="btn-ghost" type="button" @click="startFocusMode">
+          <button class="btn-primary" type="button" @click="startFocusMode">
             Start Focus Mode
           </button>
         </div>

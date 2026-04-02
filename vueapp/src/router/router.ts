@@ -41,7 +41,7 @@ const routes: Array<RouteRecordRaw> = [
     meta: { requiresAuth: true },
   },
   {
-    path: "/focus",
+    path: "/focus/:id",
     name: "FocusMode",
     component: FocusModeView,
     meta: { requiresAuth: true },

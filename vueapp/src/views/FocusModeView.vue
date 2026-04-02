@@ -1,106 +1,139 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 
-type Phase = "focus" | "break";
+type StudySession = {
+  sessionId: number;
+  planId?: number | null;
+  userId: number;
+  title: string;
+  status: string;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  totalMinutes: number;
+};
 
-const focusMinutes = ref<number>(25);
-const breakMinutes = ref<number>(5);
-const cyclesTotal = ref<number>(4);
+type SessionActivity = {
+  sessionActivityId: number;
+  sessionId: number;
+  activityName: string;
+  durationMinutes: number;
+  activityOrder: number;
+  note: string | null;
+  isCompleted: boolean;
+};
 
-const cycleIndex = ref<number>(1);
-const phase = ref<Phase>("focus");
-const running = ref<boolean>(false);
+const route = useRoute();
+const router = useRouter();
 
-const secondsLeft = ref<number>(focusMinutes.value * 60);
+const userId = 1;
+const sessionId = Number(route.params.id);
+
+const loading = ref(true);
+const error = ref<string | null>(null);
+const running = ref(false);
+
+const session = ref<StudySession | null>(null);
+const activities = ref<SessionActivity[]>([]);
+const currentIndex = ref(0);
+const secondsLeft = ref(0);
+
 let timer: number | null = null;
 
-const stats = ref({
-  totalSessions: 0,
-  totalFocusMinutes: 0,
-  averageFocusBlock: 0,
-});
+const sortedActivities = computed(() =>
+  [...activities.value].sort((a, b) => a.activityOrder - b.activityOrder),
+);
 
-const mmss = computed(() => {
-  const m = Math.floor(secondsLeft.value / 60);
-  const s = secondsLeft.value % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-});
+const currentActivity = computed(
+  () => sortedActivities.value[currentIndex.value] ?? null,
+);
 
-const phaseLabel = computed(() =>
-  phase.value === "focus" ? "Focus Block" : "Break"
+const completedActivities = computed(() =>
+  sortedActivities.value.filter((activity) => activity.isCompleted),
+);
+
+const completedCount = computed(() => completedActivities.value.length);
+
+const totalActivities = computed(() => sortedActivities.value.length);
+
+const totalMinutes = computed(() =>
+  sortedActivities.value.reduce((sum, activity) => sum + activity.durationMinutes, 0),
+);
+
+const completedMinutes = computed(() =>
+  completedActivities.value.reduce((sum, activity) => sum + activity.durationMinutes, 0),
 );
 
 const progressPct = computed(() => {
-  const total =
-    (phase.value === "focus" ? focusMinutes.value : breakMinutes.value) * 60;
+  if (!currentActivity.value) return 0;
+  const total = currentActivity.value.durationMinutes * 60;
   if (total <= 0) return 0;
   return Math.min(
     100,
-    Math.max(0, Math.round(((total - secondsLeft.value) / total) * 100))
+    Math.max(0, Math.round(((total - secondsLeft.value) / total) * 100)),
   );
 });
 
-function getStoredUserId(): number | null {
-  const raw = localStorage.getItem("studybuddy_user");
-  if (!raw) return null;
-  const user = JSON.parse(raw);
-  return user.userId ?? null;
-}
+const mmss = computed(() => {
+  const mins = Math.floor(secondsLeft.value / 60);
+  const secs = secondsLeft.value % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+});
 
-async function loadFocusStats() {
-  const userId = getStoredUserId();
-  if (!userId) return;
-
+async function loadFocusSession() {
   try {
-    const res = await fetch(`http://localhost:8080/api/focus/stats/${userId}`);
-    if (!res.ok) throw new Error("Failed to load focus stats.");
-    stats.value = await res.json();
-  } catch (err) {
-    console.error(err);
+    loading.value = true;
+    error.value = null;
+
+    const sessionRes = await fetch(
+      `http://localhost:8080/api/study-sessions/${sessionId}?userId=${userId}`,
+    );
+
+    if (!sessionRes.ok) {
+      throw new Error("Failed to load session.");
+    }
+
+    session.value = await sessionRes.json();
+
+    const activitiesRes = await fetch(
+      `http://localhost:8080/api/session-activities?sessionId=${sessionId}`,
+    );
+
+    if (!activitiesRes.ok) {
+      throw new Error("Failed to load session activities.");
+    }
+
+    const activityData = await activitiesRes.json();
+    activities.value = activityData
+      .map((item: SessionActivity) => ({
+        ...item,
+        note: item.note ?? null,
+      }))
+      .sort((a: SessionActivity, b: SessionActivity) => a.activityOrder - b.activityOrder);
+
+    if (activities.value.length > 0) {
+      const firstIncompleteIndex = activities.value.findIndex((activity) => !activity.isCompleted);
+      currentIndex.value = firstIncompleteIndex >= 0 ? firstIncompleteIndex : 0;
+      syncTimerToCurrentActivity();
+    }
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : "Failed to load focus mode.";
+  } finally {
+    loading.value = false;
   }
 }
 
-async function saveCompletedSession() {
-  const userId = getStoredUserId();
-  if (!userId) return;
-
-  const now = new Date();
-  const totalDuration = (focusMinutes.value + breakMinutes.value) * cyclesTotal.value;
-  const start = new Date(now.getTime() - totalDuration * 60000);
-
-  try {
-    const res = await fetch("http://localhost:8080/api/focus/sessions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        userId,
-        courseId: null,
-        title: "Focus Mode Session",
-        focusTime: focusMinutes.value,
-        breakTime: breakMinutes.value,
-        startTime: start.toISOString().slice(0, 19),
-        endTime: now.toISOString().slice(0, 19),
-        durationMinutes: totalDuration,
-      }),
-    });
-
-    if (!res.ok) throw new Error("Failed to save session.");
-
-    await loadFocusStats();
-  } catch (err) {
-    console.error(err);
+function syncTimerToCurrentActivity() {
+  if (!currentActivity.value) {
+    secondsLeft.value = 0;
+    return;
   }
+  secondsLeft.value = currentActivity.value.durationMinutes * 60;
 }
 
-function syncSecondsForPhase() {
-  secondsLeft.value =
-    (phase.value === "focus" ? focusMinutes.value : breakMinutes.value) * 60;
-}
+function startTimer() {
+  if (running.value || !currentActivity.value) return;
 
-function start() {
-  if (running.value) return;
   running.value = true;
 
   timer = window.setInterval(async () => {
@@ -109,24 +142,12 @@ function start() {
       return;
     }
 
-    if (phase.value === "focus") {
-      phase.value = "break";
-    } else {
-      if (cycleIndex.value < cyclesTotal.value) {
-        cycleIndex.value += 1;
-        phase.value = "focus";
-      } else {
-        stop();
-        await saveCompletedSession();
-        return;
-      }
-    }
-
-    syncSecondsForPhase();
+    await markCurrentActivityComplete();
+    goToNextActivity();
   }, 1000);
 }
 
-function stop() {
+function stopTimer() {
   running.value = false;
   if (timer !== null) {
     window.clearInterval(timer);
@@ -134,42 +155,39 @@ function stop() {
   }
 }
 
-function reset() {
-  stop();
-  phase.value = "focus";
-  cycleIndex.value = 1;
-  syncSecondsForPhase();
+function resetTimer() {
+  stopTimer();
+  syncTimerToCurrentActivity();
 }
 
-function skip() {
-  if (phase.value === "focus") {
-    phase.value = "break";
-    syncSecondsForPhase();
-    return;
-  }
+async function markCurrentActivityComplete() {
+  if (!currentActivity.value) return;
 
-  if (cycleIndex.value < cyclesTotal.value) {
-    cycleIndex.value += 1;
-    phase.value = "focus";
-    syncSecondsForPhase();
+  currentActivity.value.isCompleted = true;
+}
+
+function goToNextActivity() {
+  stopTimer();
+
+  if (currentIndex.value < sortedActivities.value.length - 1) {
+    currentIndex.value += 1;
+    syncTimerToCurrentActivity();
   } else {
-    stop();
+    finishSession();
   }
 }
 
-watch([focusMinutes, breakMinutes], () => {
-  if (!running.value) syncSecondsForPhase();
-});
+function skipActivity() {
+  goToNextActivity();
+}
 
-watch(cyclesTotal, () => {
-  if (cycleIndex.value > cyclesTotal.value) cycleIndex.value = cyclesTotal.value;
-});
+async function finishSession() {
+  stopTimer();
+  router.push(`/sessions/${sessionId}/summary`);
+}
 
-onMounted(() => {
-  loadFocusStats();
-});
-
-onBeforeUnmount(() => stop());
+onMounted(loadFocusSession);
+onBeforeUnmount(stopTimer);
 </script>
 
 <template>
@@ -177,22 +195,37 @@ onBeforeUnmount(() => stop());
     <header class="focus-header">
       <h1 class="page-title">Focus Mode</h1>
       <p class="page-subtitle">
-        Work in focused blocks, then reset with short breaks.
+        Work through your session activities one by one.
       </p>
     </header>
 
-    <div class="focus-layout">
+    <div v-if="loading" class="info">Loading focus session...</div>
+
+    <div v-else-if="error" class="error">
+      {{ error }}
+    </div>
+
+    <div v-else class="focus-layout">
       <section class="focus-card timer-card">
         <div class="timer-top">
           <div>
-            <div class="pill">{{ phaseLabel }}</div>
-            <div class="subtle">Current cycle</div>
+            <div class="pill">Current Activity</div>
+            <div class="subtle">
+              {{ currentIndex + 1 }} of {{ totalActivities }}
+            </div>
           </div>
 
           <div class="cycle-box">
-            <div class="subtle">Cycle</div>
-            <div class="cycle-num">{{ cycleIndex }}/{{ cyclesTotal }}</div>
+            <div class="subtle">Completed</div>
+            <div class="cycle-num">{{ completedCount }}/{{ totalActivities }}</div>
           </div>
+        </div>
+
+        <div v-if="currentActivity" class="activity-heading">
+          <h2 class="activity-title">{{ currentActivity.activityName }}</h2>
+          <p v-if="currentActivity.note" class="activity-note">
+            {{ currentActivity.note }}
+          </p>
         </div>
 
         <div class="time">{{ mmss }}</div>
@@ -207,105 +240,70 @@ onBeforeUnmount(() => stop());
         </div>
 
         <div class="actions">
-          <button class="btn-ghost" type="button" @click="reset">Reset</button>
-          <button class="btn-primary" type="button" @click="running ? stop() : start()">
+          <button class="btn-ghost" type="button" @click="resetTimer">
+            Reset
+          </button>
+          <button class="btn-primary" type="button" @click="running ? stopTimer() : startTimer()">
             {{ running ? "Pause" : "Start" }}
           </button>
-          <button class="btn-ghost" type="button" @click="skip">Skip</button>
+          <button class="btn-ghost" type="button" @click="skipActivity">
+            Next Activity
+          </button>
         </div>
 
         <div class="tip-box">
-          <strong>Tip:</strong> Use breaks to stand up, drink water, or rest your eyes.
+          <strong>Current block:</strong>
+          Complete this activity, then move to the next one in your session plan.
         </div>
       </section>
 
-      <aside class="focus-card settings-card">
-        <h2 class="card-title">Timer Settings</h2>
-
-        <div class="form">
-          <div class="field">
-            <label for="focusMin">Focus time (minutes)</label>
-            <input
-              id="focusMin"
-              type="number"
-              min="1"
-              max="180"
-              step="1"
-              v-model.number="focusMinutes"
-              :disabled="running"
-            />
-            <div class="hint">Recommended: 25-50 minutes</div>
-          </div>
-
-          <div class="field">
-            <label for="breakMin">Break time (minutes)</label>
-            <input
-              id="breakMin"
-              type="number"
-              min="1"
-              max="60"
-              step="1"
-              v-model.number="breakMinutes"
-              :disabled="running"
-            />
-            <div class="hint">Recommended: 5-10 minutes</div>
-          </div>
-
-          <div class="field">
-            <label for="cycles">Number of cycles</label>
-            <input
-              id="cycles"
-              type="number"
-              min="1"
-              max="12"
-              step="1"
-              v-model.number="cyclesTotal"
-              :disabled="running"
-            />
-            <div class="hint">A full set helps avoid burnout</div>
-          </div>
-        </div>
-
-        <h3 class="upnext-title">Up Next</h3>
+      <aside class="focus-card session-card">
+        <h2 class="card-title">Session Overview</h2>
 
         <div class="upnext">
           <div class="upnext-item">
-            <div class="upnext-label">Next focus block</div>
-            <div class="upnext-value">{{ focusMinutes }} min</div>
+            <div class="upnext-label">Session title</div>
+            <div class="upnext-value">{{ session?.title }}</div>
           </div>
 
           <div class="upnext-item">
-            <div class="upnext-label">Next break</div>
-            <div class="upnext-value">{{ breakMinutes }} min</div>
+            <div class="upnext-label">Total planned time</div>
+            <div class="upnext-value">{{ totalMinutes }} min</div>
+          </div>
+
+          <div class="upnext-item">
+            <div class="upnext-label">Completed time</div>
+            <div class="upnext-value">{{ completedMinutes }} min</div>
           </div>
         </div>
 
-        <h3 class="upnext-title">Focus Stats</h3>
+        <h3 class="upnext-title">Activity Queue</h3>
 
-        <div class="upnext">
-          <div class="upnext-item">
-            <div class="upnext-label">Sessions completed</div>
-            <div class="upnext-value">{{ stats.totalSessions }}</div>
-          </div>
+        <ul class="queue-list">
+          <li
+            v-for="(activity, index) in sortedActivities"
+            :key="activity.sessionActivityId"
+            class="queue-item"
+            :class="{
+              current: index === currentIndex,
+              done: activity.isCompleted,
+            }"
+          >
+            <div>
+              <div class="queue-name">{{ activity.activityName }}</div>
+              <div class="queue-meta">{{ activity.durationMinutes }} min</div>
+            </div>
 
-          <div class="upnext-item">
-            <div class="upnext-label">Total focus minutes</div>
-            <div class="upnext-value">{{ Math.round(stats.totalFocusMinutes) }}</div>
-          </div>
-
-          <div class="upnext-item">
-            <div class="upnext-label">Average focus block</div>
-            <div class="upnext-value">{{ Math.round(stats.averageFocusBlock) }} min</div>
-          </div>
-        </div>
+            <div class="queue-status">
+              <span v-if="activity.isCompleted">Completed</span>
+              <span v-else-if="index === currentIndex">Current</span>
+              <span v-else>Upcoming</span>
+            </div>
+          </li>
+        </ul>
 
         <div class="locked">
-          <span v-if="running">
-            Settings are locked while the timer is running to avoid confusion.
-          </span>
-          <span v-else>
-            You can edit settings now. Press <strong>Start</strong> when ready.
-          </span>
+          Focus Mode follows the activity order you created in Edit Session.
         </div>
       </aside>
     </div>
@@ -336,6 +334,18 @@ onBeforeUnmount(() => stop());
   margin: 0;
   color: rgba(255, 255, 255, 0.86);
   font-size: 16px;
+}
+
+.info {
+  color: #ffffff;
+}
+
+.error {
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.4);
+  border: 1px solid rgba(254, 202, 202, 0.35);
+  padding: 12px 14px;
+  border-radius: 12px;
 }
 
 .focus-layout {
@@ -393,6 +403,22 @@ onBeforeUnmount(() => stop());
   color: #ffffff;
 }
 
+.activity-heading {
+  margin-bottom: 12px;
+}
+
+.activity-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.activity-note {
+  margin-top: 8px;
+  color: rgba(255, 255, 255, 0.82);
+}
+
 .time {
   font-size: 88px;
   font-weight: 900;
@@ -441,12 +467,6 @@ onBeforeUnmount(() => stop());
   color: #0b3a8a;
   border: none;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
-}
-
-.btn-primary:hover {
-  background: rgba(255, 255, 255, 0.92);
-  transform: translateY(-1px);
 }
 
 .btn-ghost {
@@ -460,12 +480,6 @@ onBeforeUnmount(() => stop());
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.2);
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
-}
-
-.btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.2);
-  transform: translateY(-1px);
 }
 
 .tip-box {
@@ -477,61 +491,16 @@ onBeforeUnmount(() => stop());
   line-height: 1.6;
 }
 
-.settings-card h2 {
+.card-title {
   margin: 0 0 14px;
   font-size: 24px;
   font-weight: 900;
   color: #ffffff;
 }
 
-.form {
-  display: grid;
-  gap: 14px;
-}
-
-.field label {
-  display: block;
-  font-weight: 800;
-  margin-bottom: 8px;
-  color: #ffffff;
-}
-
-.field input {
-  width: 100%;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(0, 0, 0, 0.12);
-  color: #ffffff;
-  outline: none;
-}
-
-.field input:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-.field input:focus {
-  border-color: rgba(255, 255, 255, 0.35);
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.06);
-}
-
-.hint {
-  margin-top: 6px;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.75);
-}
-
-.upnext-title {
-  margin: 18px 0 12px;
-  font-size: 20px;
-  font-weight: 900;
-  color: #ffffff;
-}
-
 .upnext {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 12px;
 }
 
@@ -555,6 +524,57 @@ onBeforeUnmount(() => stop());
   color: #ffffff;
 }
 
+.upnext-title {
+  margin: 18px 0 12px;
+  font-size: 20px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.queue-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.queue-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.queue-item.current {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.queue-item.done {
+  opacity: 0.72;
+}
+
+.queue-name {
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.queue-meta {
+  margin-top: 4px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.queue-status {
+  font-size: 13px;
+  font-weight: 800;
+  align-self: center;
+  white-space: nowrap;
+}
+
 .locked {
   margin-top: 14px;
   font-size: 13px;
@@ -562,4 +582,3 @@ onBeforeUnmount(() => stop());
   line-height: 1.5;
 }
 </style>
-
