@@ -77,7 +77,7 @@ public class StudySessionService {
                 .completedAt(completedAt)
                 .totalMinutes(request.getTotalMinutes())
                 .build();
-                System.out.println(session);
+
         StudySession saved = studySessionRepository.save(session);
         return ResponseEntity.ok(toResponse(saved));
     }

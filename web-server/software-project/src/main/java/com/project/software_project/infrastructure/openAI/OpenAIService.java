@@ -10,11 +10,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
 import com.openai.models.chat.completions.*;
+import com.project.software_project.dtos.AIChatsDto;
 import com.project.software_project.entities.Assignment;
 import com.project.software_project.entities.Reflection;
 import com.project.software_project.infrastructure.storage.s3.S3Service;
@@ -121,7 +123,6 @@ public class OpenAIService {
         return null; //Check this on returned value for errors
     }  
 
-
     public String reflectionSummary(List<Reflection> reflections) {
         try {
             StringBuilder combinedSummary = new StringBuilder();
@@ -173,7 +174,6 @@ public class OpenAIService {
         return null;
     }
 
-    
     //Helper method to chunk pdf texts, to better fit into chat contexts. We may loose some level of context though
     public List<String> splitIntoChunks(String text, int chunkSize) {
         List<String> chunks = new ArrayList<>();
@@ -183,6 +183,39 @@ public class OpenAIService {
         return chunks;
     }
 
+    public String guidedChats(String mode, String message) {
+        try {
+            String prompt = """
+                You are a study assistant tool helping a student to explain, revise, provide hints, or summarise during their study sessions.
+
+                POSSIBLE MODES:
+                - Explain
+                - Summarise
+                - Hints
+
+                SELECTED MODE: %s
+                
+                JSON FORMAT:
+                {
+                    "message": "",
+                }
+
+                INSTRUCTIONS:
+                - You are to provide a 4 sentence maximum response to the users needs.
+                - Return ONLY raw JSON, exactly following the JSON FORMAT SPECIFIED.
+                - Follow the JSON format provided.
+                - The "message" key must be quoted exactly as shown.
+                - Provide a response based on the mode the user has selected.
+            """.formatted(mode);
+
+            return formattedQueryAssistant(message, prompt);
+        } catch (Exception e) {
+            log.error("Guided Chat AI Error: ", e);
+        }
+        
+        
+        return null;
+    }
 
     
 }

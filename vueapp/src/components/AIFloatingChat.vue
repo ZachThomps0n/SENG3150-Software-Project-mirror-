@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { useStore } from "../store/store";
+import axios from "axios";
 
 type AiMode =
   | "Explain a topic"
@@ -9,10 +11,14 @@ type AiMode =
   | "Reflect with me"
   | "Summarise notes";
 
+const store = useStore();
+
+const server = store.server;
+
 /* Floating AI Chat */
 const aiOpen = ref(false);
 const aiMode = ref<AiMode>("Explain a topic");
-const aiInput = ref("");
+const aiInput = ref<string>("");
 
 const aiMessages = ref<{ role: "assistant" | "user"; text: string }[]>([
   {
@@ -47,30 +53,35 @@ function chooseMode(mode: AiMode) {
   aiMessages.value.push({ role: "assistant", text });
 }
 
-function sendAiPrompt() {
+async function sendAiPrompt() {
   if (!aiInput.value.trim()) return;
 
   const userText = aiInput.value.trim();
   aiMessages.value.push({ role: "user", text: userText });
 
-  let reply = "";
+  const parameters = {
+    mode: aiMode.value,
+    message: userText
+  };
 
-  if (aiMode.value === "Explain a topic") {
-    reply = `A good way to understand "${userText}" is to start with the main definition, then connect it to one example from your class or notes.`;
-  } else if (aiMode.value === "Quiz me") {
-    reply = `Try these self-check prompts for "${userText}": What is it? Why does it matter? Can you give one example?`;
-  } else if (aiMode.value === "Help me revise") {
-    reply = `For "${userText}", revise in 3 steps: read key notes, test yourself from memory, then summarise the idea in your own words.`;
-  } else if (aiMode.value === "Give me hints") {
-    reply = `Hint for "${userText}": break it into smaller steps, identify what you already know, and focus on the first missing link rather than the full answer.`;
-  } else if (aiMode.value === "Reflect with me") {
-    reply = `Think about "${userText}" like this: what worked well, what slowed you down, and what one change would improve your next study session?`;
-  } else if (aiMode.value === "Summarise notes") {
-    reply = `A simple summary of "${userText}" should include the key idea, 2-3 important points, and one example or application.`;
-  }
-
-  aiMessages.value.push({ role: "assistant", text: reply });
   aiInput.value = "";
+  const response = await axios.post(server + "/ai-guided-chat", parameters)
+
+  aiMessages.value.push(
+    {
+      role: "assistant",
+      text: response.data.message
+    }
+  );
+}
+
+function validateUserInput(incomingText: string) {
+  
+
+
+
+
+  return "";
 }
 </script>
 
@@ -100,16 +111,16 @@ function sendAiPrompt() {
       <button class="mode-btn" @click="chooseMode('Explain a topic')">
         Explain
       </button>
-      <button class="mode-btn" @click="chooseMode('Quiz me')">Quiz me</button>
+      <!-- <button class="mode-btn" @click="chooseMode('Quiz me')">Quiz me</button> -->
       <button class="mode-btn" @click="chooseMode('Help me revise')">
         Revise
       </button>
       <button class="mode-btn" @click="chooseMode('Give me hints')">
         Hints
       </button>
-      <button class="mode-btn" @click="chooseMode('Reflect with me')">
+      <!-- <button class="mode-btn" @click="chooseMode('Reflect with me')">
         Reflect
-      </button>
+      </button> -->
       <button class="mode-btn" @click="chooseMode('Summarise notes')">
         Summarise
       </button>

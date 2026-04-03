@@ -13,9 +13,11 @@ import com.project.software_project.dtos.LoginRequest;
 import com.project.software_project.dtos.SignupRequest;
 import com.project.software_project.dtos.StudySessionDto;
 import com.project.software_project.infrastructure.openAI.SessionGenerator;
+import com.project.software_project.service.AIChatsService;
 import com.project.software_project.service.DashconfigService;
 import com.project.software_project.service.FileService;
 import com.project.software_project.service.LoginService;
+import com.project.software_project.dtos.AIChatsDto;
 import com.project.software_project.dtos.DashconfigDto;
 import com.project.software_project.dtos.FileDto;
 
@@ -23,6 +25,8 @@ import com.project.software_project.dtos.FileDto;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.RequestParam;
+
 
 
 @RestController
@@ -40,6 +44,9 @@ public class APIController {
 
     @Autowired
     private SessionGenerator sessionGenerator;
+
+    @Autowired
+    private AIChatsService aiChatsService;
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletResponse response) {
@@ -101,6 +108,12 @@ public class APIController {
     public ResponseEntity<?> generateSessionSuggestion(@RequestBody StudySessionDto.GenerateSessionRequest request) {
         return sessionGenerator.generateSessionSuggestion(request);
     }
+
+    @PostMapping("/ai-guided-chat")
+    public ResponseEntity<?> aiGuidedChat(@RequestBody AIChatsDto.AiGuidedChatRequest request) {
+        return aiChatsService.guidedChats(request);
+    }
+    
     
 }
 

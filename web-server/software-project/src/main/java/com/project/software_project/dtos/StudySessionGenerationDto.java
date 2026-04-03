@@ -1,4 +1,4 @@
-package com.project.software_project.infrastructure.openAI.dtos;
+package com.project.software_project.dtos;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;

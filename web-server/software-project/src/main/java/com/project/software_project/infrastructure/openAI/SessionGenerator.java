@@ -12,11 +12,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.project.software_project.dtos.StudySessionDto;
+import com.project.software_project.dtos.StudySessionGenerationDto;
 import com.project.software_project.entities.Assignment;
 import com.project.software_project.entities.CourseContent;
 import com.project.software_project.entities.Reflection;
 import com.project.software_project.entities.UserContent;
-import com.project.software_project.infrastructure.openAI.dtos.StudySessionGenerationDto;
 import com.project.software_project.repositories.AssignmentRepository;
 import com.project.software_project.repositories.CourseContentRepository;
 import com.project.software_project.repositories.ReflectionRepository;
@@ -32,7 +32,7 @@ public class SessionGenerator {
     private final String SESSION_SUGGESTION_FORMAT = 
         "[{\"activity\": null, \"notes\": null, \"duration\": 6, " +
         "\"key\": \"<exact s3 key>\", \"fileName\": \"<exact file name>\", " +
-        "\"suggestedDate\": \"2026-01-01\"}, {...}]";;
+        "\"suggestedDate\": \"2026-01-01\"}, {...}]";
     
     
     // "The make sure the response  JSON format has only " +

@@ -6,6 +6,7 @@ import { useRouter } from "vue-router";
 
 import { useFilesStore } from "../store/filesStore";
 import { useSubjectsStore } from "../store/subjectsStore";
+import AIFloatingChat from "../components/AIFloatingChat.vue";
 
 const router = useRouter();
 const filesStore = useFilesStore();
@@ -524,6 +525,7 @@ function deleteSession(id: string) {
         </section>
       </div>
     </div>
+    <AIFloatingChat />
   </main>
 </template>
 

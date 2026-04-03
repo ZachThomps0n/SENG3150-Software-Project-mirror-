@@ -69,10 +69,10 @@ async function retrieveSignedURL(key: string, fileName: string) {
     params: parameters,
   });
   presignedURL.value = response.data.presignedURL;
-  downloadFile(key, fileName);
+  downloadFile(fileName);
 }
 
-async function downloadFile(key: string, fileName: string) {
+async function downloadFile(fileName: string) {
   try {
     if (presignedURL.value == undefined) return;
 

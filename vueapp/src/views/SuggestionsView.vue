@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
-import router from "../router/router";
-import AIFloatingChart from "../components/AIFloatingChat.vue";
+import AIFloatingChat from "../components/AIFloatingChat.vue";
 import StudySessionGeneration from "../components/StudySessionGeneration.vue";
 import StudySessionDraftEditing from "../components/StudySessionDraftEditing.vue";
-import { isMinusToken } from "typescript";
 
 type Energy = "Low" | "Medium" | "High";
 
@@ -65,10 +63,6 @@ const activityBlocks = computed<ActivityBlock[]>(() => {
  * - a Pinia store (draft plan)
  * - or route to Session Builder with prefilled items
  */
-function applyToDraft() {
-  router.push("/session/edit");
-  // alert("Applied to draft (hook up to Session Builder next).");
-}
 
 async function toggleViewToEditing(newSuggestion: PlanItem[], cId: number) {
   suggestion.value = newSuggestion;
@@ -92,7 +86,7 @@ async function toggleViewToEditing(newSuggestion: PlanItem[], cId: number) {
     />
   </div>
 
-  <AIFloatingChart />
+  <AIFloatingChat />
 </template>
 
 <style scoped>

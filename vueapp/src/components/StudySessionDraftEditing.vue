@@ -1,10 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { useStudySessionsStore } from "../store/StudySessionStore";
+import { computed, ref, watch } from "vue";
 import StudySessionForm from "../components/StudySessionForm.vue";
-import type { StudySession } from "../types/StudySession";
-import { validateLocaleAndSetLanguage } from "typescript";
 import axios from "axios";
 import { useStore } from "../store/store";
 
