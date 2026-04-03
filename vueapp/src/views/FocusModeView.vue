@@ -23,6 +23,12 @@ type SessionActivity = {
   isCompleted: boolean;
 };
 
+type FocusStats = {
+  totalSessions: number;
+  totalFocusMinutes: number;
+  averageFocusBlock: number;
+};
+
 const route = useRoute();
 const router = useRouter();
 
@@ -32,11 +38,18 @@ const sessionId = Number(route.params.id);
 const loading = ref(true);
 const error = ref<string | null>(null);
 const running = ref(false);
+const finishing = ref(false);
 
 const session = ref<StudySession | null>(null);
 const activities = ref<SessionActivity[]>([]);
 const currentIndex = ref(0);
 const secondsLeft = ref(0);
+
+const stats = ref<FocusStats>({
+  totalSessions: 0,
+  totalFocusMinutes: 0,
+  averageFocusBlock: 0,
+});
 
 let timer: number | null = null;
 
@@ -80,6 +93,16 @@ const mmss = computed(() => {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 });
 
+async function loadFocusStats() {
+  try {
+    const res = await fetch(`http://localhost:8080/api/focus/stats/${userId}`);
+    if (!res.ok) return;
+    stats.value = await res.json();
+  } catch (err) {
+    console.error("Failed to load focus stats:", err);
+  }
+}
+
 async function loadFocusSession() {
   try {
     loading.value = true;
@@ -116,6 +139,8 @@ async function loadFocusSession() {
       currentIndex.value = firstIncompleteIndex >= 0 ? firstIncompleteIndex : 0;
       syncTimerToCurrentActivity();
     }
+
+    await loadFocusStats();
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "Failed to load focus mode.";
   } finally {
@@ -132,7 +157,7 @@ function syncTimerToCurrentActivity() {
 }
 
 function startTimer() {
-  if (running.value || !currentActivity.value) return;
+  if (running.value || !currentActivity.value || finishing.value) return;
 
   running.value = true;
 
@@ -142,8 +167,7 @@ function startTimer() {
       return;
     }
 
-    await markCurrentActivityComplete();
-    goToNextActivity();
+    await completeCurrentActivityAndContinue();
   }, 1000);
 }
 
@@ -163,27 +187,74 @@ function resetTimer() {
 async function markCurrentActivityComplete() {
   if (!currentActivity.value) return;
 
+  const activityId = currentActivity.value.sessionActivityId;
+
+  const res = await fetch(
+    `http://localhost:8080/api/session-activities/${activityId}/complete`,
+    {
+      method: "POST",
+    },
+  );
+
+  if (!res.ok) {
+    throw new Error("Failed to mark activity complete.");
+  }
+
   currentActivity.value.isCompleted = true;
 }
 
-function goToNextActivity() {
+async function completeCurrentActivityAndContinue() {
+  try {
+    await markCurrentActivityComplete();
+    stopTimer();
+
+    if (currentIndex.value < sortedActivities.value.length - 1) {
+      currentIndex.value += 1;
+      syncTimerToCurrentActivity();
+    } else {
+      await finishSession();
+    }
+  } catch (e: unknown) {
+    stopTimer();
+    error.value =
+      e instanceof Error ? e.message : "Failed to complete the current activity.";
+  }
+}
+
+async function skipActivity() {
   stopTimer();
 
   if (currentIndex.value < sortedActivities.value.length - 1) {
     currentIndex.value += 1;
     syncTimerToCurrentActivity();
   } else {
-    finishSession();
+    await finishSession();
   }
 }
 
-function skipActivity() {
-  goToNextActivity();
-}
-
 async function finishSession() {
-  stopTimer();
-  router.push(`/sessions/${sessionId}/summary`);
+  try {
+    finishing.value = true;
+    stopTimer();
+
+    const res = await fetch(
+      `http://localhost:8080/api/study-sessions/${sessionId}/complete?userId=${userId}`,
+      {
+        method: "POST",
+      },
+    );
+
+    if (!res.ok) {
+      throw new Error("Failed to complete session.");
+    }
+
+    await loadFocusStats();
+    router.push(`/sessions/${sessionId}/summary`);
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : "Failed to complete session.";
+  } finally {
+    finishing.value = false;
+  }
 }
 
 onMounted(loadFocusSession);
@@ -243,10 +314,20 @@ onBeforeUnmount(stopTimer);
           <button class="btn-ghost" type="button" @click="resetTimer">
             Reset
           </button>
-          <button class="btn-primary" type="button" @click="running ? stopTimer() : startTimer()">
+          <button
+            class="btn-primary"
+            type="button"
+            @click="running ? stopTimer() : startTimer()"
+            :disabled="finishing"
+          >
             {{ running ? "Pause" : "Start" }}
           </button>
-          <button class="btn-ghost" type="button" @click="skipActivity">
+          <button
+            class="btn-ghost"
+            type="button"
+            @click="skipActivity"
+            :disabled="finishing"
+          >
             Next Activity
           </button>
         </div>
@@ -254,6 +335,24 @@ onBeforeUnmount(stopTimer);
         <div class="tip-box">
           <strong>Current block:</strong>
           Complete this activity, then move to the next one in your session plan.
+        </div>
+
+        <h3 class="upnext-title stats-title">Focus Stats</h3>
+        <div class="upnext">
+          <div class="upnext-item">
+            <div class="upnext-label">Sessions completed</div>
+            <div class="upnext-value">{{ stats.totalSessions }}</div>
+          </div>
+
+          <div class="upnext-item">
+            <div class="upnext-label">Total focus minutes</div>
+            <div class="upnext-value">{{ Math.round(stats.totalFocusMinutes) }}</div>
+          </div>
+
+          <div class="upnext-item">
+            <div class="upnext-label">Average focus block</div>
+            <div class="upnext-value">{{ Math.round(stats.averageFocusBlock) }} min</div>
+          </div>
         </div>
       </section>
 
@@ -469,6 +568,11 @@ onBeforeUnmount(stopTimer);
   cursor: pointer;
 }
 
+.btn-primary:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
 .btn-ghost {
   display: inline-flex;
   align-items: center;
@@ -480,6 +584,11 @@ onBeforeUnmount(stopTimer);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.2);
   cursor: pointer;
+}
+
+.btn-ghost:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 
 .tip-box {
@@ -529,6 +638,10 @@ onBeforeUnmount(stopTimer);
   font-size: 20px;
   font-weight: 900;
   color: #ffffff;
+}
+
+.stats-title {
+  margin-top: 20px;
 }
 
 .queue-list {

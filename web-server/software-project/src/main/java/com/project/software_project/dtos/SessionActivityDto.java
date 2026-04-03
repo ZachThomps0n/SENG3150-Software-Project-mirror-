@@ -11,7 +11,7 @@ public class SessionActivityDto {
         private Integer durationMinutes;
         private Integer activityOrder;
         private String note;
-        private Boolean isCompleted;
+        private Boolean isCompleted; 
     }
 
     @Data
@@ -21,7 +21,7 @@ public class SessionActivityDto {
         private Integer durationMinutes;
         private Integer activityOrder;
         private String note;
-        private Boolean isCompleted;
+        private Boolean isCompleted; 
     }
 
     @Data

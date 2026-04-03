@@ -23,24 +23,26 @@ public class SessionActivityService {
     private final StudySessionRepository studySessionRepository;
 
     private SessionActivityDto.Response toResponse(SessionActivity activity) {
-        SessionActivityDto.Response resp = new SessionActivityDto.Response();
-        resp.setSessionActivityId(activity.getSessionActivityId());
-        resp.setSessionId(activity.getStudySession().getSessionId());
-        resp.setActivityName(activity.getActivityName());
-        resp.setDurationMinutes(activity.getDurationMinutes());
-        resp.setActivityOrder(activity.getActivityOrder());
-        resp.setNote(activity.getNote());
-        resp.setIsCompleted(activity.getIsCompleted());
-        return resp;
+        SessionActivityDto.Response response = new SessionActivityDto.Response();
+        response.setSessionActivityId(activity.getSessionActivityId());
+        response.setSessionId(activity.getStudySession().getSessionId());
+        response.setActivityName(activity.getActivityName());
+        response.setDurationMinutes(activity.getDurationMinutes());
+        response.setActivityOrder(activity.getActivityOrder());
+        response.setNote(activity.getNote());
+        response.setIsCompleted(activity.getIsCompleted());
+        return response;
     }
 
     public ResponseEntity<?> createActivity(SessionActivityDto.CreateRequest request) {
-        if (request.getSessionId() == null ||
-            request.getActivityName() == null ||
-            request.getActivityName().isBlank() ||
-            request.getDurationMinutes() == null ||
-            request.getActivityOrder() == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Missing required fields");
+        if (request.getSessionId() == null
+                || request.getActivityName() == null
+                || request.getActivityName().isBlank()
+                || request.getDurationMinutes() == null
+                || request.getDurationMinutes() <= 0
+                || request.getActivityOrder() == null
+                || request.getActivityOrder() <= 0) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Missing or invalid required fields");
         }
 
         StudySession session = studySessionRepository.findById(request.getSessionId()).orElse(null);
@@ -50,7 +52,7 @@ public class SessionActivityService {
 
         SessionActivity activity = SessionActivity.builder()
                 .studySession(session)
-                .activityName(request.getActivityName())
+                .activityName(request.getActivityName().trim())
                 .durationMinutes(request.getDurationMinutes())
                 .activityOrder(request.getActivityOrder())
                 .note(request.getNote())
@@ -71,15 +73,21 @@ public class SessionActivityService {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Session activity not found");
         }
 
-        if (request.getActivityName() != null) {
-            activity.setActivityName(request.getActivityName());
+        if (request.getActivityName() != null && !request.getActivityName().isBlank()) {
+            activity.setActivityName(request.getActivityName().trim());
         }
 
         if (request.getDurationMinutes() != null) {
+            if (request.getDurationMinutes() <= 0) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Duration must be greater than 0");
+            }
             activity.setDurationMinutes(request.getDurationMinutes());
         }
 
         if (request.getActivityOrder() != null) {
+            if (request.getActivityOrder() <= 0) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Activity order must be greater than 0");
+            }
             activity.setActivityOrder(request.getActivityOrder());
         }
 

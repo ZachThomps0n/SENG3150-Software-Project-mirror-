@@ -24,23 +24,23 @@ public class StudySessionService {
     private final UserRepository userRepository;
 
     private StudySessionDto.Response toResponse(StudySession session) {
-        StudySessionDto.Response resp = new StudySessionDto.Response();
-        resp.setSessionId(session.getSessionId());
-        resp.setPlanId(session.getPlanId());
-        resp.setUserId(session.getUser().getUserId());
-        resp.setTitle(session.getTitle());
-        resp.setStatus(session.getStatus());
-        resp.setStartedAt(session.getStartedAt());
-        resp.setCompletedAt(session.getCompletedAt());
-        resp.setTotalMinutes(session.getTotalMinutes());
-        return resp;
+        StudySessionDto.Response response = new StudySessionDto.Response();
+        response.setSessionId(session.getSessionId());
+        response.setPlanId(session.getPlanId());
+        response.setUserId(session.getUser().getUserId());
+        response.setTitle(session.getTitle());
+        response.setStatus(session.getStatus());
+        response.setStartedAt(session.getStartedAt());
+        response.setCompletedAt(session.getCompletedAt());
+        response.setTotalMinutes(session.getTotalMinutes());
+        return response;
     }
 
     public ResponseEntity<?> createSession(StudySessionDto.CreateRequest request) {
-        if (request.getUserId() == null ||
-            request.getTitle() == null ||
-            request.getTitle().isBlank() ||
-            request.getTotalMinutes() == null) {
+        if (request.getUserId() == null
+                || request.getTitle() == null
+                || request.getTitle().isBlank()
+                || request.getTotalMinutes() == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Missing required fields");
         }
 
@@ -49,13 +49,27 @@ public class StudySessionService {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("User not found");
         }
 
+        String status = (request.getStatus() != null && !request.getStatus().isBlank())
+                ? request.getStatus()
+                : "ACTIVE";
+
+        LocalDateTime startedAt = request.getStartedAt() != null
+                ? request.getStartedAt()
+                : LocalDateTime.now();
+
+        LocalDateTime completedAt = request.getCompletedAt();
+
+        if ("COMPLETED".equalsIgnoreCase(status) && completedAt == null) {
+            completedAt = LocalDateTime.now();
+        }
+
         StudySession session = StudySession.builder()
                 .planId(request.getPlanId())
                 .user(user)
-                .title(request.getTitle())
-                .status(request.getStatus() != null ? request.getStatus() : "ACTIVE")
-                .startedAt(request.getStartedAt() != null ? request.getStartedAt() : LocalDateTime.now())
-                .completedAt(request.getCompletedAt())
+                .title(request.getTitle().trim())
+                .status(status)
+                .startedAt(startedAt)
+                .completedAt(completedAt)
                 .totalMinutes(request.getTotalMinutes())
                 .build();
 
@@ -77,11 +91,11 @@ public class StudySessionService {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Not your session");
         }
 
-        if (request.getTitle() != null) {
-            session.setTitle(request.getTitle());
+        if (request.getTitle() != null && !request.getTitle().isBlank()) {
+            session.setTitle(request.getTitle().trim());
         }
 
-        if (request.getStatus() != null) {
+        if (request.getStatus() != null && !request.getStatus().isBlank()) {
             session.setStatus(request.getStatus());
         }
 
@@ -89,12 +103,16 @@ public class StudySessionService {
             session.setStartedAt(request.getStartedAt());
         }
 
-        if (request.getCompletedAt() != null) {
-            session.setCompletedAt(request.getCompletedAt());
-        }
-
         if (request.getTotalMinutes() != null) {
             session.setTotalMinutes(request.getTotalMinutes());
+        }
+
+        if (request.getCompletedAt() != null) {
+            session.setCompletedAt(request.getCompletedAt());
+        } else if ("COMPLETED".equalsIgnoreCase(session.getStatus()) && session.getCompletedAt() == null) {
+            session.setCompletedAt(LocalDateTime.now());
+        } else if (!"COMPLETED".equalsIgnoreCase(session.getStatus())) {
+            session.setCompletedAt(null);
         }
 
         StudySession saved = studySessionRepository.save(session);

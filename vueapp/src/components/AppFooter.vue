@@ -9,7 +9,6 @@
       </div>
 
       <div class="footer__links">
-        <!-- Using RouterLink for internal pages -->
         <RouterLink to="/feedback">Feedback</RouterLink>
         <RouterLink to="/terms">Terms and Conditions</RouterLink>
         <RouterLink to="/contact">Contact Us</RouterLink>
