@@ -41,25 +41,17 @@ const props = defineProps<{
 
 const filteredActivities = ref<ActivityBlock[]>([...props.activityBlocks]);
 
-const route = useRoute();
-const store = useStudySessionsStore();
-const mainStore = useStore();
+const store = useStore();
 
 const userId = 1;
-const sessionId = Number(route.params.id);
+const sessionId = ref<number>(-1);
 
-const loading = ref(true);
 const saving = ref(false);
-const error = ref<string | null>(null);
-
 const newActivityName = ref("");
 const newActivityMinutes = ref<number | null>(10);
 
-const server = mainStore.server;
+const server = store.server;
 
-const session = computed<StudySession | undefined>(() =>
-  store.sessions.find((s) => s.id === sessionId),
-);
 
 //Ensures list is updated from prop
 //In this case very unlucky since we control the user getting AI
@@ -83,41 +75,13 @@ const sessionTotalDuration = computed(() => {
 })
 
 const initialData = computed(() => {
-  //   if (!props.courseId) return undefined;
-  console.log(props.courseId);
   return {
-    userId: mainStore.userId,
+    userId: store.userId,
     sessionName: "",
     courseId: props.courseId,
     durationMinutes: sessionTotalDuration.value ,
-    // notes: "",
-    // Recommended values from AI
-    // sessionDate: session.value.sessionDate ?? "",
-    // startTime: session.value.startTime ?? "",
-    // endTime: session.value.endTime ?? "",
-    // breakMinutes: session.value.breakMinutes ?? 5,
-    // saveAsTemplate: false,
   };
 });
-
-async function loadSession() {
-  try {
-    loading.value = true;
-    error.value = null;
-
-    if (!store.sessions.length) {
-      await store.fetchSessions(userId);
-    }
-
-    if (!session.value) {
-      error.value = "Session not found.";
-    }
-  } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : "Failed to load session.";
-  } finally {
-    loading.value = false;
-  }
-}
 
 async function handleUpdate(payload: {
   userId: number;
@@ -131,8 +95,6 @@ async function handleUpdate(payload: {
   breakMinutes?: number | null;
 }) {
   try {
-    console.log(payload);
-
     const parameters = {
       userId: payload.userId,
       planId: 1,
@@ -142,42 +104,40 @@ async function handleUpdate(payload: {
       notes: payload.notes,
       startedAt: payload.startTime,
       totalMinutes: sessionTotalDuration.value + (payload.breakMinutes  ?? 0),
-      // breakMinutes: payload.breakMinutes,
     };
 
     const response = await axios.post(
       server + "/study-sessions/createSession",
       parameters,
     );
-    console.log(response.data);
+
+    sessionId.value = response.data.sessionId;
+
+    saveSessionActivities(filteredActivities.value)
+
   } catch (e) {
     console.error(e);
   }
+}
 
-  //   try {
-  //     saving.value = true;
-  //     error.value = null;
+async function saveSessionActivities(activities: ActivityBlock[]) {
+  try {
+    await Promise.all(
+      activities.map((activity: ActivityBlock, index: number) => {
+        const parameters = {
+          sessionId: sessionId.value,
+          activityName: activity.name,
+          durationMinutes: activity.minutes,
+          activityOrder: index,
+          note: "",
+        }
+  
+        const resposne = axios.post(server + "/session-activities/createActivity", parameters)
+    }));
 
-  //     await store.updateSession(sessionId, {
-  //       userId,
-  //       name: payload.name,
-  //       courseCode: payload.courseCode,
-  //       notes: payload.notes,
-  //       sessionDate: payload.sessionDate,
-  //       startTime: payload.startTime ?? undefined,
-  //       endTime: payload.endTime ?? undefined,
-  //       durationMinutes: payload.durationMinutes ?? undefined,
-  //       focusMinutes: payload.focusMinutes ?? undefined,
-  //       breakMinutes: payload.breakMinutes ?? undefined,
-  //       subjects: payload.subjects,
-  //     });
-
-  //     router.push("/dashboard");
-  //   } catch (e: unknown) {
-  //     error.value = e instanceof Error ? e.message : "Failed to update session.";
-  //   } finally {
-  //     saving.value = false;
-  //   }
+  } catch (e) {
+    console.error(e)
+  }
 }
 
 function moveUp(index: number) {
@@ -242,12 +202,6 @@ function removeActivity(id: number) {
         You can reorder and edit blocks before starting focus mode.
       </p>
     </div>
-
-    <!-- <div class="layout">
-      <section class="edit-card">
-        <h2 class="card-title">Session Blocks</h2>
-      </section>
-    </div> -->
 
     <div v-if="activityBlocks" class="layout">
       <section class="panel">
