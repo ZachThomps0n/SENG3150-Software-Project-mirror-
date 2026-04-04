@@ -1,10 +1,13 @@
 package com.project.software_project.entities;
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 import java.time.LocalDateTime;
 import java.util.List;
 =======
 import java.time.LocalDate;
+=======
+>>>>>>> d968f80 (Code clean up and comments for key AI methods)
 import java.time.LocalDateTime;
 
 import java.util.List;

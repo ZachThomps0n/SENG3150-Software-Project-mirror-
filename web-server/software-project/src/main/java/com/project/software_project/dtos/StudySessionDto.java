@@ -6,8 +6,11 @@ import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+<<<<<<< HEAD
 import java.util.List;
 >>>>>>> 88f14f6 (Study session writting, matched DS with group with required additions (Course))
+=======
+>>>>>>> d968f80 (Code clean up and comments for key AI methods)
 
 import lombok.Data;
 

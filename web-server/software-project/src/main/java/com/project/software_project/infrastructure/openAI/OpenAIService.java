@@ -10,13 +10,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
 import com.openai.models.chat.completions.*;
-import com.project.software_project.dtos.AIChatsDto;
 import com.project.software_project.entities.Assignment;
 import com.project.software_project.entities.Reflection;
 import com.project.software_project.infrastructure.storage.s3.S3Service;
@@ -47,7 +45,12 @@ public class OpenAIService {
 
     }
 
-    //Used to take in content and prompt for Desired response
+    /**
+     * General query assistance for access to gpt-4o
+     * @param content - Content for the query, usually file summaries, reflections, or a user inputted question
+     * @param prompt - A well structured prompt with guard rails, ensuring the result is what is expected (JSON, etc.)
+     * @return - String response from AI Model, requires cleaning of the response.
+     */
     public String formattedQueryAssistant(String content, String prompt) {
         ChatCompletionCreateParams params = ChatCompletionCreateParams.builder()
             .model("gpt-4o")
@@ -59,7 +62,11 @@ public class OpenAIService {
         return completion.choices().get(0).message().content().orElse("");
     }
 
-    //Used for general summaries
+    /**
+     * Query assistant for content summaries.
+     * @param content - Resources provided from the database and a basic prompt combined.
+     * @return - String summary response, or any other type requested.
+     */
     public String queryAssistant(String content) {
         ChatCompletionCreateParams params = ChatCompletionCreateParams.builder()
             .model("gpt-4o")
@@ -174,7 +181,12 @@ public class OpenAIService {
         return null;
     }
 
-    //Helper method to chunk pdf texts, to better fit into chat contexts. We may loose some level of context though
+    /**
+     * 
+     * @param text - Text scrapped from the PDF to be split into the list.
+     * @param chunkSize - Size of the chunk in bytes.
+     * @return - List<String> with each string having a max size of chunkSize.
+     */
     public List<String> splitIntoChunks(String text, int chunkSize) {
         List<String> chunks = new ArrayList<>();
         for (int i = 0; i < text.length(); i += chunkSize) {
