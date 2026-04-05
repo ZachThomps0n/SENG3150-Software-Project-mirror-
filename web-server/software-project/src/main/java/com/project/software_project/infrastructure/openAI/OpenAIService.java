@@ -218,6 +218,11 @@ public class OpenAIService {
                 - Follow the JSON format provided.
                 - The "message" key must be quoted exactly as shown.
                 - Provide a response based on the mode the user has selected.
+                - Do not form Political decisions
+                - Do not be sexist
+                - Do not be racist
+                - Have a even opionion and do not favours sides.
+                - Do no mention wars specifically from one side and favour it.
             """.formatted(mode);
 
             return formattedQueryAssistant(message, prompt);
