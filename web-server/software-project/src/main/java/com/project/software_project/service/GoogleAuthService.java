@@ -23,11 +23,14 @@ public class GoogleAuthService {
 
     private final UserRepository userRepository;
 
+    private final JwtService jwtService;
+
     @Value("${google.client.id}")
     private String googleClientId;
 
-    public GoogleAuthService(UserRepository userRepository) {
+    public GoogleAuthService(UserRepository userRepository, JwtService jwtService) {
         this.userRepository = userRepository;
+        this.jwtService = jwtService;
     }
 
     @Transactional
@@ -81,6 +84,7 @@ public class GoogleAuthService {
                 .firstName(savedUser.getUserInfo() != null ? savedUser.getUserInfo().getFirstName() : "")
                 .lastName(savedUser.getUserInfo() != null ? savedUser.getUserInfo().getLastName() : "")
                 .email(savedUser.getUserInfo() != null ? savedUser.getUserInfo().getEmail() : "")
+                .token(jwtService.generateToken(savedUser.getUserId()))
                 .message(message)
                 .build();
     }

@@ -7,6 +7,7 @@ import { useStore } from "../store/store";
 const notice = ref("");
 const router = useRouter();
 const error = ref<string | null>(null);
+const store = useStore();
 
 const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
 
@@ -73,8 +74,6 @@ onMounted(() => {
   waitForGoogleScript();
 });
 
-const store = useStore();
-
 async function handleGoogleCredentialResponse(response: any) {
   try {
     error.value = null;
@@ -108,7 +107,12 @@ async function handleGoogleCredentialResponse(response: any) {
     window.dispatchEvent(new Event("storage"));
 
     store.setUserId(data.userId);
-    store.fetchUserFiles();
+    // store.fetchUserFiles();
+    store.setUserToken(data.token);
+
+    await store.fetchDashConfig();
+    await store.fetchUserFiles();
+
     router.push("/dashboard");
   } catch (err) {
     error.value = "Unable to sign in with Google right now.";

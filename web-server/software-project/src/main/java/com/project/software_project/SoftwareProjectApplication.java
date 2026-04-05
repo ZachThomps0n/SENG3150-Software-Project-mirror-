@@ -33,7 +33,12 @@ public class SoftwareProjectApplication {
 
 		System.setProperty("CANVAS_ACCESS_TOKEN", env.get("CANVAS_ACCESS_TOKEN"));
 
+<<<<<<< HEAD
 		System.setProperty("AI_SANDBOX_KEY", env.get("AI_SANDBOX_KEY"));
+=======
+		System.setProperty("jwt.secret", env.get("JWT_SECRET"));
+
+>>>>>>> e22f203 (Apply JWT tokens to security configs, waiting on existing work for implementation)
 		
 		SpringApplication.run(SoftwareProjectApplication.class, args);
 	}

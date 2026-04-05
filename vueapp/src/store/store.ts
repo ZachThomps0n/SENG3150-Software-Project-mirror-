@@ -12,6 +12,7 @@ export const useStore = defineStore("main", {
     login: false,
     userID: -1, //If -1 then invalid user ID
     files: [] as Content[],
+    userToken: "",
   }),
   getters: {
     filesByCourse: (state) => {
@@ -75,6 +76,9 @@ export const useStore = defineStore("main", {
     },
     setUserId(id: number) {
       this.userID = id;
+    },
+    setUserToken(token: string) {
+      this.userToken = token;
     },
   },
 });
