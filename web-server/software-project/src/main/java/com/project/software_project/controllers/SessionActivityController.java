@@ -17,7 +17,7 @@ public class SessionActivityController {
     @Autowired
     private SessionActivityService sessionActivityService;
 
-    @PostMapping("/createActivity")
+    @PostMapping
     public ResponseEntity<?> createActivity(@RequestBody SessionActivityDto.CreateRequest request) {
         return sessionActivityService.createActivity(request);
     }

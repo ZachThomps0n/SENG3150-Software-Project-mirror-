@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onMounted, ref, toRefs, watch } from "vue";
 import { useStore } from "../store/store";
 import axios from "axios";
+import type { Course } from "../types/General.types";
 
 type Energy = "Low" | "Medium" | "High";
 
@@ -24,16 +25,30 @@ type PlanItem = {
   suggesstedDate?: Date | null;
 };
 
+const props = defineProps<{
+  course: Course;
+  energy: string;
+  duration: number;
+  goal: string;
+}>();
+
+const localCourse = ref<Course>(props.course);
+const localEnergy = ref<string>(props.energy);
+const localDuration = ref<number>(props.duration);
+const localGoal = ref<string>(props.goal);
+
 const emit = defineEmits(["editDraft"]);
 
-const duration = ref(60);
-const energy = ref<Energy>("Medium");
-const goal = ref("Exam prep");
-
-const suggestion = ref<PlanItem[]>([]);
-const generated = ref<Boolean>(false);
-const loading = ref<Boolean>(false);
-const courseId = ref<number>();
+onMounted(() => {
+  if (
+    localCourse != undefined &&
+    localDuration != undefined &&
+    localEnergy != undefined &&
+    localGoal != undefined
+  ) {
+    generate();
+  }
+});
 
 const store = useStore();
 
@@ -44,6 +59,20 @@ const userCourses = computed(() => {
 const userId = computed(() => {
   return store.userID;
 });
+
+// watch(
+//   userCourses,
+//   (courses) => {
+//     if (courses.length > 0 && !localCourse.value) {
+//       localCourse.value = props.localCourse;
+//     }
+//   },
+//   { immediate: true },
+// );
+
+const suggestion = ref<PlanItem[]>([]);
+const generated = ref<Boolean>(false);
+const loading = ref<Boolean>(false);
 
 const server = store.server;
 const presignedURL = ref<string>();
@@ -102,11 +131,11 @@ async function downloadFile(fileName: string) {
 async function aiBuildSuggestion() {
   //Map with actual values
   const parameters = {
-    courseId: courseId.value,
+    courseId: localCourse.value.course_id,
     userId: userId.value,
-    duration: duration.value,
-    energy: energy.value,
-    goal: goal.value, //Add some data validation for SQL Injection, etc.
+    duration: localDuration.value,
+    energy: localEnergy.value,
+    goal: localGoal.value, //Add some data validation for SQL Injection, etc.
   };
 
   const response = await axios.post(
@@ -121,60 +150,60 @@ async function aiBuildSuggestion() {
 
 function generate() {
   loading.value = true;
-  aiBuildSuggestion();
+  // aiBuildSuggestion();
 
   //TEMP Stud reduce token use
 
-  // suggestion.value = [
-  //   {
-  //     activity: "Read/skim notes",
-  //     duration: 10,
-  //     fileName: "lecture08slides_(1).pdf",
-  //     key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
-  //     notes:
-  //       "Quickly skim through to identify key topics and areas needing focus.",
-  //     suggesstedDate: null,
-  //   },
-  //   {
-  //     activity: "Summarise notes",
-  //     duration: 15,
-  //     fileName: "lecture08slides_(1).pdf",
-  //     key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
-  //     notes:
-  //       "Condense the main points into concise summaries for easier review.",
-  //     suggesstedDate: null,
-  //   },
-  //   {
-  //     activity: "Flashcards",
-  //     duration: 10,
-  //     fileName: "lecture08slides_(1).pdf",
-  //     key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
-  //     notes: "Create flashcards for important concepts to reinforce learning.",
-  //     suggesstedDate: null,
-  //   },
-  //   {
-  //     activity: "Practice questions",
-  //     duration: 15,
-  //     fileName: "lecture08slides_(1).pdf",
-  //     key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
-  //     notes: "Answer key questions from the material to test comprehension.",
-  //     suggesstedDate: null,
-  //   },
-  //   {
-  //     activity: "Break/reset",
-  //     duration: 10,
-  //     fileName: "lecture08slides_(1).pdf",
-  //     key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
-  //     notes: "Take a short break to recharge.",
-  //     suggesstedDate: null,
-  //   },
-  // ];
-  // generated.value = true;
-  // loading.value = false;
+  suggestion.value = [
+    {
+      activity: "Read/skim notes",
+      duration: 10,
+      fileName: "lecture08slides_(1).pdf",
+      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
+      notes:
+        "Quickly skim through to identify key topics and areas needing focus.",
+      suggesstedDate: null,
+    },
+    {
+      activity: "Summarise notes",
+      duration: 15,
+      fileName: "lecture08slides_(1).pdf",
+      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
+      notes:
+        "Condense the main points into concise summaries for easier review.",
+      suggesstedDate: null,
+    },
+    {
+      activity: "Flashcards",
+      duration: 10,
+      fileName: "lecture08slides_(1).pdf",
+      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
+      notes: "Create flashcards for important concepts to reinforce learning.",
+      suggesstedDate: null,
+    },
+    {
+      activity: "Practice questions",
+      duration: 15,
+      fileName: "lecture08slides_(1).pdf",
+      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
+      notes: "Answer key questions from the material to test comprehension.",
+      suggesstedDate: null,
+    },
+    {
+      activity: "Break/reset",
+      duration: 10,
+      fileName: "lecture08slides_(1).pdf",
+      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
+      notes: "Take a short break to recharge.",
+      suggesstedDate: null,
+    },
+  ];
+  generated.value = true;
+  loading.value = false;
 }
 
 function editDraft() {
-  emit("editDraft", suggestion.value, courseId.value);
+  emit("editDraft", suggestion.value, localCourse.value.course_id);
 }
 </script>
 
@@ -187,16 +216,15 @@ function editDraft() {
 
     <section class="card panel">
       <form @submit.prevent="generate">
-        <!-- Add form checking for fields before generation -->
         <div class="controls">
           <label class="field">
             <span>Duration (minutes)</span>
-            <input type="number" v-model="duration" min="10" max="180" />
+            <input type="number" v-model="localDuration" min="10" max="180" />
           </label>
 
           <label class="field">
             <span>Energy level</span>
-            <select v-model="energy">
+            <select v-model="localEnergy">
               <option>Low</option>
               <option>Medium</option>
               <option>High</option>
@@ -205,8 +233,8 @@ function editDraft() {
 
           <label class="field" style="max-width: 250px">
             <span>Course</span>
-            <select v-model="courseId" required>
-              <option v-for="course in userCourses" :value="course.course_id">
+            <select v-model="localCourse" required>
+              <option v-for="course in userCourses" :value="course">
                 {{ course.course_code }}
               </option>
             </select>
@@ -215,7 +243,7 @@ function editDraft() {
           <label class="field grow">
             <span>Goal / output</span>
             <input
-              v-model="goal"
+              v-model="localGoal"
               placeholder="e.g. Exam prep, Notes, Assignment"
             />
           </label>
@@ -264,9 +292,6 @@ function editDraft() {
         <button class="btn-primary" to="/session/edit" @click="editDraft">
           Edit draft Plan
         </button>
-        <!-- <button class="btn-primary" type="button" @click="applyToDraft">
-          Apply to draft plan
-        </button> -->
       </div>
 
       <p class="hint">

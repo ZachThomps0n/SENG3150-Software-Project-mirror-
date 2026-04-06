@@ -3,7 +3,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -24,9 +23,7 @@ public class StudySessionService {
  
     private final StudySessionRepository studySessionRepository;
     private final UserRepository userRepository;
-
-    @Autowired
-    private CourseRepository courseRepository;
+    private final CourseRepository courseRepository;
 
     private StudySessionDto.Response toResponse(StudySession session) {
         StudySessionDto.Response response = new StudySessionDto.Response();
@@ -54,6 +51,11 @@ public class StudySessionService {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("User not found");
         }
 
+        Course course = courseRepository.findById(request.getCourseId()).orElse(null);
+        if (course == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Course not found");
+        }
+
         String status = (request.getStatus() != null && !request.getStatus().isBlank())
                 ? request.getStatus()
                 : "ACTIVE";
@@ -71,6 +73,7 @@ public class StudySessionService {
         StudySession session = StudySession.builder()
                 .planId(request.getPlanId())
                 .user(user)
+                .course(course)
                 .title(request.getTitle().trim())
                 .status(status)
                 .startedAt(startedAt)

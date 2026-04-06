@@ -2,6 +2,7 @@ package com.project.software_project.controllers;
 
 import java.util.List;
 
+import org.hibernate.annotations.Fetch;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -10,6 +11,10 @@ import com.project.software_project.dtos.StudySessionDto;
 import com.project.software_project.service.StudySessionService;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.PathVariable;
+
 
 @RestController
 @RequestMapping("/api/study-sessions")
@@ -20,19 +25,18 @@ public class StudySessionController {
     private StudySessionService studySessionService;
 
 
-    @PostMapping("/createSession")
+    @PostMapping
     public ResponseEntity<?> createSession(@RequestBody StudySessionDto.CreateRequest request) {
-        System.out.println(request);
         return studySessionService.createSession(request);
     }
 
-    // @PutMapping("/{id}")
-    // public ResponseEntity<?> updateSession(
-    //         @PathVariable("id") Long id,
-    //         @RequestBody StudySessionDto.UpdateRequest request) {
-    //     request.setSessionId(id);
-    //     return studySessionService.updateSession(request);
-    // }
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateSession(
+            @PathVariable("id") Long id,
+            @RequestBody StudySessionDto.UpdateRequest request) {
+        request.setSessionId(id);
+        return studySessionService.updateSession(request);
+    }
     
     @GetMapping
     public ResponseEntity<List<StudySessionDto.Response>> listSessions(@RequestParam Long userId) {

@@ -1,6 +1,5 @@
 import axios from "axios";
 import { useStore } from "../store/store";
-import type { Content } from "../types/FileTypes";
 import { ref } from "vue";
 
 export function useFileDownload(key: string, fileName: string) {

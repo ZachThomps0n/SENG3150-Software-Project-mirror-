@@ -3,51 +3,46 @@ import { computed, ref, watch } from "vue";
 import StudySessionForm from "../components/StudySessionForm.vue";
 import axios from "axios";
 import { useStore } from "../store/store";
+import { useRouter } from "vue-router";
 
-type Energy = "Low" | "Medium" | "High";
-
-type ActivityKey =
-  | "Read/skim notes"
-  | "Summarise notes"
-  | "Flashcards"
-  | "Review mistakes"
-  | "Practice questions"
-  | "Watch lecture/video"
-  | "Assignment tasks"
-  | "Break/reset";
-
-type PlanItem = {
-  activity: ActivityKey;
-  duration: number;
-  notes?: string;
-  key: string | null;
-  fileName: string | null;
-};
-
-type ActivityBlock = {
-  id: number;
-  name: string;
-  minutes: number;
+type SessionActivity = {
+  sessionActivityId: number;
+  sessionId: number;
+  activityName: string;
+  durationMinutes: number;
+  activityOrder: number;
+  note: string | null;
+  isCompleted: boolean;
 };
 
 const props = defineProps<{
-  activityBlocks: ActivityBlock[];
+  activityBlocks: SessionActivity[];
   courseId: number;
 }>();
 
-const filteredActivities = ref<ActivityBlock[]>([...props.activityBlocks]);
+const filteredActivities = ref<SessionActivity[]>([...props.activityBlocks]);
 
 const store = useStore();
+const router = useRouter();
 
-const userId = 1;
+const loading = ref(true);
+const saving = ref(false);
+const error = ref<string | null>(null);
+const success = ref<string | null>(null);
 const sessionId = ref<number>(-1);
 
-const saving = ref(false);
 const newActivityName = ref("");
 const newActivityMinutes = ref<number | null>(10);
 
 const server = store.server;
 
+const userId = computed(() => {
+  return store.userID;
+});
+
+const title = ref<string>("");
+const status = ref<string>("ACTIVE");
+const newActivityNote = ref("");
 
 //Ensures list is updated from prop
 //In this case very unlucky since we control the user getting AI
@@ -63,19 +58,19 @@ watch(
 const sessionTotalDuration = computed(() => {
   var duration = 0;
 
-  props.activityBlocks.forEach((a: ActivityBlock) => {
-    duration += a.minutes
+  props.activityBlocks.forEach((a: SessionActivity) => {
+    duration += a.durationMinutes;
   });
 
   return duration;
-})
+});
 
 const initialData = computed(() => {
   return {
-    userId: store.userId,
+    userId: userId.value,
     sessionName: "",
     courseId: props.courseId,
-    durationMinutes: sessionTotalDuration.value ,
+    durationMinutes: sessionTotalDuration.value,
   };
 });
 
@@ -99,7 +94,7 @@ async function handleUpdate(payload: {
       status: "ACTIVE",
       notes: payload.notes,
       startedAt: payload.startTime,
-      totalMinutes: sessionTotalDuration.value + (payload.breakMinutes  ?? 0),
+      totalMinutes: sessionTotalDuration.value + (payload.breakMinutes ?? 0),
     };
 
     const response = await axios.post(
@@ -109,31 +104,83 @@ async function handleUpdate(payload: {
 
     sessionId.value = response.data.sessionId;
 
-    saveSessionActivities(filteredActivities.value)
-
+    saveSessionActivities(filteredActivities.value);
   } catch (e) {
     console.error(e);
   }
 }
 
-async function saveSessionActivities(activities: ActivityBlock[]) {
+async function saveSession() {
+  try {
+    saving.value = true;
+    error.value = null;
+    success.value = null;
+
+    var userID = userId.value;
+
+    const res = await fetch(
+      `http://localhost:8080/api/study-sessions/${sessionId}`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          sessionId,
+          userID,
+          title: title.value,
+          status: status.value,
+          totalMinutes: sessionTotalDuration.value,
+        }),
+      },
+    );
+
+    if (!res.ok) {
+      throw new Error("Failed to update session.");
+    }
+
+    success.value = "Session saved.";
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : "Failed to update session.";
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function saveAsPlan() {
+  try {
+    await saveSession();
+    success.value = "Session saved as a reusable plan setup.";
+  } catch {
+    error.value = "Failed to save as plan.";
+  }
+}
+
+async function saveSessionActivities(activities: SessionActivity[]) {
   try {
     await Promise.all(
-      activities.map((activity: ActivityBlock, index: number) => {
+      activities.map((activity: SessionActivity, index: number) => {
         const parameters = {
           sessionId: sessionId.value,
-          activityName: activity.name,
-          durationMinutes: activity.minutes,
+          activityName: activity.activityName,
+          durationMinutes: activity.durationMinutes,
           activityOrder: index,
           note: "",
-        }
-  
-        const resposne = axios.post(server + "/session-activities/createActivity", parameters)
-    }));
+        };
 
+        const resposne = axios.post(
+          server + "/session-activities/createActivity",
+          parameters,
+        );
+      }),
+    );
   } catch (e) {
-    console.error(e)
+    console.error(e);
   }
+}
+
+function startFocusMode() {
+  router.push(`/focus/${sessionId}`);
 }
 
 function moveUp(index: number) {
@@ -162,7 +209,7 @@ function moveDown(index: number) {
   filteredActivities.value[index] = next;
 }
 
-function addActivity() {
+async function addActivity() {
   if (
     !newActivityName.value.trim() ||
     !newActivityMinutes.value ||
@@ -171,26 +218,73 @@ function addActivity() {
     return;
   }
 
-  filteredActivities.value = [
-    ...filteredActivities.value,
-    {
-      id: Date.now(),
-      name: newActivityName.value.trim(),
-      minutes: newActivityMinutes.value,
-    },
-  ];
+  try {
+    error.value = null;
+    success.value = null;
 
-  newActivityName.value = "";
-  newActivityMinutes.value = 10;
+    const nextOrder =
+      filteredActivities.value.length > 0
+        ? Math.max(...filteredActivities.value.map((a) => a.activityOrder)) + 1
+        : 1;
+
+    const res = await fetch("http://localhost:8080/api/session-activities", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        sessionId,
+        activityName: newActivityName.value.trim(),
+        durationMinutes: newActivityMinutes.value,
+        activityOrder: nextOrder,
+        note: newActivityNote.value || null,
+        isCompleted: false,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error("Failed to add activity.");
+    }
+
+    const saved: SessionActivity = await res.json();
+    filteredActivities.value.push({
+      ...saved,
+      note: saved.note ?? null,
+    });
+
+    await saveSessionSilently();
+
+    newActivityName.value = "";
+    newActivityMinutes.value = 10;
+    newActivityNote.value = "";
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : "Failed to add activity.";
+  }
+}
+
+async function saveSessionSilently() {
+  await fetch(`http://localhost:8080/api/study-sessions/${sessionId}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      sessionId,
+      userId,
+      title: title.value,
+      status: status.value,
+      totalMinutes: sessionTotalDuration.value,
+    }),
+  });
 }
 
 function removeActivity(id: number) {
   filteredActivities.value = props.activityBlocks.filter(
-    (block) => block.id !== id,
+    (block) => block.sessionActivityId !== id,
   );
 }
 </script>
-<template>
+<!-- <template>
   <main class="page edit-session-page">
     <div class="edit-session-header">
       <h1 class="page-title">Edit Session</h1>
@@ -278,6 +372,149 @@ function removeActivity(id: number) {
         <button type="button" class="btn-primary" @click="addActivity">
           Add Activity
         </button>
+      </section>
+    </div>
+  </main>
+</template> -->
+
+<template>
+  <main class="page edit-session-page">
+    <div class="edit-session-header">
+      <h1 class="page-title">Edit Session</h1>
+      <p class="page-subtitle">
+        Update the session details, add activities, and reorder them before
+        starting focus mode.
+      </p>
+    </div>
+
+    <div v-if="loading" class="info">Loading session...</div>
+
+    <div v-else-if="error" class="error">
+      {{ error }}
+    </div>
+
+    <div v-else class="layout">
+      <section class="panel">
+        <h2>Session Details</h2>
+
+        <div class="field">
+          <label>Title</label>
+          <input
+            v-model="title"
+            class="input"
+            type="text"
+            placeholder="Session title"
+          />
+        </div>
+
+        <div class="field">
+          <label>Status</label>
+          <select v-model="status" class="input">
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="COMPLETED">COMPLETED</option>
+            <option value="DRAFT">DRAFT</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Total Minutes</label>
+          <input
+            class="input"
+            type="number"
+            :value="sessionTotalDuration"
+            readonly
+          />
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" type="button" @click="saveSession">
+            Save Session
+          </button>
+          <button class="btn-secondary" type="button" @click="saveAsPlan">
+            Save as Plan
+          </button>
+          <button class="btn-primary" type="button" @click="startFocusMode">
+            Start Focus Mode
+          </button>
+        </div>
+
+        <div v-if="saving" class="info">Saving changes...</div>
+        <div v-if="success" class="success">{{ success }}</div>
+      </section>
+
+      <section class="edit-card">
+        <h2 class="card-title">Add Activity</h2>
+
+        <div class="field">
+          <label>Activity name</label>
+          <input
+            v-model="newActivityName"
+            class="input"
+            type="text"
+            placeholder="e.g. Flashcards"
+          />
+        </div>
+
+        <div class="field">
+          <label>Minutes</label>
+          <input
+            v-model.number="newActivityMinutes"
+            class="input"
+            type="number"
+            min="1"
+          />
+        </div>
+
+        <div class="field">
+          <label>Note</label>
+          <input
+            v-model="newActivityNote"
+            class="input"
+            type="text"
+            placeholder="Optional note"
+          />
+        </div>
+
+        <button type="button" class="btn-primary" @click="addActivity">
+          Add Activity
+        </button>
+      </section>
+
+      <section class="panel">
+        <h2>Activity Order</h2>
+        <p class="panel-subtitle">Reorder and manage the session activities.</p>
+
+        <ul class="activity-list">
+          <li
+            v-for="(block, index) in filteredActivities"
+            :key="block.sessionActivityId"
+            class="activity-item"
+          >
+            <div class="activity-main">
+              <div class="activity-name">{{ block.activityName }}</div>
+              <div class="activity-meta">{{ block.durationMinutes }} min</div>
+              <div v-if="block.note" class="activity-note">
+                {{ block.note }}
+              </div>
+            </div>
+
+            <div class="activity-actions">
+              <button type="button" class="small-btn" @click="moveUp(index)">
+                ↑
+              </button>
+              <button type="button" class="small-btn" @click="moveDown(index)">
+                ↓
+              </button>
+              <button
+                type="button"
+                class="small-btn danger"
+                @click="removeActivity(block.sessionActivityId)"
+              >
+                Remove
+              </button>
+            </div>
+          </li>
+        </ul>
       </section>
     </div>
   </main>

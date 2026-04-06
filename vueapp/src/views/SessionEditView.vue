@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useStore } from "../store/store";
 
 type StudySession = {
   sessionId: number;
@@ -23,11 +24,18 @@ type SessionActivity = {
   isCompleted: boolean;
 };
 
+const props = defineProps<{
+  sessionActivities?: SessionActivity[];
+  sessionId?: number;
+}>();
+
 const route = useRoute();
 const router = useRouter();
+const store = useStore();
 
+// const userId = store.userID;
 const userId = 1;
-const sessionId = Number(route.params.id);
+const sessionId = ref<number>();
 
 const loading = ref(true);
 const saving = ref(false);
@@ -59,7 +67,7 @@ async function loadSession() {
     success.value = null;
 
     const sessionRes = await fetch(
-      `http://localhost:8080/api/study-sessions/${sessionId}?userId=${userId}`,
+      `http://localhost:8080/api/study-sessions/${sessionId.value}?userId=${userId}`,
     );
 
     if (!sessionRes.ok) {
@@ -73,7 +81,7 @@ async function loadSession() {
     status.value = sessionData.status;
 
     const activitiesRes = await fetch(
-      `http://localhost:8080/api/session-activities?sessionId=${sessionId}`,
+      `http://localhost:8080/api/session-activities?sessionId=${sessionId.value}`,
     );
 
     if (!activitiesRes.ok) {
@@ -81,10 +89,12 @@ async function loadSession() {
     }
 
     const activityData = await activitiesRes.json();
-    activities.value = activityData.map((item: SessionActivity) => ({
-      ...item,
-      note: item.note ?? null,
-    }));
+    if (activities.value.length == 0) {
+      activities.value = activityData.map((item: SessionActivity) => ({
+        ...item,
+        note: item.note ?? null,
+      }));
+    }
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "Failed to load session.";
   } finally {
@@ -99,14 +109,14 @@ async function saveSession() {
     success.value = null;
 
     const res = await fetch(
-      `http://localhost:8080/api/study-sessions/${sessionId}`,
+      `http://localhost:8080/api/study-sessions/${sessionId.value}`,
       {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          sessionId,
+          sessionId: sessionId.value,
           userId,
           title: title.value,
           status: status.value,
@@ -160,7 +170,7 @@ async function addActivity() {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        sessionId,
+        sessionId: sessionId.value,
         activityName: newActivityName.value.trim(),
         durationMinutes: newActivityMinutes.value,
         activityOrder: nextOrder,
@@ -194,15 +204,20 @@ async function removeActivity(id: number) {
     error.value = null;
     success.value = null;
 
-    const res = await fetch(`http://localhost:8080/api/session-activities/${id}`, {
-      method: "DELETE",
-    });
+    const res = await fetch(
+      `http://localhost:8080/api/session-activities/${id}`,
+      {
+        method: "DELETE",
+      },
+    );
 
     if (!res.ok) {
       throw new Error("Failed to remove activity.");
     }
 
-    activities.value = activities.value.filter((a) => a.sessionActivityId !== id);
+    activities.value = activities.value.filter(
+      (a) => a.sessionActivityId !== id,
+    );
     await saveSessionSilently();
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "Failed to remove activity.";
@@ -210,13 +225,13 @@ async function removeActivity(id: number) {
 }
 
 async function saveSessionSilently() {
-  await fetch(`http://localhost:8080/api/study-sessions/${sessionId}`, {
+  await fetch(`http://localhost:8080/api/study-sessions/${sessionId.value}`, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      sessionId,
+      sessionId: sessionId.value,
       userId,
       title: title.value,
       status: status.value,
@@ -237,11 +252,13 @@ async function moveUp(index: number) {
   reordered[index - 1] = current;
   reordered[index] = previous;
 
-  activities.value = reordered.map((item, idx): SessionActivity => ({
-    ...item,
-    note: item.note ?? null,
-    activityOrder: idx + 1,
-  }));
+  activities.value = reordered.map(
+    (item, idx): SessionActivity => ({
+      ...item,
+      note: item.note ?? null,
+      activityOrder: idx + 1,
+    }),
+  );
 }
 
 async function moveDown(index: number) {
@@ -256,18 +273,34 @@ async function moveDown(index: number) {
   reordered[index] = next;
   reordered[index + 1] = current;
 
-  activities.value = reordered.map((item, idx): SessionActivity => ({
-    ...item,
-    note: item.note ?? null,
-    activityOrder: idx + 1,
-  }));
+  activities.value = reordered.map(
+    (item, idx): SessionActivity => ({
+      ...item,
+      note: item.note ?? null,
+      activityOrder: idx + 1,
+    }),
+  );
 }
 
 function startFocusMode() {
   router.push(`/focus/${sessionId}`);
 }
 
-onMounted(loadSession);
+onMounted(async () => {
+  if (props.sessionActivities != undefined) {
+    activities.value = props.sessionActivities;
+  }
+
+  if (props.sessionId != undefined) {
+    sessionId.value = props.sessionId;
+  } else if (route.params.id != undefined) {
+    sessionId.value = +route.params.id;
+  }
+
+  if (sessionId.value != undefined) {
+    await loadSession();
+  }
+});
 </script>
 
 <template>
@@ -275,7 +308,8 @@ onMounted(loadSession);
     <div class="edit-session-header">
       <h1 class="page-title">Edit Session</h1>
       <p class="page-subtitle">
-        Update the session details, add activities, and reorder them before starting focus mode.
+        Update the session details, add activities, and reorder them before
+        starting focus mode.
       </p>
     </div>
 
@@ -291,7 +325,12 @@ onMounted(loadSession);
 
         <div class="field">
           <label>Title</label>
-          <input v-model="title" class="input" type="text" placeholder="Session title" />
+          <input
+            v-model="title"
+            class="input"
+            type="text"
+            placeholder="Session title"
+          />
         </div>
 
         <div class="field">
@@ -364,9 +403,7 @@ onMounted(loadSession);
 
       <section class="panel">
         <h2>Activity Order</h2>
-        <p class="panel-subtitle">
-          Reorder and manage the session activities.
-        </p>
+        <p class="panel-subtitle">Reorder and manage the session activities.</p>
 
         <ul class="activity-list">
           <li
@@ -377,12 +414,18 @@ onMounted(loadSession);
             <div class="activity-main">
               <div class="activity-name">{{ block.activityName }}</div>
               <div class="activity-meta">{{ block.durationMinutes }} min</div>
-              <div v-if="block.note" class="activity-note">{{ block.note }}</div>
+              <div v-if="block.note" class="activity-note">
+                {{ block.note }}
+              </div>
             </div>
 
             <div class="activity-actions">
-              <button type="button" class="small-btn" @click="moveUp(index)">↑</button>
-              <button type="button" class="small-btn" @click="moveDown(index)">↓</button>
+              <button type="button" class="small-btn" @click="moveUp(index)">
+                ↑
+              </button>
+              <button type="button" class="small-btn" @click="moveDown(index)">
+                ↓
+              </button>
               <button
                 type="button"
                 class="small-btn danger"

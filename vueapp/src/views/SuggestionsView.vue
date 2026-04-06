@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import AIFloatingChat from "../components/AIFloatingChat.vue";
 import StudySessionGeneration from "../components/StudySessionGeneration.vue";
 import StudySessionDraftEditing from "../components/StudySessionDraftEditing.vue";
+import { useStore } from "../store/store";
+import { useRouter } from "vue-router";
+import SessionEditView from "./SessionEditView.vue";
+import type { Course } from "../types/General.types";
 
-type Energy = "Low" | "Medium" | "High";
+const router = useRouter();
 
 type ActivityKey =
   | "Read/skim notes"
@@ -24,39 +28,97 @@ type PlanItem = {
   fileName: string | null;
 };
 
+type SessionActivity = {
+  sessionActivityId: number;
+  sessionId: number;
+  activityName: string;
+  durationMinutes: number;
+  activityOrder: number;
+  note: string | null;
+  isCompleted: boolean;
+};
+
 type ActivityBlock = {
   id: number;
   name: string;
   minutes: number;
 };
 
-type AiMode =
-  | "Explain a topic"
-  | "Quiz me"
-  | "Help me revise"
-  | "Give me hints"
-  | "Reflect with me"
-  | "Summarise notes";
+const props = defineProps<{
+  course: Course;
+  energyLevel: string;
+  duration: number;
+  goal: string;
+}>();
 
-const duration = ref(60);
-const energy = ref<Energy>("Medium");
-const goal = ref("Exam prep");
 const suggestion = ref<PlanItem[]>();
 
 const generateSession = ref<boolean>(true);
 const draftPlan = ref<boolean>(false);
 const courseId = ref<number>(-1);
+const sessionId = ref<number>(-1);
 
-const activityBlocks = computed<ActivityBlock[]>(() => {
+const store = useStore();
+
+const activityBlocks = computed<SessionActivity[]>(() => {
   if (!suggestion.value) return [];
   return suggestion.value.map((s: PlanItem, index: number) => {
     return {
-      id: index,
-      name: s.activity,
-      minutes: s.duration,
+      sessionActivityId: index,
+      sessionId: sessionId.value,
+      activityName: s.activity,
+      durationMinutes: s.duration,
+      activityOrder: index,
+      note: null,
+      isCompleted: false,
     };
   });
 });
+
+// watch(
+//   () => suggestion.value,
+//   (newActivity) => {
+
+//   },
+// );
+
+async function addActivity(
+  name: string,
+  duration: number,
+  order: number,
+  notes?: string,
+) {
+  try {
+    const res = await fetch("http://localhost:8080/api/session-activities", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        sessionId: sessionId.value,
+        activityName: name.trim(),
+        durationMinutes: duration,
+        activityOrder: order,
+        note: notes || null,
+        isCompleted: false,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error("Failed to add activity.");
+    }
+
+    const saved: SessionActivity = await res.json();
+
+    // await saveSessionSilently();
+
+    // newActivityName.value = "";
+    // newActivityMinutes.value = 10;
+    // newActivityNote.value = "";
+  } catch (e: unknown) {
+    // error.value = e instanceof Error ? e.message : "Failed to add activity.";
+  }
+}
 /**
  * Placeholder “Apply” action:
  * Later, we connect this to:
@@ -69,21 +131,58 @@ async function toggleViewToEditing(newSuggestion: PlanItem[], cId: number) {
   courseId.value = cId;
   generateSession.value = false;
 
-  await nextTick(); //Give the DOM time to update
+  await createAiSession();
+
+  suggestion.value.forEach((s: PlanItem, index: number) => {
+    addActivity(s.activity, s.duration, index, s.notes);
+  });
 
   draftPlan.value = true;
+}
+
+async function createAiSession() {
+  try {
+    const res = await fetch("http://localhost:8080/api/study-sessions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        // userId: store.userID,
+        userId: 1,
+        courseId: courseId.value,
+        planId: null,
+        title: "New Session",
+        status: "ACTIVE",
+        totalMinutes: 60,
+      }),
+    });
+
+    if (!res.ok) {
+      const msg = await res.text();
+      throw new Error(msg || "Failed to create session.");
+    }
+
+    const created = await res.json();
+    sessionId.value = created.sessionId;
+    console.log(sessionId.value);
+    // router.push(`/sessions/${sessionId.value}/edit`);
+  } catch (e: any) {}
 }
 </script>
 
 <template>
   <div v-if="generateSession">
-    <StudySessionGeneration @edit-draft="toggleViewToEditing" />
+    <StudySessionGeneration
+      @edit-draft="toggleViewToEditing"
+      :course="course"
+      :energy="energyLevel"
+      :duration="duration"
+      :goal="goal"
+    />
   </div>
   <div v-if="draftPlan && suggestion != null">
-    <StudySessionDraftEditing
-      :activityBlocks="activityBlocks"
-      :courseId="courseId"
-    />
+    <SessionEditView :sessionId="sessionId" />
   </div>
 
   <AIFloatingChat />
