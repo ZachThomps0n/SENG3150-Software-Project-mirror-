@@ -39,38 +39,19 @@ public class StudySessionController {
         return studySessionService.listSessionsForUser(userId);
     }
 
-<<<<<<< HEAD
     @GetMapping("/{id}")
     public ResponseEntity<StudySessionDto.Response> getSessionById(
             @PathVariable("id") Long id,
             @RequestParam Long userId) {
         return studySessionService.getSessionById(id, userId);
     }
-=======
-    // @GetMapping("/templates")
-    // public ResponseEntity<List<StudySessionDto.Response>> listTemplates(@RequestParam Long userId) {
-    //     return studySessionService.listTemplatesForUser(userId);
-    // }
->>>>>>> 54e89e8 (Adjust study sessions to better suite our requirements and defintions, and save AI suggesstions into the DB)
 
-<<<<<<< HEAD
     @PostMapping("/{id}/complete")
     public ResponseEntity<?> completeSession(
             @PathVariable("id") Long id,
             @RequestParam Long userId) {
         return studySessionService.completeSession(id, userId);
     }
-=======
-    // @PostMapping("/from-template")
-    // public ResponseEntity<?> createFromTemplate(@RequestBody StudySessionDto.CreateFromTemplateRequest request) {
-    //     return studySessionService.createFromTemplate(request);
-    // }
-
-    // @PostMapping("/save-template")
-    // public ResponseEntity<?> saveAsTemplate(@RequestBody StudySessionDto.TemplateCreateRequest request) {
-    //     return studySessionService.saveAsTemplate(request);
-    // }
->>>>>>> 88f14f6 (Study session writting, matched DS with group with required additions (Course))
     
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteSession(

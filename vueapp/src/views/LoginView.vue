@@ -1,4 +1,5 @@
-<<script setup lang="ts">
+<
+<script setup lang="ts">
 import { useRouter } from "vue-router";
 import { ref, onMounted } from "vue";
 import { useStore } from "../store/store";
@@ -96,14 +97,10 @@ async function handleGoogleCredentialResponse(response: any) {
 
     localStorage.setItem(
       "dashboard_notice",
-<<<<<<< HEAD
       JSON.stringify({
         type: "success",
         message: data.message,
       }),
-=======
-      JSON.stringify({ type: "success", message: data.message }),
->>>>>>> 8adfeb7 (Generic blob retrieval, and css background touchups)
     );
 
     localStorage.setItem("studybuddy_user", JSON.stringify(data));

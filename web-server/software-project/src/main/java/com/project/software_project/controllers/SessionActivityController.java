@@ -2,42 +2,22 @@ package com.project.software_project.controllers;
 
 import java.util.List;
 
-<<<<<<< HEAD
-=======
 import org.springframework.beans.factory.annotation.Autowired;
->>>>>>> 544075a (Upload study sessions, and activities based and provide activities from the recently inserted sessions ID)
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import com.project.software_project.dtos.SessionActivityDto;
 import com.project.software_project.service.SessionActivityService;
 
-<<<<<<< HEAD
-import lombok.RequiredArgsConstructor;
-
-@RestController
-@RequestMapping("/api/session-activities")
-@RequiredArgsConstructor
-public class SessionActivityController {
-
-    private final SessionActivityService sessionActivityService;
-
-    @PostMapping
-=======
 
 @RestController
 @RequestMapping("/api/session-activities")
 public class SessionActivityController {
-
-        public SessionActivityController() {
-        System.out.println("SessionActivityController loaded"); // add this
-    }
 
     @Autowired
     private SessionActivityService sessionActivityService;
 
     @PostMapping("/createActivity")
->>>>>>> 544075a (Upload study sessions, and activities based and provide activities from the recently inserted sessions ID)
     public ResponseEntity<?> createActivity(@RequestBody SessionActivityDto.CreateRequest request) {
         return sessionActivityService.createActivity(request);
     }

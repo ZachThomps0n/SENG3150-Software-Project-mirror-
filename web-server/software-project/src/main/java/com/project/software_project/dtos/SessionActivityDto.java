@@ -11,11 +11,7 @@ public class SessionActivityDto {
         private Integer durationMinutes;
         private Integer activityOrder;
         private String note;
-<<<<<<< HEAD
         private Boolean isCompleted; 
-=======
-        private Boolean isCompleted;
->>>>>>> 544075a (Upload study sessions, and activities based and provide activities from the recently inserted sessions ID)
     }
 
     @Data
@@ -25,11 +21,7 @@ public class SessionActivityDto {
         private Integer durationMinutes;
         private Integer activityOrder;
         private String note;
-<<<<<<< HEAD
         private Boolean isCompleted; 
-=======
-        private Boolean isCompleted;
->>>>>>> 544075a (Upload study sessions, and activities based and provide activities from the recently inserted sessions ID)
     }
 
     @Data
