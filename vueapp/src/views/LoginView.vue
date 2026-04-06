@@ -108,6 +108,7 @@ async function handleGoogleCredentialResponse(response: any) {
     window.dispatchEvent(new Event("storage"));
 
     store.setUserId(data.userId);
+    store.fetchUserFiles();
     router.push("/dashboard");
   } catch (err) {
     error.value = "Unable to sign in with Google right now.";
