@@ -1,14 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import AIFloatingChat from "../components/AIFloatingChat.vue";
 import StudySessionGeneration from "../components/StudySessionGeneration.vue";
-import StudySessionDraftEditing from "../components/StudySessionDraftEditing.vue";
 import { useStore } from "../store/store";
 import { useRouter } from "vue-router";
 import SessionEditView from "./SessionEditView.vue";
 import type { Course } from "../types/General.types";
-
-const router = useRouter();
 
 type ActivityKey =
   | "Read/skim notes"
@@ -38,12 +35,6 @@ type SessionActivity = {
   isCompleted: boolean;
 };
 
-type ActivityBlock = {
-  id: number;
-  name: string;
-  minutes: number;
-};
-
 const props = defineProps<{
   course: Course;
   energyLevel: string;
@@ -57,30 +48,6 @@ const generateSession = ref<boolean>(true);
 const draftPlan = ref<boolean>(false);
 const courseId = ref<number>(-1);
 const sessionId = ref<number>(-1);
-
-const store = useStore();
-
-const activityBlocks = computed<SessionActivity[]>(() => {
-  if (!suggestion.value) return [];
-  return suggestion.value.map((s: PlanItem, index: number) => {
-    return {
-      sessionActivityId: index,
-      sessionId: sessionId.value,
-      activityName: s.activity,
-      durationMinutes: s.duration,
-      activityOrder: index,
-      note: null,
-      isCompleted: false,
-    };
-  });
-});
-
-// watch(
-//   () => suggestion.value,
-//   (newActivity) => {
-
-//   },
-// );
 
 async function addActivity(
   name: string,
@@ -109,22 +76,8 @@ async function addActivity(
     }
 
     const saved: SessionActivity = await res.json();
-
-    // await saveSessionSilently();
-
-    // newActivityName.value = "";
-    // newActivityMinutes.value = 10;
-    // newActivityNote.value = "";
-  } catch (e: unknown) {
-    // error.value = e instanceof Error ? e.message : "Failed to add activity.";
-  }
+  } catch (e: unknown) {}
 }
-/**
- * Placeholder “Apply” action:
- * Later, we connect this to:
- * - a Pinia store (draft plan)
- * - or route to Session Builder with prefilled items
- */
 
 async function toggleViewToEditing(newSuggestion: PlanItem[], cId: number) {
   suggestion.value = newSuggestion;
@@ -148,8 +101,7 @@ async function createAiSession() {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        // userId: store.userID,
-        userId: 1,
+        userId: store.userID,
         courseId: courseId.value,
         planId: null,
         title: "New Session",
@@ -165,8 +117,6 @@ async function createAiSession() {
 
     const created = await res.json();
     sessionId.value = created.sessionId;
-    console.log(sessionId.value);
-    // router.push(`/sessions/${sessionId.value}/edit`);
   } catch (e: any) {}
 }
 </script>

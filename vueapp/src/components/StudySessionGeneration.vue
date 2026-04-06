@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, toRefs, watch } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useStore } from "../store/store";
 import axios from "axios";
 import type { Course } from "../types/General.types";
-
-type Energy = "Low" | "Medium" | "High";
 
 type ActivityKey =
   | "Read/skim notes"
@@ -150,56 +148,7 @@ async function aiBuildSuggestion() {
 
 function generate() {
   loading.value = true;
-  // aiBuildSuggestion();
-
-  //TEMP Stud reduce token use
-
-  suggestion.value = [
-    {
-      activity: "Read/skim notes",
-      duration: 10,
-      fileName: "lecture08slides_(1).pdf",
-      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
-      notes:
-        "Quickly skim through to identify key topics and areas needing focus.",
-      suggesstedDate: null,
-    },
-    {
-      activity: "Summarise notes",
-      duration: 15,
-      fileName: "lecture08slides_(1).pdf",
-      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
-      notes:
-        "Condense the main points into concise summaries for easier review.",
-      suggesstedDate: null,
-    },
-    {
-      activity: "Flashcards",
-      duration: 10,
-      fileName: "lecture08slides_(1).pdf",
-      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
-      notes: "Create flashcards for important concepts to reinforce learning.",
-      suggesstedDate: null,
-    },
-    {
-      activity: "Practice questions",
-      duration: 15,
-      fileName: "lecture08slides_(1).pdf",
-      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
-      notes: "Answer key questions from the material to test comprehension.",
-      suggesstedDate: null,
-    },
-    {
-      activity: "Break/reset",
-      duration: 10,
-      fileName: "lecture08slides_(1).pdf",
-      key: "9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf",
-      notes: "Take a short break to recharge.",
-      suggesstedDate: null,
-    },
-  ];
-  generated.value = true;
-  loading.value = false;
+  aiBuildSuggestion();
 }
 
 function editDraft() {
