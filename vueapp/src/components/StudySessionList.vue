@@ -1,259 +1,78 @@
-<template>
-  <div class="study-session-list">
-    <h2>Study Sessions</h2>
-
-    <button @click="showNewForm = true">+ New Session</button>
-
-    <StudySessionForm
-      v-if="showNewForm"
-      :user-id="userId"
-      @submit="handleCreate"
-    />
-
-    <div v-if="store.loading">Loading…</div>
-    <div v-else-if="!store.sessions.length">No sessions yet.</div>
-
-    <table v-else>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Course</th>
-          <th>Date</th>
-          <th>Start</th>
-          <th>End</th>
-          <th>Focus</th>
-          <th>Break</th>
-          <th>Duration</th>
-          <th>Subjects</th>
-          <th>From Template?</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="session in store.sessions" :key="session.id">
-          <td>{{ session.name }}</td>
-          <td>{{ session.courseCode }}</td>
-          <td>{{ session.sessionDate }}</td>
-          <td>{{ session.startTime ?? "-" }}</td>
-          <td>{{ session.endTime ?? "-" }}</td>
-          <td>{{ session.focusMinutes ?? "-" }}</td>
-          <td>{{ session.breakMinutes ?? "-" }}</td>
-          <td>{{ session.durationMinutes ?? "-" }}</td>
-          <td>{{ session.subjects.join(", ") }}</td>
-          <td>{{ session.templateSourceId ? "Yes" : "No" }}</td>
-          <td>
-            <button @click="startEdit(session)">Edit</button>
-            <button @click="reusePreviousSession(session)">Reuse</button>
-            <button @click="saveAsTemplate(session)">Save as Template</button>
-            <button class="danger" @click="deleteCurrentSession(session.id)">
-              Delete
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div class="templates">
-      <h3>Reusable Templates</h3>
-      <div v-if="!store.templates.length">No templates yet.</div>
-      <ul v-else>
-        <li v-for="t in store.templates" :key="t.id">
-          <span>{{ t.name }} – {{ t.courseCode }} – {{ t.subjects.join(", ") }}</span>
-          <button @click="useTemplate(t)">Use Template</button>
-        </li>
-      </ul>
-    </div>
-
-    <div v-if="editingSession">
-      <h3>Edit Session</h3>
-      <StudySessionForm
-        :user-id="userId"
-        :initial-data="editingSession"
-        @submit="handleUpdate"
-      />
-    </div>
-
-    <div v-if="store.error" class="error">{{ store.error }}</div>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
-import { useStudySessionsStore } from "../store/StudySessionStore";
-import StudySessionForm from "./StudySessionForm.vue";
-import type { StudySession } from "../types/StudySession";
+type SessionListItem = {
+  id: number;
+  title: string;
+  subtitle?: string;
+};
 
-const props = defineProps<{
-  userId: number;
+defineProps<{
+  title: string;
+  items: SessionListItem[];
 }>();
-
-const store = useStudySessionsStore();
-const showNewForm = ref(false);
-const editingSession = ref<StudySession | null>(null);
-
-onMounted(async () => {
-  await store.fetchSessions(props.userId);
-  await store.fetchTemplates(props.userId);
-});
-
-async function handleCreate(payload: {
-  userId: number;
-  name: string;
-  courseCode: string;
-  notes?: string;
-  sessionDate: string;
-  startTime?: string | null;
-  endTime?: string | null;
-  durationMinutes?: number | null;
-  focusMinutes?: number | null;
-  breakMinutes?: number | null;
-  subjects: string[];
-  saveAsTemplate?: boolean;
-}) {
-  await store.createSession({
-    ...payload,
-    userId: props.userId,
-    startTime: payload.startTime ?? undefined,
-    endTime: payload.endTime ?? undefined,
-    durationMinutes: payload.durationMinutes ?? undefined,
-    focusMinutes: payload.focusMinutes ?? undefined,
-    breakMinutes: payload.breakMinutes ?? undefined,
-  });
-
-  showNewForm.value = false;
-}
-
-async function handleUpdate(payload: {
-  userId: number;
-  name: string;
-  courseCode: string;
-  notes?: string;
-  sessionDate: string;
-  startTime?: string | null;
-  endTime?: string | null;
-  durationMinutes?: number | null;
-  focusMinutes?: number | null;
-  breakMinutes?: number | null;
-  subjects: string[];
-}) {
-  if (!editingSession.value) return;
-
-  await store.updateSession(editingSession.value.id, {
-    ...payload,
-    userId: props.userId,
-    startTime: payload.startTime ?? undefined,
-    endTime: payload.endTime ?? undefined,
-    durationMinutes: payload.durationMinutes ?? undefined,
-    focusMinutes: payload.focusMinutes ?? undefined,
-    breakMinutes: payload.breakMinutes ?? undefined,
-    subjects: payload.subjects,
-  });
-
-  editingSession.value = null;
-}
-
-function startEdit(session: StudySession) {
-  editingSession.value = {
-    ...session,
-    startTime: session.startTime ?? undefined,
-    endTime: session.endTime ?? undefined,
-  };
-}
-
-async function saveAsTemplate(session: StudySession) {
-  const name = window.prompt("Template name:", session.name);
-  await store.saveAsTemplate({
-    sessionId: session.id,
-    userId: props.userId,
-    templateName: name ?? session.name,
-  });
-}
-
-async function useTemplate(t: StudySession) {
-  const date = window.prompt(
-    "Session date (YYYY-MM-DD):",
-    new Date().toISOString().slice(0, 10),
-  );
-  if (!date) return;
-
-  const time = window.prompt("Start time (HH:MM):", "09:00");
-
-  await store.createFromTemplate({
-    templateId: t.id,
-    userId: props.userId,
-    sessionDate: date,
-    startTime: time ?? undefined,
-  });
-}
-
-async function reusePreviousSession(session: StudySession) {
-  const date = window.prompt(
-    "New session date (YYYY-MM-DD):",
-    new Date().toISOString().slice(0, 10),
-  );
-  if (!date) return;
-
-  const startTime = window.prompt(
-    "Start time (HH:MM):",
-    session.startTime ?? "09:00",
-  );
-
-  const endTime = window.prompt(
-    "End time (HH:MM):",
-    session.endTime ?? "10:00",
-  );
-
-  await store.reuseSession({
-    sourceSession: session,
-    userId: props.userId,
-    sessionDate: date,
-    startTime: startTime ?? undefined,
-    endTime: endTime ?? undefined,
-  });
-}
-
-async function deleteCurrentSession(sessionId: number) {
-  const confirmed = window.confirm(
-    "Are you sure you want to delete this study session?",
-  );
-  if (!confirmed) return;
-
-  await store.deleteSession(sessionId, props.userId);
-
-  if (editingSession.value?.id === sessionId) {
-    editingSession.value = null;
-  }
-}
 </script>
 
+<template>
+  <section class="list-card">
+    <h2 class="card-title">{{ title }}</h2>
+
+    <div v-if="items.length === 0" class="empty-state">
+      No items yet.
+    </div>
+
+    <ul v-else class="session-list">
+      <li v-for="item in items" :key="item.id" class="session-item">
+        <div class="session-title">{{ item.title }}</div>
+        <div v-if="item.subtitle" class="session-subtitle">
+          {{ item.subtitle }}
+        </div>
+      </li>
+    </ul>
+  </section>
+</template>
+
 <style scoped>
-.study-session-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+.list-card {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 18px;
+  padding: 24px;
+  color: #ffffff;
 }
 
-.study-session-list table {
-  width: 100%;
-  border-collapse: collapse;
+.card-title {
+  margin: 0 0 16px;
+  font-size: 24px;
+  font-weight: 900;
 }
 
-.study-session-list th,
-.study-session-list td {
-  border: 1px solid #ddd;
-  padding: 0.5rem;
+.session-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
 }
 
-.templates {
-  margin-top: 1.5rem;
+.session-item {
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
-.error {
-  color: red;
-  margin-top: 0.5rem;
+.session-title {
+  font-weight: 900;
 }
 
-.danger {
-  color: #b91c1c;
+.session-subtitle {
+  margin-top: 4px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.empty-state {
+  color: rgba(255, 255, 255, 0.8);
 }
 </style>

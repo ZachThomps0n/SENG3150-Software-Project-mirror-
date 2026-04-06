@@ -42,18 +42,17 @@ public class StudySessionController {
         return studySessionService.listSessionsForUser(userId);
     }
 
-    @GetMapping("/templates")
-    public ResponseEntity<List<StudySessionDto.Response>> listTemplates(@RequestParam Long userId) {
-        return studySessionService.listTemplatesForUser(userId);
+    @GetMapping("/{id}")
+    public ResponseEntity<StudySessionDto.Response> getSessionById(
+            @PathVariable("id") Long id,
+            @RequestParam Long userId) {
+        return studySessionService.getSessionById(id, userId);
     }
 
-    @PostMapping("/from-template")
-    public ResponseEntity<?> createFromTemplate(@RequestBody StudySessionDto.CreateFromTemplateRequest request) {
-        return studySessionService.createFromTemplate(request);
-    }
-
-    @PostMapping("/save-template")
-    public ResponseEntity<?> saveAsTemplate(@RequestBody StudySessionDto.TemplateCreateRequest request) {
-        return studySessionService.saveAsTemplate(request);
+    @PostMapping("/{id}/complete")
+    public ResponseEntity<?> completeSession(
+            @PathVariable("id") Long id,
+            @RequestParam Long userId) {
+        return studySessionService.completeSession(id, userId);
     }
 }

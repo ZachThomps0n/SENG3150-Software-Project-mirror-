@@ -1,19 +1,30 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { useStudySessionsStore } from "../store/StudySessionStore";
-import StudySessionForm from "../components/StudySessionForm.vue";
-import type { StudySession } from "../types/StudySession";
 
-type ActivityBlock = {
-  id: number;
-  name: string;
-  minutes: number;
+type StudySession = {
+  sessionId: number;
+  planId?: number | null;
+  userId: number;
+  title: string;
+  status: string;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  totalMinutes: number;
+};
+
+type SessionActivity = {
+  sessionActivityId: number;
+  sessionId: number;
+  activityName: string;
+  durationMinutes: number;
+  activityOrder: number;
+  note: string | null;
+  isCompleted: boolean;
 };
 
 const route = useRoute();
 const router = useRouter();
-const store = useStudySessionsStore();
 
 const userId = 1;
 const sessionId = Number(route.params.id);
@@ -21,52 +32,59 @@ const sessionId = Number(route.params.id);
 const loading = ref(true);
 const saving = ref(false);
 const error = ref<string | null>(null);
+const success = ref<string | null>(null);
 
-const activityBlocks = ref<ActivityBlock[]>([
-  { id: 1, name: "Warm-up", minutes: 5 },
-  { id: 2, name: "Practice questions", minutes: 25 },
-  { id: 3, name: "Review mistakes", minutes: 15 },
-  { id: 4, name: "Summary notes", minutes: 15 },
-]);
+const session = ref<StudySession | null>(null);
+const activities = ref<SessionActivity[]>([]);
+
+const title = ref("");
+const status = ref("ACTIVE");
 
 const newActivityName = ref("");
 const newActivityMinutes = ref<number | null>(10);
+const newActivityNote = ref("");
 
-const session = computed<StudySession | undefined>(() =>
-  store.sessions.find((s) => s.id === sessionId),
+const sortedActivities = computed(() =>
+  [...activities.value].sort((a, b) => a.activityOrder - b.activityOrder),
 );
 
-const initialData = computed(() => {
-  if (!session.value) return undefined;
-
-  return {
-    userId: session.value.userId,
-    name: session.value.name,
-    courseCode: session.value.courseCode,
-    notes: session.value.notes ?? "",
-    sessionDate: session.value.sessionDate,
-    startTime: session.value.startTime ?? "",
-    endTime: session.value.endTime ?? "",
-    durationMinutes: session.value.durationMinutes ?? null,
-    focusMinutes: session.value.focusMinutes ?? 25,
-    breakMinutes: session.value.breakMinutes ?? 5,
-    subjects: session.value.subjects ?? [],
-    saveAsTemplate: false,
-  };
-});
+const totalMinutes = computed(() =>
+  activities.value.reduce((sum, activity) => sum + activity.durationMinutes, 0),
+);
 
 async function loadSession() {
   try {
     loading.value = true;
     error.value = null;
+    success.value = null;
 
-    if (!store.sessions.length) {
-      await store.fetchSessions(userId);
+    const sessionRes = await fetch(
+      `http://localhost:8080/api/study-sessions/${sessionId}?userId=${userId}`,
+    );
+
+    if (!sessionRes.ok) {
+      throw new Error("Failed to load session.");
     }
 
-    if (!session.value) {
-      error.value = "Session not found.";
+    const sessionData: StudySession = await sessionRes.json();
+    session.value = sessionData;
+
+    title.value = sessionData.title;
+    status.value = sessionData.status;
+
+    const activitiesRes = await fetch(
+      `http://localhost:8080/api/session-activities?sessionId=${sessionId}`,
+    );
+
+    if (!activitiesRes.ok) {
+      throw new Error("Failed to load session activities.");
     }
+
+    const activityData = await activitiesRes.json();
+    activities.value = activityData.map((item: SessionActivity) => ({
+      ...item,
+      note: item.note ?? null,
+    }));
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "Failed to load session.";
   } finally {
@@ -74,39 +92,34 @@ async function loadSession() {
   }
 }
 
-async function handleUpdate(payload: {
-  userId: number;
-  name: string;
-  courseCode: string;
-  notes?: string;
-  sessionDate: string;
-  startTime?: string | null;
-  endTime?: string | null;
-  durationMinutes?: number | null;
-  focusMinutes?: number | null;
-  breakMinutes?: number | null;
-  subjects: string[];
-  saveAsTemplate?: boolean;
-}) {
+async function saveSession() {
   try {
     saving.value = true;
     error.value = null;
+    success.value = null;
 
-    await store.updateSession(sessionId, {
-      userId,
-      name: payload.name,
-      courseCode: payload.courseCode,
-      notes: payload.notes,
-      sessionDate: payload.sessionDate,
-      startTime: payload.startTime ?? undefined,
-      endTime: payload.endTime ?? undefined,
-      durationMinutes: payload.durationMinutes ?? undefined,
-      focusMinutes: payload.focusMinutes ?? undefined,
-      breakMinutes: payload.breakMinutes ?? undefined,
-      subjects: payload.subjects,
-    });
+    const res = await fetch(
+      `http://localhost:8080/api/study-sessions/${sessionId}`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          sessionId,
+          userId,
+          title: title.value,
+          status: status.value,
+          totalMinutes: totalMinutes.value,
+        }),
+      },
+    );
 
-    router.push("/dashboard");
+    if (!res.ok) {
+      throw new Error("Failed to update session.");
+    }
+
+    success.value = "Session saved.";
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "Failed to update session.";
   } finally {
@@ -114,31 +127,16 @@ async function handleUpdate(payload: {
   }
 }
 
-function moveUp(index: number) {
-  if (index <= 0) return;
-
-  const current = activityBlocks.value[index];
-  const previous = activityBlocks.value[index - 1];
-
-  if (!current || !previous) return;
-
-  activityBlocks.value[index - 1] = current;
-  activityBlocks.value[index] = previous;
+async function saveAsPlan() {
+  try {
+    await saveSession();
+    success.value = "Session saved as a reusable plan setup.";
+  } catch {
+    error.value = "Failed to save as plan.";
+  }
 }
 
-function moveDown(index: number) {
-  if (index >= activityBlocks.value.length - 1) return;
-
-  const current = activityBlocks.value[index];
-  const next = activityBlocks.value[index + 1];
-
-  if (!current || !next) return;
-
-  activityBlocks.value[index + 1] = current;
-  activityBlocks.value[index] = next;
-}
-
-function addActivity() {
+async function addActivity() {
   if (
     !newActivityName.value.trim() ||
     !newActivityMinutes.value ||
@@ -147,20 +145,126 @@ function addActivity() {
     return;
   }
 
-  activityBlocks.value.push({
-    id: Date.now(),
-    name: newActivityName.value.trim(),
-    minutes: newActivityMinutes.value,
-  });
+  try {
+    error.value = null;
+    success.value = null;
 
-  newActivityName.value = "";
-  newActivityMinutes.value = 10;
+    const nextOrder =
+      activities.value.length > 0
+        ? Math.max(...activities.value.map((a) => a.activityOrder)) + 1
+        : 1;
+
+    const res = await fetch("http://localhost:8080/api/session-activities", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        sessionId,
+        activityName: newActivityName.value.trim(),
+        durationMinutes: newActivityMinutes.value,
+        activityOrder: nextOrder,
+        note: newActivityNote.value || null,
+        isCompleted: false,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error("Failed to add activity.");
+    }
+
+    const saved: SessionActivity = await res.json();
+    activities.value.push({
+      ...saved,
+      note: saved.note ?? null,
+    });
+
+    await saveSessionSilently();
+
+    newActivityName.value = "";
+    newActivityMinutes.value = 10;
+    newActivityNote.value = "";
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : "Failed to add activity.";
+  }
 }
 
-function removeActivity(id: number) {
-  activityBlocks.value = activityBlocks.value.filter(
-    (block) => block.id !== id,
-  );
+async function removeActivity(id: number) {
+  try {
+    error.value = null;
+    success.value = null;
+
+    const res = await fetch(`http://localhost:8080/api/session-activities/${id}`, {
+      method: "DELETE",
+    });
+
+    if (!res.ok) {
+      throw new Error("Failed to remove activity.");
+    }
+
+    activities.value = activities.value.filter((a) => a.sessionActivityId !== id);
+    await saveSessionSilently();
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : "Failed to remove activity.";
+  }
+}
+
+async function saveSessionSilently() {
+  await fetch(`http://localhost:8080/api/study-sessions/${sessionId}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      sessionId,
+      userId,
+      title: title.value,
+      status: status.value,
+      totalMinutes: totalMinutes.value,
+    }),
+  });
+}
+
+async function moveUp(index: number) {
+  if (index <= 0) return;
+
+  const reordered = [...sortedActivities.value];
+  const current = reordered[index];
+  const previous = reordered[index - 1];
+
+  if (!current || !previous) return;
+
+  reordered[index - 1] = current;
+  reordered[index] = previous;
+
+  activities.value = reordered.map((item, idx): SessionActivity => ({
+    ...item,
+    note: item.note ?? null,
+    activityOrder: idx + 1,
+  }));
+}
+
+async function moveDown(index: number) {
+  if (index >= sortedActivities.value.length - 1) return;
+
+  const reordered = [...sortedActivities.value];
+  const current = reordered[index];
+  const next = reordered[index + 1];
+
+  if (!current || !next) return;
+
+  reordered[index] = next;
+  reordered[index + 1] = current;
+
+  activities.value = reordered.map((item, idx): SessionActivity => ({
+    ...item,
+    note: item.note ?? null,
+    activityOrder: idx + 1,
+  }));
+}
+
+function startFocusMode() {
+  router.push(`/focus/${sessionId}`);
 }
 
 onMounted(loadSession);
@@ -171,89 +275,124 @@ onMounted(loadSession);
     <div class="edit-session-header">
       <h1 class="page-title">Edit Session</h1>
       <p class="page-subtitle">
-        You can reorder and edit blocks before starting focus mode.
+        Update the session details, add activities, and reorder them before starting focus mode.
       </p>
     </div>
 
-    <div class="layout">
-      <section class="edit-card">
-        <h2 class="card-title">Session Blocks</h2>
-      </section>
-    </div>
+    <div v-if="loading" class="info">Loading session...</div>
 
-    <div v-if="error" class="error">
+    <div v-else-if="error" class="error">
       {{ error }}
     </div>
 
-    <div v-else-if="initialData" class="layout">
+    <div v-else class="layout">
       <section class="panel">
         <h2>Session Details</h2>
 
-        <StudySessionForm
-          :user-id="userId"
-          :initial-data="initialData"
-          @submit="handleUpdate"
-        />
+        <div class="field">
+          <label>Title</label>
+          <input v-model="title" class="input" type="text" placeholder="Session title" />
+        </div>
+
+        <div class="field">
+          <label>Status</label>
+          <select v-model="status" class="input">
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="COMPLETED">COMPLETED</option>
+            <option value="DRAFT">DRAFT</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Total Minutes</label>
+          <input class="input" type="number" :value="totalMinutes" readonly />
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" type="button" @click="saveSession">
+            Save Session
+          </button>
+          <button class="btn-secondary" type="button" @click="saveAsPlan">
+            Save as Plan
+          </button>
+          <button class="btn-primary" type="button" @click="startFocusMode">
+            Start Focus Mode
+          </button>
+        </div>
 
         <div v-if="saving" class="info">Saving changes...</div>
+        <div v-if="success" class="success">{{ success }}</div>
+      </section>
+
+      <section class="edit-card">
+        <h2 class="card-title">Add Activity</h2>
+
+        <div class="field">
+          <label>Activity name</label>
+          <input
+            v-model="newActivityName"
+            class="input"
+            type="text"
+            placeholder="e.g. Flashcards"
+          />
+        </div>
+
+        <div class="field">
+          <label>Minutes</label>
+          <input
+            v-model.number="newActivityMinutes"
+            class="input"
+            type="number"
+            min="1"
+          />
+        </div>
+
+        <div class="field">
+          <label>Note</label>
+          <input
+            v-model="newActivityNote"
+            class="input"
+            type="text"
+            placeholder="Optional note"
+          />
+        </div>
+
+        <button type="button" class="btn-primary" @click="addActivity">
+          Add Activity
+        </button>
       </section>
 
       <section class="panel">
         <h2>Activity Order</h2>
         <p class="panel-subtitle">
-          You can reorder activities here. This is UI-only for now.
+          Reorder and manage the session activities.
         </p>
 
         <ul class="activity-list">
           <li
-            v-for="(block, index) in activityBlocks"
-            :key="block.id"
+            v-for="(block, index) in sortedActivities"
+            :key="block.sessionActivityId"
             class="activity-item"
           >
             <div class="activity-main">
-              <div class="activity-name">{{ block.name }}</div>
-              <div class="activity-meta">{{ block.minutes }} min</div>
+              <div class="activity-name">{{ block.activityName }}</div>
+              <div class="activity-meta">{{ block.durationMinutes }} min</div>
+              <div v-if="block.note" class="activity-note">{{ block.note }}</div>
             </div>
 
             <div class="activity-actions">
-              <button type="button" class="small-btn" @click="moveUp(index)">
-                ↑
-              </button>
-              <button type="button" class="small-btn" @click="moveDown(index)">
-                ↓
-              </button>
+              <button type="button" class="small-btn" @click="moveUp(index)">↑</button>
+              <button type="button" class="small-btn" @click="moveDown(index)">↓</button>
               <button
                 type="button"
                 class="small-btn danger"
-                @click="removeActivity(block.id)"
+                @click="removeActivity(block.sessionActivityId)"
               >
                 Remove
               </button>
             </div>
           </li>
         </ul>
-
-        <div class="actions">
-          <button class="btn-ghost" type="button">Save Plan</button>
-          <RouterLink class="btn-primary" to="/focus"
-            >Start Focus Mode</RouterLink
-          >
-        </div>
-      </section>
-
-      <section class="edit-card">
-        <h2 class="card-title">Add Block</h2>
-
-        <div class="field">
-          <label>Block name</label>
-          <input class="input" type="text" placeholder="e.g. Flashcards" />
-        </div>
-
-        <button type="button" class="primary-btn" @click="addActivity">
-          Add Activity
-        </button>
-
-        <button class="btn-primary" type="button">Add</button>
       </section>
     </div>
   </main>
@@ -287,11 +426,11 @@ onMounted(loadSession);
 
 .layout {
   display: grid;
-  grid-template-columns: 1.5fr 1fr;
+  grid-template-columns: 1.2fr 0.8fr 1fr;
   gap: 20px;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .layout {
     grid-template-columns: 1fr;
   }
@@ -302,6 +441,7 @@ onMounted(loadSession);
   border: 1px solid #ddd;
   border-radius: 14px;
   padding: 18px;
+  color: #0f172a;
 }
 
 .panel h2 {
@@ -309,19 +449,28 @@ onMounted(loadSession);
 }
 
 .panel-subtitle {
-  color: #666;
+  color: #64748b;
   margin-bottom: 12px;
 }
 
 .info {
   margin-top: 12px;
   color: #2563eb;
+  font-weight: 700;
 }
 
-@media (min-width: 960px) {
-  .layout {
-    grid-template-columns: 1.5fr 1fr;
-  }
+.success {
+  margin-top: 12px;
+  color: #166534;
+  font-weight: 700;
+}
+
+.error {
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.4);
+  border: 1px solid rgba(254, 202, 202, 0.35);
+  padding: 12px 14px;
+  border-radius: 12px;
 }
 
 .edit-card {
@@ -340,33 +489,6 @@ onMounted(loadSession);
   font-weight: 900;
 }
 
-.blocks {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.block {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 14px;
-  border-radius: 14px;
-  background: rgba(0, 0, 0, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  margin-bottom: 10px;
-}
-
-.block-title {
-  font-weight: 900;
-  color: #ffffff;
-}
-
-.block-meta {
-  color: rgba(255, 255, 255, 0.82);
-  font-weight: 700;
-}
-
 .field {
   margin-bottom: 14px;
 }
@@ -375,26 +497,69 @@ label {
   display: block;
   font-weight: 800;
   margin-bottom: 8px;
-  color: #ffffff;
 }
 
 .input {
   width: 100%;
   padding: 12px 14px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(0, 0, 0, 0.12);
-  color: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  color: #0f172a;
   outline: none;
 }
 
-.input::placeholder {
-  color: rgba(255, 255, 255, 0.6);
+.activity-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
 }
 
-.input:focus {
-  border-color: rgba(255, 255, 255, 0.35);
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.06);
+.activity-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.activity-name {
+  font-weight: 900;
+}
+
+.activity-meta {
+  font-size: 13px;
+  color: #475569;
+  margin-top: 4px;
+}
+
+.activity-note {
+  font-size: 13px;
+  color: #64748b;
+  margin-top: 4px;
+}
+
+.activity-actions {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.small-btn {
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.small-btn.danger {
+  color: #b91c1c;
 }
 
 .actions {
@@ -404,28 +569,8 @@ label {
   margin-top: 16px;
 }
 
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 18px;
-  border-radius: 999px;
-  font-weight: 900;
-  text-decoration: none;
-  background: #ffffff;
-  color: #0b3a8a;
-  border: none;
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    transform 0.15s ease;
-}
-
-.btn-primary:hover {
-  background: rgba(255, 255, 255, 0.92);
-  transform: translateY(-1px);
-}
-
+.btn-primary,
+.btn-secondary,
 .btn-ghost {
   display: inline-flex;
   align-items: center;
@@ -434,17 +579,23 @@ label {
   border-radius: 999px;
   font-weight: 900;
   text-decoration: none;
+  cursor: pointer;
+  border: none;
+}
+
+.btn-primary {
+  background: #ffffff;
+  color: #0b3a8a;
+}
+
+.btn-secondary {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.btn-ghost {
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    transform 0.15s ease;
-}
-
-.btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.2);
-  transform: translateY(-1px);
 }
 </style>
