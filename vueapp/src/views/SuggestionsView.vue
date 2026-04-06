@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-
-type Energy = "Low" | "Medium" | "High";
+import AIFloatingChat from "../components/AIFloatingChat.vue";
+import StudySessionGeneration from "../components/StudySessionGeneration.vue";
+import { useStore } from "../store/store";
+import { useRouter } from "vue-router";
+import SessionEditView from "./SessionEditView.vue";
+import type { Course } from "../types/General.types";
 
 type ActivityKey =
   | "Read/skim notes"
@@ -13,276 +17,125 @@ type ActivityKey =
   | "Assignment tasks"
   | "Break/reset";
 
-type PlanItem = { activity: ActivityKey; minutes: number; note?: string };
+type PlanItem = {
+  activity: ActivityKey;
+  duration: number;
+  notes?: string;
+  key: string | null;
+  fileName: string | null;
+};
 
-type AiMode =
-  | "Explain a topic"
-  | "Quiz me"
-  | "Help me revise"
-  | "Give me hints"
-  | "Reflect with me"
-  | "Summarise notes";
+type SessionActivity = {
+  sessionActivityId: number;
+  sessionId: number;
+  activityName: string;
+  durationMinutes: number;
+  activityOrder: number;
+  note: string | null;
+  isCompleted: boolean;
+};
 
-const duration = ref(60);
-const energy = ref<Energy>("Medium");
-const goal = ref("Exam prep");
+const props = defineProps<{
+  course: Course;
+  energyLevel: string;
+  duration: number;
+  goal: string;
+}>();
 
-const suggestion = ref<PlanItem[]>([]);
-const generated = ref(false);
+const suggestion = ref<PlanItem[]>();
 
-const totalMinutes = computed(() =>
-  suggestion.value.reduce((sum, i) => sum + i.minutes, 0)
-);
+const generateSession = ref<boolean>(true);
+const draftPlan = ref<boolean>(false);
+const courseId = ref<number>(-1);
+const sessionId = ref<number>(-1);
 
-function clamp(n: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, n));
-}
+async function addActivity(
+  name: string,
+  duration: number,
+  order: number,
+  notes?: string,
+) {
+  try {
+    const res = await fetch("http://localhost:8080/api/session-activities", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        sessionId: sessionId.value,
+        activityName: name.trim(),
+        durationMinutes: duration,
+        activityOrder: order,
+        note: notes || null,
+        isCompleted: false,
+      }),
+    });
 
-function buildSuggestion(): PlanItem[] {
-  const d = clamp(Number(duration.value) || 60, 10, 180);
-  const isExam = goal.value.toLowerCase().includes("exam");
-  const isAssign = goal.value.toLowerCase().includes("assign");
-
-  const blocks: PlanItem[] = [];
-  blocks.push({ activity: "Read/skim notes", minutes: energy.value === "Low" ? 8 : 6 });
-
-  if (energy.value === "Low") {
-    blocks.push({ activity: "Flashcards", minutes: 10 });
-    blocks.push({ activity: "Break/reset", minutes: 5 });
-    blocks.push({ activity: "Summarise notes", minutes: 12 });
-    blocks.push({ activity: "Break/reset", minutes: 5 });
-    blocks.push({ activity: isAssign ? "Assignment tasks" : "Practice questions", minutes: 15 });
-  } else if (energy.value === "Medium") {
-    blocks.push({ activity: isExam ? "Practice questions" : "Summarise notes", minutes: 18 });
-    blocks.push({ activity: "Review mistakes", minutes: 10 });
-    blocks.push({ activity: "Break/reset", minutes: 5 });
-    blocks.push({ activity: "Flashcards", minutes: 12 });
-    blocks.push({ activity: isAssign ? "Assignment tasks" : "Practice questions", minutes: 15 });
-  } else {
-    blocks.push({ activity: "Practice questions", minutes: 22 });
-    blocks.push({ activity: "Review mistakes", minutes: 12 });
-    blocks.push({ activity: "Break/reset", minutes: 5 });
-    blocks.push({ activity: isAssign ? "Assignment tasks" : "Practice questions", minutes: 20 });
-    blocks.push({ activity: "Summarise notes", minutes: 10 });
-  }
-
-  const currentTotal = blocks.reduce((s, b) => s + b.minutes, 0);
-  const diff = d - currentTotal;
-
-  if (diff !== 0) {
-    for (let i = blocks.length - 1; i >= 0; i--) {
-      if (blocks[i].activity !== "Break/reset") {
-        blocks[i].minutes = clamp(blocks[i].minutes + diff, 5, 120);
-        break;
-      }
+    if (!res.ok) {
+      throw new Error("Failed to add activity.");
     }
-  }
 
-  return blocks.map((b) => ({
-    ...b,
-    note:
-      b.activity === "Practice questions"
-        ? "Aim for accuracy over speed."
-        : b.activity === "Review mistakes"
-        ? "Write 1- 2 key fixes per mistake."
-        : b.activity === "Break/reset"
-        ? "Stand up + water."
-        : undefined,
-  }));
+    const saved: SessionActivity = await res.json();
+  } catch (e: unknown) {}
 }
 
-function generate() {
-  suggestion.value = buildSuggestion();
-  generated.value = true;
+async function toggleViewToEditing(newSuggestion: PlanItem[], cId: number) {
+  suggestion.value = newSuggestion;
+  courseId.value = cId;
+  generateSession.value = false;
+
+  await createAiSession();
+
+  suggestion.value.forEach((s: PlanItem, index: number) => {
+    addActivity(s.activity, s.duration, index, s.notes);
+  });
+
+  draftPlan.value = true;
 }
 
-function applyToDraft() {
-  alert("Applied to draft plan.");
-}
+async function createAiSession() {
+  try {
+    const res = await fetch("http://localhost:8080/api/study-sessions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        userId: store.userID,
+        courseId: courseId.value,
+        planId: null,
+        title: "New Session",
+        status: "ACTIVE",
+        totalMinutes: 60,
+      }),
+    });
 
-/* Floating AI Chat */
-const aiOpen = ref(false);
-const aiMode = ref<AiMode>("Explain a topic");
-const aiInput = ref("");
+    if (!res.ok) {
+      const msg = await res.text();
+      throw new Error(msg || "Failed to create session.");
+    }
 
-const aiMessages = ref<{ role: "assistant" | "user"; text: string }[]>([
-  {
-    role: "assistant",
-    text: "Hi, I'm Buddy! I can help with revision, planning, hints, and reflection.",
-  },
-]);
-
-function toggleAi() {
-  aiOpen.value = !aiOpen.value;
-}
-
-function chooseMode(mode: AiMode) {
-  aiMode.value = mode;
-
-  let text = "";
-  if (mode === "Explain a topic") {
-    text = "Tell me the topic and I'll explain it simply with examples.";
-  } else if (mode === "Quiz me") {
-    text = "Tell me the topic and I'll give you short practice questions.";
-  } else if (mode === "Help me revise") {
-    text = "Tell me what you're revising and I'll suggest a study approach.";
-  } else if (mode === "Give me hints") {
-    text = "Tell me what you're stuck on and I'll give hints, not answers.";
-  } else if (mode === "Reflect with me") {
-    text = "Tell me about your study session and I'll help you reflect.";
-  } else if (mode === "Summarise notes") {
-    text = "Paste a short idea or topic and I'll help summarise it.";
-  }
-
-  aiMessages.value.push({ role: "user", text: mode });
-  aiMessages.value.push({ role: "assistant", text });
-}
-
-function sendAiPrompt() {
-  if (!aiInput.value.trim()) return;
-
-  const userText = aiInput.value.trim();
-  aiMessages.value.push({ role: "user", text: userText });
-
-  let reply = "";
-
-  if (aiMode.value === "Explain a topic") {
-    reply = `A good way to understand "${userText}" is to start with the main definition, then connect it to one example from your class or notes.`;
-  } else if (aiMode.value === "Quiz me") {
-    reply = `Try these self-check prompts for "${userText}": What is it? Why does it matter? Can you give one example?`;
-  } else if (aiMode.value === "Help me revise") {
-    reply = `For "${userText}", revise in 3 steps: read key notes, test yourself from memory, then summarise the idea in your own words.`;
-  } else if (aiMode.value === "Give me hints") {
-    reply = `Hint for "${userText}": break it into smaller steps, identify what you already know, and focus on the first missing link rather than the full answer.`;
-  } else if (aiMode.value === "Reflect with me") {
-    reply = `Think about "${userText}" like this: what worked well, what slowed you down, and what one change would improve your next study session?`;
-  } else if (aiMode.value === "Summarise notes") {
-    reply = `A simple summary of "${userText}" should include the key idea, 2-3 important points, and one example or application.`;
-  }
-
-  aiMessages.value.push({ role: "assistant", text: reply });
-  aiInput.value = "";
+    const created = await res.json();
+    sessionId.value = created.sessionId;
+  } catch (e: any) {}
 }
 </script>
 
 <template>
-  <main class="page suggestions">
-    <header class="header">
-      <h1>AI Suggestions</h1>
-      <p class="sub">Generate a session structure — you can edit everything.</p>
-    </header>
+  <div v-if="generateSession">
+    <StudySessionGeneration
+      @edit-draft="toggleViewToEditing"
+      :course="course"
+      :energy="energyLevel"
+      :duration="duration"
+      :goal="goal"
+    />
+  </div>
+  <div v-if="draftPlan && suggestion != null">
+    <SessionEditView :sessionId="sessionId" />
+  </div>
 
-    <section class="card panel">
-      <div class="controls">
-        <label class="field">
-          <span>Duration (minutes)</span>
-          <input type="number" v-model="duration" min="10" max="180" />
-        </label>
-
-        <label class="field">
-          <span>Energy level</span>
-          <select v-model="energy">
-            <option>Low</option>
-            <option>Medium</option>
-            <option>High</option>
-          </select>
-        </label>
-
-        <label class="field grow">
-          <span>Goal / output</span>
-          <input v-model="goal" placeholder="e.g. Exam prep, Notes, Assignment" />
-        </label>
-
-        <button class="btn-primary" type="button" @click="generate">
-          Generate suggestion
-        </button>
-      </div>
-    </section>
-
-    <section v-if="generated" class="card panel">
-      <div class="topRow">
-        <h2>Suggested plan</h2>
-        <div class="meta">Total: <strong>{{ totalMinutes }}</strong> mins</div>
-      </div>
-
-      <ol class="list">
-        <li v-for="(item, idx) in suggestion" :key="idx" class="item">
-          <div class="left">
-            <div class="name">{{ item.activity }}</div>
-            <div v-if="item.note" class="note">{{ item.note }}</div>
-          </div>
-
-          <div class="right">
-            <span class="mins">{{ item.minutes }}m</span>
-          </div>
-        </li>
-      </ol>
-
-      <div class="actions">
-        <button class="btn-ghost" type="button" @click="generate">
-          Regenerate
-        </button>
-        <button class="btn-primary" type="button" @click="applyToDraft">
-          Apply to draft plan
-        </button>
-      </div>
-
-      <p class="hint">
-        You stay in control — apply this to your draft, then edit activities and times before Focus Mode.
-      </p>
-    </section>
-
-    <!-- FLOATING AI BUTTON -->
-    <button class="ai-launcher" @click="toggleAi" aria-label="Open AI chat">
-      <span class="ai-avatar">AI</span>
-      <span class="ai-plus">{{ aiOpen ? "x" : "+" }}</span>
-    </button>
-
-    <!-- FLOATING CHAT -->
-    <section v-if="aiOpen" class="ai-chat-window">
-      <div class="ai-chat-header">
-        <div>
-          <h3>Buddy</h3>
-          <p>Guided study support</p>
-        </div>
-        <button class="close-btn" @click="toggleAi">x</button>
-      </div>
-
-      <p class="ai-rule">
-        StudyBuddy AI helps with revision, planning, reflection, and hints. It does not complete assessed work.
-      </p>
-
-      <div class="mode-grid">
-        <button class="mode-btn" @click="chooseMode('Explain a topic')">Explain</button>
-        <button class="mode-btn" @click="chooseMode('Quiz me')">Quiz me</button>
-        <button class="mode-btn" @click="chooseMode('Help me revise')">Revise</button>
-        <button class="mode-btn" @click="chooseMode('Give me hints')">Hints</button>
-        <button class="mode-btn" @click="chooseMode('Reflect with me')">Reflect</button>
-        <button class="mode-btn" @click="chooseMode('Summarise notes')">Summarise</button>
-      </div>
-
-      <div class="chat-box">
-        <div
-          v-for="(msg, index) in aiMessages"
-          :key="index"
-          class="chat-msg"
-          :class="msg.role"
-        >
-          {{ msg.text }}
-        </div>
-      </div>
-
-      <div class="chat-input">
-        <input
-          v-model="aiInput"
-          type="text"
-          placeholder="Enter topic or study question..."
-          @keyup.enter="sendAiPrompt"
-        />
-        <button class="btn-primary" @click="sendAiPrompt">Send</button>
-      </div>
-    </section>
-  </main>
+  <AIFloatingChat />
 </template>
 
 <style scoped>
@@ -309,7 +162,7 @@ function sendAiPrompt() {
 
 .controls {
   display: grid;
-  grid-template-columns: 170px 160px 1fr auto;
+  grid-template-columns: 170px 160px 160px 1fr auto;
   gap: 12px;
   align-items: end;
 }

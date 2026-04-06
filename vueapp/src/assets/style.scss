@@ -1,9 +1,7 @@
-
 // StudyBuddy Global Styles
 
 :root {
-
-  // Brand blues (gradient background) 
+  // Brand blues (gradient background)
 
   --blue-900: #0b3a8a;
   --blue-850: #0a4aa8;
@@ -19,8 +17,8 @@
   --text-strong: #0f172a;
   --text-muted: #475569;
 
-  // Surfaces (glass cards) 
-  
+  // Surfaces (glass cards)
+
   --glass: rgba(255, 255, 255, 0.14);
   --glass-strong: rgba(255, 255, 255, 0.18);
   --glass-border: rgba(255, 255, 255, 0.18);
@@ -59,12 +57,18 @@
 
 html,
 body {
-  height: 100%;
+  min-height: 100vh;
 }
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    Segoe UI,
+    Roboto,
+    Arial,
+    sans-serif;
 
   background: linear-gradient(
     180deg,
@@ -76,7 +80,7 @@ body {
   color: var(--text-on-blue);
 }
 
-// Vue root 
+// Vue root
 
 #app {
   min-height: 100vh;
@@ -84,13 +88,13 @@ body {
   flex-direction: column;
 }
 
-// Links 
+// Links
 a {
   color: inherit;
   text-decoration: none;
 }
 
-//  Headings 
+//  Headings
 
 h1,
 h2,
@@ -157,7 +161,7 @@ p {
 }
 
 // 4) Buttons
-   
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -168,7 +172,10 @@ p {
   padding: 12px 18px;
   border-radius: 999px;
   font-weight: 800;
-  transition: transform 0.15s ease, background 0.15s ease, border 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease,
+    border 0.15s ease;
 }
 
 .btn:active {
@@ -219,7 +226,7 @@ p {
   top: 0;
   z-index: 100;
   background: rgba(255, 255, 255, 0.92);
-  border-bottom: 1px solid rgba(15, 23, 42, 0.10);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.1);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -233,7 +240,7 @@ p {
   gap: 18px;
 }
 
-// Brand 
+// Brand
 
 .brand {
   display: inline-flex;
@@ -257,7 +264,7 @@ p {
   letter-spacing: 0.2px;
 }
 
-// Tabs 
+// Tabs
 
 .tabs {
   margin-left: auto;
@@ -292,7 +299,7 @@ p {
 }
 
 // 6) Menu button + dropdown
-   
+
 .menu-wrap {
   margin-left: 10px;
   position: relative;
@@ -312,7 +319,9 @@ p {
   color: #0f172a;
   font-weight: 800;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 .menu-btn:hover {
   background: rgba(255, 255, 255, 1);
@@ -335,7 +344,7 @@ p {
   opacity: 0.7;
 }
 
-// Dropdown panel 
+// Dropdown panel
 
 .menu-panel {
   position: absolute;
@@ -364,15 +373,15 @@ p {
 }
 .menu-divider {
   height: 1px;
-  background: rgba(15, 23, 42, 0.10);
+  background: rgba(15, 23, 42, 0.1);
 }
 
-// 7) Footer 
+// 7) Footer
 
 .app-footer {
   margin-top: auto;
   background: rgba(255, 255, 255, 0.92);
-  border-top: 1px solid rgba(15, 23, 42, 0.10);
+  border-top: 1px solid rgba(15, 23, 42, 0.1);
 }
 
 .footer__inner {
@@ -405,7 +414,9 @@ p {
   font-weight: 700;
   padding: 8px 10px;
   border-radius: 12px;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 .footer__links a:hover {
@@ -454,7 +465,6 @@ p {
   flex-wrap: wrap;
 }
 
-
 .btn--primary {
   background: white;
   color: #0b3a8a;
@@ -485,7 +495,7 @@ p {
 }
 
 // 9) Auth (Login/Signup)
-   
+
 .auth {
   display: grid;
   place-items: center;
@@ -632,7 +642,7 @@ p {
 }
 
 // 10) Dashboard
-   
+
 .dashboard-page {
   width: min(var(--container), calc(100% - 32px));
   margin: 24px auto 40px;
@@ -667,7 +677,7 @@ p {
   gap: 18px;
 }
 
-// Dashboard cards 
+// Dashboard cards
 
 .dash-card {
   background: var(--glass);
@@ -678,7 +688,7 @@ p {
   padding: 18px;
 }
 
-// Lists 
+// Lists
 
 .list {
   margin: 0;
@@ -686,7 +696,7 @@ p {
   color: rgba(255, 255, 255, 0.92);
 }
 
-// Files box 
+// Files box
 
 .files-box {
   margin-top: 10px;
@@ -769,7 +779,7 @@ p {
   height: 46px;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.1);
   color: #fff;
   cursor: pointer;
   font-weight: 900;
@@ -848,7 +858,7 @@ p {
 
 .deleteBtn {
   background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.20);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   color: #fff;
   border-radius: 999px;
   padding: 8px 12px;
@@ -917,7 +927,7 @@ p {
   }
 }
 
-// Subjects 
+// Subjects
 
 .subjects-grid {
   display: grid;
@@ -941,7 +951,7 @@ p {
 }
 
 // 11) Simple content pages
-   
+
 .content-page {
   width: min(var(--container), calc(100% - 32px));
   margin: 24px auto 40px;
@@ -975,7 +985,7 @@ p {
   padding-left: 18px;
 }
 
-// Settings form helpers 
+// Settings form helpers
 
 .form-grid {
   display: grid;

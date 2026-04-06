@@ -1,7 +1,9 @@
 package com.project.software_project.entities;
 
+
 import java.time.LocalDateTime;
 import java.util.List;
+import java.time.LocalDateTime;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -33,6 +35,9 @@ public class StudySession {
 
     @Column(name = "status", nullable = false)
     private String status;
+    @ManyToOne
+    @JoinColumn(name = "course_id")
+    private Course course;
 
     @Column(name = "started_at")
     private LocalDateTime startedAt;

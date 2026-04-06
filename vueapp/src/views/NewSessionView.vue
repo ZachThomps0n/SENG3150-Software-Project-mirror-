@@ -1,10 +1,21 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
+import { useStore } from "../store/store";
+import SuggestionsView from "./SuggestionsView.vue";
+import type { Course } from "../types/General.types";
 
 const router = useRouter();
+const store = useStore();
 
-const userId = 1;
+const userId = ref<number>(store.userID);
+const course = ref<Course>();
+
+const generateSuggesstions = ref<boolean>(false);
+
+const userCourses = computed(() => {
+  return store.dashConfig.courseList;
+});
 
 const duration = ref<number>(60);
 const energyLevel = ref<string>("Medium");
@@ -23,7 +34,8 @@ async function createManualSession() {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        userId: 1,
+        userId: userId.value,
+        courseId: course.value?.course_id,
         planId: null,
         title: "New Session",
         status: "ACTIVE",
@@ -45,56 +57,84 @@ async function createManualSession() {
 }
 
 function goToAiSuggestions() {
-  router.push("/suggestions");
+  generateSuggesstions.value = true;
+  // router.push("/suggestions");
 }
 </script>
 
 <template>
-  <main class="page new-session-page">
-    <div class="new-session-header">
-      <h1 class="page-title">New Session</h1>
-      <p class="page-subtitle">
-        Choose a goal and generate a starting structure.
-      </p>
-    </div>
-
-    <section class="new-session-card">
-      <h2 class="card-title">Session Setup</h2>
-
-      <div class="grid">
-        <div class="field">
-          <label>Duration (minutes)</label>
-          <input class="input" type="number" v-model.number="duration" min="1" />
-        </div>
-
-        <div class="field">
-          <label>Energy level</label>
-          <select class="input" v-model="energyLevel">
-            <option>Low</option>
-            <option>Medium</option>
-            <option>High</option>
-          </select>
-        </div>
-
-        <div class="field grid-span">
-          <label>Goal / output</label>
-          <input class="input" type="text" v-model="goal" />
-        </div>
+  <div v-if="!generateSuggesstions">
+    <main class="page new-session-page">
+      <div class="new-session-header">
+        <h1 class="page-title">New Session</h1>
+        <p class="page-subtitle">
+          Choose a goal and generate a starting structure.
+        </p>
       </div>
 
-      <div v-if="error" class="error">
-        {{ error }}
-      </div>
+      <section class="new-session-card">
+        <h2 class="card-title">Session Setup</h2>
 
-      <div class="actions">
-        <button class="btn-primary" type="button" @click="goToAiSuggestions">
-          Use AI Suggestions
-        </button>
+        <div class="grid">
+          <div class="field">
+            <label>Duration (minutes)</label>
+            <input
+              class="input"
+              type="number"
+              v-model.number="duration"
+              min="1"
+            />
+          </div>
 
-        <button class="btn-ghost" @click="createManualSession"> Create Manually</button>
-      </div>
-    </section>
-  </main>
+          <div class="field">
+            <label>Energy level</label>
+            <select class="input" v-model="energyLevel">
+              <option>Low</option>
+              <option>Medium</option>
+              <option>High</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Course</label>
+            <select v-model="course" class="input" required>
+              <option v-for="course in userCourses" :value="course">
+                {{ course.course_code }}
+              </option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Goal / output</label>
+            <input class="input" type="text" v-model="goal" />
+          </div>
+        </div>
+
+        <div v-if="error" class="error">
+          {{ error }}
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" type="button" @click="goToAiSuggestions">
+            Use AI Suggestions
+          </button>
+
+          <button class="btn-ghost" @click="createManualSession">
+            Create Manually
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div v-else-if="generateSuggesstions && course != undefined">
+    <SuggestionsView
+      :course="course"
+      :energy-level="energyLevel"
+      :duration="duration"
+      :goal="goal"
+    />
+  </div>
 </template>
 
 <style scoped>
@@ -213,7 +253,9 @@ select.input option {
   color: #0b3a8a;
   border: none;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 .btn-primary:hover {
@@ -233,7 +275,9 @@ select.input option {
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.2);
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 .btn-ghost:hover {

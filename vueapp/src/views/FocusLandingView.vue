@@ -1,23 +1,30 @@
 <script setup lang="ts">
+import { useStore } from "../store/store";
 import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
-const userId = 1;
+const store = useStore();
+
+const userId = store.userID;
 
 const loading = ref(true);
 const lastSessionId = ref<number | null>(null);
 
 async function loadLastSession() {
   try {
-    const res = await fetch(`http://localhost:8080/api/study-sessions?userId=${userId}`);
+    const res = await fetch(
+      `http://localhost:8080/api/study-sessions?userId=${userId}`,
+    );
     if (!res.ok) {
       loading.value = false;
       return;
     }
 
     const sessions = await res.json();
-    const activeSession = sessions.find((session: any) => session.status === "ACTIVE");
+    const activeSession = sessions.find(
+      (session: any) => session.status === "ACTIVE",
+    );
 
     if (activeSession) {
       lastSessionId.value = activeSession.sessionId;

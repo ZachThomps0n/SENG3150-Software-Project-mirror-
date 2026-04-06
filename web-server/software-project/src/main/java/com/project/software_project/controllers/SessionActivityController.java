@@ -2,20 +2,20 @@ package com.project.software_project.controllers;
 
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import com.project.software_project.dtos.SessionActivityDto;
 import com.project.software_project.service.SessionActivityService;
 
-import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/session-activities")
-@RequiredArgsConstructor
 public class SessionActivityController {
 
-    private final SessionActivityService sessionActivityService;
+    @Autowired
+    private SessionActivityService sessionActivityService;
 
     @PostMapping
     public ResponseEntity<?> createActivity(@RequestBody SessionActivityDto.CreateRequest request) {

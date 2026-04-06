@@ -1,6 +1,8 @@
-<<script setup lang="ts">
+<
+<script setup lang="ts">
 import { useRouter } from "vue-router";
 import { ref, onMounted } from "vue";
+import { useStore } from "../store/store";
 
 const notice = ref("");
 const router = useRouter();
@@ -71,6 +73,8 @@ onMounted(() => {
   waitForGoogleScript();
 });
 
+const store = useStore();
+
 async function handleGoogleCredentialResponse(response: any) {
   try {
     error.value = null;
@@ -103,6 +107,7 @@ async function handleGoogleCredentialResponse(response: any) {
 
     window.dispatchEvent(new Event("storage"));
 
+    store.setUserId(data.userId);
     router.push("/dashboard");
   } catch (err) {
     error.value = "Unable to sign in with Google right now.";
@@ -127,7 +132,10 @@ async function handleGoogleCredentialResponse(response: any) {
       <!-- Right panel -->
       <div class="auth-right">
         <h2 class="title">Login to StudyBuddy</h2>
-        <p class="hint">Continue with Google to access your dashboard, plans, and focus sessions.</p>
+        <p class="hint">
+          Continue with Google to access your dashboard, plans, and focus
+          sessions.
+        </p>
 
         <div id="googleBtn" class="google-btn"></div>
 
@@ -139,7 +147,11 @@ async function handleGoogleCredentialResponse(response: any) {
 
         <RouterLink to="/signup" class="link-btn">Create an account</RouterLink>
 
-        <p class="legal">By continuing, you agree to our <RouterLink to="/terms">Terms</RouterLink> and acknowledge our <RouterLink to="/privacy">Privacy</RouterLink> practices.</p>
+        <p class="legal">
+          By continuing, you agree to our
+          <RouterLink to="/terms">Terms</RouterLink> and acknowledge our
+          <RouterLink to="/privacy">Privacy</RouterLink> practices.
+        </p>
       </div>
     </section>
   </main>
@@ -159,17 +171,22 @@ async function handleGoogleCredentialResponse(response: any) {
   grid-template-columns: 1.15fr 1fr;
   border-radius: 20px;
   overflow: hidden;
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.20);
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.12);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 /* LEFT */
 .auth-left {
   padding: 44px 38px;
   color: white;
-  background: radial-gradient(1200px 500px at 15% 20%, rgba(255,255,255,0.14), transparent 60%),
-              linear-gradient(180deg, #0b4aa6, #0a3f92);
+  background:
+    radial-gradient(
+      1200px 500px at 15% 20%,
+      rgba(255, 255, 255, 0.14),
+      transparent 60%
+    ),
+    linear-gradient(180deg, #0b4aa6, #0a3f92);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -199,7 +216,7 @@ async function handleGoogleCredentialResponse(response: any) {
   place-items: center;
   font-weight: 900;
   font-size: 18px;
-  border: 1px solid rgba(255,255,255,0.18);
+  border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 .name {
@@ -288,7 +305,9 @@ async function handleGoogleCredentialResponse(response: any) {
   color: #0f172a;
   font-weight: 900;
   text-decoration: none;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .link-btn:hover {
@@ -318,7 +337,7 @@ async function handleGoogleCredentialResponse(response: any) {
   margin: 0 auto 16px;
   padding: 12px 16px;
   border-radius: 12px;
-  background: rgba(11, 74, 166, 0.10);
+  background: rgba(11, 74, 166, 0.1);
   border: 1px solid rgba(11, 74, 166, 0.22);
   color: red;
   font-weight: 800;

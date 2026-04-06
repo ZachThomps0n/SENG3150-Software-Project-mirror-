@@ -9,7 +9,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.springframework.beans.factory.annotation.Autowired;
-// import org.springframework.cglib.core.Local;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -37,9 +36,6 @@ public class FileService {
     private static final Logger log = LoggerFactory.getLogger(FileService.class);
 
     private final String bucket = System.getProperty("AWS_BUCKET");
-
-   //@Autowired
-     //private  UserContentRepository userContentRepository;
 
     @Autowired
     private UserContentRepository userContentRepository;
@@ -126,6 +122,37 @@ public class FileService {
         return new ResponseEntity<>(fileResponse, HttpStatus.OK);
     }
 
+        public ResponseEntity<FileDto.RetrieveResponse> retrieveUnkownFile(@RequestBody FileDto.RetrieveRequest request, HttpServletResponse response) {
+        FileDto.RetrieveResponse fileResponse = new FileDto.RetrieveResponse();
+
+        if(request.getKey() == null) {
+            return new ResponseEntity<>(fileResponse, HttpStatus.NOT_ACCEPTABLE);
+        }
+        String key = request.getKey();
+
+        CourseContent cContent = getCourseContentByS3Key(key);
+
+        UserContent uContent = getUserContentByS3Key(key);
+        
+        String contentType;
+
+        if (cContent != null) {
+            contentType = cContent.getContentType();
+        } else if (uContent != null) {
+            contentType = uContent.getContentType();
+        } else {
+            // Key doesn't exist in either table
+            return new ResponseEntity<>(fileResponse, HttpStatus.NOT_FOUND);
+        }
+        
+        String presignedURL = s3Service.generateGetURL(bucket, key);
+
+        fileResponse.setPresignedURL(presignedURL);
+        fileResponse.setContentType(contentType);
+        
+        return new ResponseEntity<>(fileResponse, HttpStatus.OK);
+    }
+
     public ResponseEntity<FileDto.RetrieveAllUsersResponse> retrieveAllUserFiles(@RequestBody FileDto.RetrieveAllRequest request, HttpServletResponse response) {
         FileDto.RetrieveAllUsersResponse fileResponse = new FileDto.RetrieveAllUsersResponse();
 
@@ -204,7 +231,7 @@ public class FileService {
     }
 
     public List<CourseContent> getAllCourseContentByCourseID(Long courseId) {
-        return courseContentRepository.findAllContentById(courseId);
+        return courseContentRepository.findAllCourseById(courseId);
     }
 
     public void saveS3Key(String fileName, String contentType, Long size, String key, Course course) {

@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import axios from "axios";
 import { useStore } from "../store/store";
 import { computed, ref } from "vue";
-import type { Content } from "../types/FileTypes";
 import { useDateFormat } from "@vueuse/core";
+import { useFileDownload } from "../helpers/downloadBlob";
 
 const store = useStore();
 
@@ -51,47 +50,6 @@ function nextFiles() {
   bottomSlice.value = bottomSlice.value + 5;
   topSlice.value = topSlice.value + 5;
 }
-
-async function retrieveSignedURL(userContent: Content) {
-  const parameters = {
-    fileName: userContent.fileName,
-    key: userContent.s3Key,
-  };
-
-  const response = await axios.get(server.value + "/retrieveUserFile", {
-    params: parameters,
-  });
-
-  presignedUrl.value = response.data.presignedURL;
-  downloadFile(userContent);
-}
-
-async function downloadFile(userContent: Content) {
-  try {
-    if (presignedUrl.value == undefined) return;
-
-    const response = await axios.get(presignedUrl.value, {
-      responseType: "blob",
-    });
-
-    const blob = new Blob([response.data], {
-      type: "application/pdf",
-    });
-
-    const url = window.URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", userContent.fileName);
-    document.body.appendChild(link);
-    link.click();
-
-    link.remove();
-    window.URL.revokeObjectURL(url);
-  } catch (e) {
-    console.log("Download failed", e);
-  }
-}
 </script>
 <template>
   <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
@@ -113,7 +71,7 @@ async function downloadFile(userContent: Content) {
         <tr
           v-for="userContent in userFiles?.slice(bottomSlice, topSlice)"
           :key="userContent.s3Key"
-          @click="retrieveSignedURL(userContent)"
+          @click="useFileDownload(userContent.s3Key, userContent.fileName)"
         >
           <td class="ps-4 py-3">
             <div class="d-flex align-items-center">
