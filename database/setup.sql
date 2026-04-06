@@ -27,7 +27,3 @@ CREATE TABLE IF NOT EXISTS meta.migrations (
     description VARCHAR(255) NOT NULL,
     executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
-GRANT ALL PRIVILEGES ON user_information.* TO 'appuser'@'%';
-GRANT ALL PRIVILEGES ON schedules.* TO 'appuser'@'%';
-GRANT ALL PRIVILEGES ON course_information.* TO 'appuser'@'%';

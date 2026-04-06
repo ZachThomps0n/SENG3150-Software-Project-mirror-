@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<<script setup lang="ts">
 import { useRouter } from "vue-router";
 import { ref, onMounted } from "vue";
 
@@ -14,6 +14,48 @@ declare global {
   }
 }
 
+function renderGoogleButton() {
+  const g = window.google;
+  const buttonTarget = document.getElementById("googleBtn");
+
+  if (!g?.accounts?.id || !buttonTarget) {
+    return false;
+  }
+
+  buttonTarget.innerHTML = "";
+
+  g.accounts.id.initialize({
+    client_id: clientId,
+    callback: handleGoogleCredentialResponse,
+  });
+
+  g.accounts.id.renderButton(buttonTarget, {
+    theme: "outline",
+    size: "large",
+    width: 320,
+    shape: "pill",
+    text: "signin_with",
+  });
+
+  error.value = null;
+  return true;
+}
+
+function waitForGoogleScript(retries = 20) {
+  const loaded = renderGoogleButton();
+
+  if (loaded) return;
+
+  if (retries <= 0) {
+    error.value = "Google Sign-In script not loaded. Please refresh again.";
+    return;
+  }
+
+  setTimeout(() => {
+    waitForGoogleScript(retries - 1);
+  }, 300);
+}
+
 onMounted(() => {
   const msg = localStorage.getItem("studybuddy_notice");
   if (msg) {
@@ -21,33 +63,18 @@ onMounted(() => {
     localStorage.removeItem("studybuddy_notice");
   }
 
-   if (!clientId) {
+  if (!clientId) {
     error.value = "Missing VITE_GOOGLE_CLIENT_ID";
     return;
   }
 
-  const g = window.google;
-  if (!g?.accounts?.id) {
-    error.value = "Google Sign-In script not loaded (check index.html).";
-    return;
-  }
-
-  g.accounts.id.initialize({
-    client_id: clientId,
-    callback: handleGoogleCredentialResponse,
-  });
-
-  g.accounts.id.renderButton(document.getElementById("googleBtn"), {
-    theme: "outline",
-    size: "large",
-    width: 320,
-    shape: "pill",
-    text: "signin_with",
-  });
+  waitForGoogleScript();
 });
 
 async function handleGoogleCredentialResponse(response: any) {
   try {
+    error.value = null;
+
     const res = await fetch("http://localhost:8080/api/auth/google", {
       method: "POST",
       headers: {
@@ -64,7 +91,13 @@ async function handleGoogleCredentialResponse(response: any) {
 
     const data = await res.json();
 
-    localStorage.setItem("dashboard_notice",JSON.stringify({type: "success", message: data.message}));
+    localStorage.setItem(
+      "dashboard_notice",
+      JSON.stringify({
+        type: "success",
+        message: data.message,
+      }),
+    );
 
     localStorage.setItem("studybuddy_user", JSON.stringify(data));
 
@@ -76,7 +109,6 @@ async function handleGoogleCredentialResponse(response: any) {
     console.error(err);
   }
 }
-
 </script>
 
 <template>

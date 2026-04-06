@@ -12,13 +12,24 @@ type StoredUser = {
   message?: string;
 };
 
+type StudySession = {
+  sessionId: number;
+  planId?: number | null;
+  userId: number;
+  title: string;
+  status: string;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  totalMinutes: number;
+};
+
 const rawUser = localStorage.getItem("studybuddy_user");
 const storedUser: StoredUser = rawUser ? JSON.parse(rawUser) : {};
 
+const reflectionsLogged = ref(0);
+const sessionsCompleted = ref(0);
 
-  const reflectionsLogged = ref(0);
-  const sessionsCompleted = ref(12);
-  const fullName = computed(() => {
+const fullName = computed(() => {
   const first = storedUser.firstName ?? "";
   const last = storedUser.lastName ?? "";
   const name = `${first} ${last}`.trim();
@@ -35,7 +46,7 @@ const initials = computed(() =>
     .filter(Boolean)
     .map((n) => n[0])
     .join("")
-    .toUpperCase()
+    .toUpperCase(),
 );
 
 async function loadReflectionCount() {
@@ -43,7 +54,7 @@ async function loadReflectionCount() {
 
   try {
     const res = await fetch(
-      `http://localhost:8080/api/reflections/user/${storedUser.userId}`
+      `http://localhost:8080/api/reflections/user/${storedUser.userId}`,
     );
 
     if (!res.ok) {
@@ -58,6 +69,29 @@ async function loadReflectionCount() {
   }
 }
 
+async function loadSessionCount() {
+  if (!storedUser.userId) return;
+
+  try {
+    const res = await fetch(
+      `http://localhost:8080/api/study-sessions?userId=${storedUser.userId}`,
+    );
+
+    if (!res.ok) {
+      throw new Error("Failed to load sessions.");
+    }
+
+    const data: StudySession[] = await res.json();
+
+    sessionsCompleted.value = Array.isArray(data)
+      ? data.filter((session) => session.status === "COMPLETED").length
+      : 0;
+  } catch (err) {
+    console.error("Could not load session count:", err);
+    sessionsCompleted.value = 0;
+  }
+}
+
 function goToSettings() {
   router.push("/settings");
 }
@@ -65,12 +99,14 @@ function goToSettings() {
 function logout() {
   localStorage.removeItem("studybuddy_user");
   localStorage.removeItem("studybuddy_notice");
-  router.push("/welcome");
+  localStorage.removeItem("dashboard_notice");
+  router.push("/");
 }
 
 onMounted(() => {
   loadReflectionCount();
-  });
+  loadSessionCount();
+});
 </script>
 
 <template>
@@ -83,7 +119,7 @@ onMounted(() => {
           <h1>{{ fullName }}</h1>
           <p class="email">{{ email }}</p>
           <span class="badge">{{ provider }} Account</span>
-          <!-- <p v-if="userId" class="meta">User ID: {{ userId }}</p> -->
+          <p v-if="userId" class="meta">User ID: {{ userId }}</p>
         </div>
       </div>
 
@@ -99,7 +135,6 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Actions -->
       <div class="actions">
         <button class="secondary-btn" @click="goToSettings">
           Account Settings
@@ -119,6 +154,7 @@ onMounted(() => {
   padding: 60px 20px;
   color: white;
 }
+
 
 .profile-header {
   display: flex;
@@ -161,6 +197,12 @@ onMounted(() => {
   font-weight: 800;
   background: rgba(255, 255, 255, 0.15);
   color: #ffffff;
+}
+
+.meta {
+  margin-top: 10px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 14px;
 }
 
 .stats {
