@@ -129,10 +129,23 @@ async function saveSession() {
 
 async function saveAsPlan() {
   try {
-    await saveSession();
-    success.value = "Session saved as a reusable plan setup.";
-  } catch {
-    error.value = "Failed to save as plan.";
+    error.value = null;
+    success.value = null;
+
+    const res = await fetch(
+      `http://localhost:8080/api/study-sessions/${sessionId}/save-as-plan?userId=${userId}`,
+      {
+        method: "POST",
+      },
+    );
+
+    if (!res.ok) {
+      throw new Error("Failed to save as plan.");
+    }
+
+    success.value = "Plan saved successfully.";
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : "Failed to save as plan.";
   }
 }
 

@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import com.project.software_project.dtos.StudySessionDto;
+import com.project.software_project.service.StudyPlanService;
 import com.project.software_project.service.StudySessionService;
 
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 public class StudySessionController {
 
     private final StudySessionService studySessionService;
+    private final StudyPlanService studyPlanService;
 
     @PostMapping
     public ResponseEntity<?> createSession(@RequestBody StudySessionDto.CreateRequest request) {
@@ -54,5 +56,12 @@ public class StudySessionController {
             @PathVariable("id") Long id,
             @RequestParam Long userId) {
         return studySessionService.completeSession(id, userId);
+    }
+
+    @PostMapping("/{id}/save-as-plan")
+    public ResponseEntity<?> saveSessionAsPlan(
+            @PathVariable("id") Long id,
+            @RequestParam Long userId) {
+        return studyPlanService.saveSessionAsPlan(id, userId);
     }
 }
