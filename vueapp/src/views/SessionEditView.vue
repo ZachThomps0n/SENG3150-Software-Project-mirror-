@@ -296,7 +296,7 @@ async function moveDown(index: number) {
 }
 
 function startFocusMode() {
-  router.push(`/focus/${sessionId}`);
+  router.push(`/focus/${sessionId.value}`);
 }
 
 onMounted(async () => {
@@ -304,6 +304,7 @@ onMounted(async () => {
     activities.value = props.sessionActivities;
   }
 
+  console.log(props.sessionId);
   if (props.sessionId != undefined) {
     sessionId.value = props.sessionId;
   } else if (route.params.id != undefined) {

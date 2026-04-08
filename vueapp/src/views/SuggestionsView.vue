@@ -35,6 +35,8 @@ type SessionActivity = {
   isCompleted: boolean;
 };
 
+const store = useStore();
+
 const props = defineProps<{
   course: Course;
   energyLevel: string;
@@ -131,7 +133,7 @@ async function createAiSession() {
       :goal="goal"
     />
   </div>
-  <div v-if="draftPlan && suggestion != null">
+  <div v-if="draftPlan && sessionId != null">
     <SessionEditView :sessionId="sessionId" />
   </div>
 
