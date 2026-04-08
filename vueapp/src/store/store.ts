@@ -1,6 +1,6 @@
 import axios from "axios";
 import { defineStore } from "pinia";
-import type { DashConfig } from "../types/General.types";
+import type { DashConfig, User } from "../types/General.types";
 import type { Content } from "../types/FileTypes";
 
 export const useStore = defineStore("main", {
@@ -72,6 +72,19 @@ export const useStore = defineStore("main", {
         this.files = response.data.usersContent;
       } catch (e) {
         console.log(e);
+      }
+    },
+    isTokenExpired(token: string | undefined) {
+      try {
+        if (!token) return true;
+        const base64Url = token.split(".")[1];
+        if (!base64Url) return true;
+        const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+        const payload = JSON.parse(window.atob(base64));
+        const expiry = payload.exp * 1000;
+        return Date.now() >= expiry;
+      } catch (e) {
+        return true;
       }
     },
     setUserId(id: number) {

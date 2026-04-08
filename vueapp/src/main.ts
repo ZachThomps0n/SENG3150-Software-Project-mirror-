@@ -25,4 +25,23 @@ axios.interceptors.request.use((config) => {
   return config;
 });
 
+axios.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (
+      error.response &&
+      (error.response.status === 401 || error.response.status === 403)
+    ) {
+      console.warn("Token expired or invalid. Logging out");
+
+      localStorage.removeItem("studybuddy_user");
+
+      store.userToken = "";
+      store.userID = -1;
+
+      window.location.href = "/login";
+    }
+  },
+);
+
 app.mount("#app");

@@ -52,6 +52,12 @@ async function handleGoogleCredentialResponse(response: any) {
 }
 
 onMounted(() => {
+  const token = localStorage.getItem("token");
+
+  if (token != null && !store.isTokenExpired(token)) {
+    router.push("/dashboard");
+  }
+
   if (!clientId) {
     error.value = "Missing VITE_GOOGLE_CLIENT_ID";
     return;

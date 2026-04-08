@@ -4,6 +4,7 @@ import { useRouter } from "vue-router";
 import { ref, onMounted } from "vue";
 import { useStore } from "../store/store";
 import axios from "axios";
+import type { User } from "../types/General.types";
 
 const notice = ref("");
 const router = useRouter();
@@ -62,6 +63,11 @@ function waitForGoogleScript(retries = 20) {
 }
 
 onMounted(() => {
+  const token = localStorage.getItem("token");
+
+  if (token != null && !store.isTokenExpired(token)) {
+    router.push("/dashboard");
+  }
   const msg = localStorage.getItem("studybuddy_notice");
   if (msg) {
     notice.value = msg;
@@ -91,6 +97,7 @@ async function handleGoogleCredentialResponse(response: any) {
     const data = await res.data;
 
     localStorage.setItem("studybuddy_user", JSON.stringify(data));
+    localStorage.setItem("token", data.token);
 
     window.dispatchEvent(new Event("storage"));
 
@@ -101,10 +108,16 @@ async function handleGoogleCredentialResponse(response: any) {
     await store.fetchUserFiles();
 
     router.push("/dashboard");
-  } catch (err) {
-    error.value =
-      "Failed to login, please try again. \n If this continues contact support.";
-    console.error(err);
+  } catch (err: any) {
+    if (err.response?.status === 401 || err.response?.status === 403) {
+      localStorage.removeItem("studybuddy_user");
+      store.userToken = "";
+      error.value = "Session expired. Please sign in again.";
+    } else {
+      error.value =
+        "Failed to login, please try again. \n If this continues contact support.";
+      console.error(err);
+    }
   }
 }
 </script>
