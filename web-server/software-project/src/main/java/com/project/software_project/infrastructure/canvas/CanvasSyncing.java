@@ -63,7 +63,7 @@ public class CanvasSyncing {
     public void syncCanvasFiles(Course course) {        
         List<CanvasFilesDto> incomingCourseContent = canvasService.ListCourseFiles(course.getCourse_id().toString());
         
-        List<CourseContent> currentCourseContent = courseContentRepository.findAllContentById(course.getCourse_id());
+        List<CourseContent> currentCourseContent = courseContentRepository.findAllCourseById(course.getCourse_id());
 
         Map<Long, CourseContent> dbMap = currentCourseContent.stream()
             .collect(Collectors.toMap(CourseContent::getCanvas_id, c -> c));

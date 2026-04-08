@@ -31,7 +31,7 @@ async function saveChanges() {
     server.value + "/renameUserFile",
     parameters,
   );
-
+  store.fetchUserFiles();
   emits("close");
 }
 </script>

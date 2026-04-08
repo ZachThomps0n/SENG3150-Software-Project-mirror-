@@ -2,6 +2,8 @@ package com.project.software_project.controllers;
 
 import java.util.List;
 
+import org.hibernate.annotations.Fetch;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -10,14 +12,19 @@ import com.project.software_project.service.StudyPlanService;
 import com.project.software_project.service.StudySessionService;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.PathVariable;
+
 
 @RestController
 @RequestMapping("/api/study-sessions")
 @RequiredArgsConstructor
 public class StudySessionController {
 
-    private final StudySessionService studySessionService;
-    private final StudyPlanService studyPlanService;
+    @Autowired
+    private StudySessionService studySessionService;
+
 
     @PostMapping
     public ResponseEntity<?> createSession(@RequestBody StudySessionDto.CreateRequest request) {
@@ -31,14 +38,7 @@ public class StudySessionController {
         request.setSessionId(id);
         return studySessionService.updateSession(request);
     }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteSession(
-            @PathVariable("id") Long id,
-            @RequestParam Long userId) {
-        return studySessionService.deleteSession(id, userId);
-    }
-
+    
     @GetMapping
     public ResponseEntity<List<StudySessionDto.Response>> listSessions(@RequestParam Long userId) {
         return studySessionService.listSessionsForUser(userId);
@@ -57,11 +57,12 @@ public class StudySessionController {
             @RequestParam Long userId) {
         return studySessionService.completeSession(id, userId);
     }
-
-    @PostMapping("/{id}/save-as-plan")
-    public ResponseEntity<?> saveSessionAsPlan(
+    
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteSession(
             @PathVariable("id") Long id,
             @RequestParam Long userId) {
-        return studyPlanService.saveSessionAsPlan(id, userId);
+        return studySessionService.deleteSession(id, userId);
     }
+
 }

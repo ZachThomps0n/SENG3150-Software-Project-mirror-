@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { useStore } from "../store/store";
+import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 
 type StudySession = {
@@ -20,7 +21,9 @@ type FocusStats = {
 };
 
 const router = useRouter();
-const userId = 1;
+const store = useStore();
+
+const userId = store.userID;
 
 const loading = ref(true);
 const lastSessionId = ref<number | null>(null);
@@ -38,17 +41,18 @@ const hasResumeSession = computed(() => lastSessionId.value !== null);
 
 async function loadFocusLandingData() {
   try {
-    loading.value = true;
+    const res = await fetch(
+      `http://localhost:8080/api/study-sessions?userId=${userId}`,
+    );
+    if (!res.ok) {
+      loading.value = false;
+      return;
+    }
 
-    const [sessionsRes, statsRes] = await Promise.all([
-      fetch(`http://localhost:8080/api/study-sessions?userId=${userId}`),
-      fetch(`http://localhost:8080/api/focus/stats/${userId}`),
-    ]);
-
-    if (sessionsRes.ok) {
-      const sessions: StudySession[] = await sessionsRes.json();
-
-      recentSessions.value = sessions.slice(0, 4);
+    const sessions = await res.json();
+    const activeSession = sessions.find(
+      (session: any) => session.status === "ACTIVE",
+    );
 
       const activeSession = sessions.find((session) => session.status === "ACTIVE");
       if (activeSession) {
