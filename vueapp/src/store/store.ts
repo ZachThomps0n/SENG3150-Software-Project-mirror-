@@ -43,9 +43,9 @@ export const useStore = defineStore("main", {
     // Call function once loging action done.
     async fetchDashConfig() {
       try {
-        if (false) return;
+        if (this.userID == -1) return;
         const requestParameters = {
-          userId: 1, //To be upadted when user is logged in
+          userId: this.userID, //To be upadted when user is logged in
         };
 
         const response = await axios.get(`${this.server}/dashconfig`, {

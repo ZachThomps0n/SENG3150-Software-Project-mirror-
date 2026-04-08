@@ -139,7 +139,6 @@
 			<artifactId>bcprov-jdk18on</artifactId>
 			<version>1.78</version>
 		</dependency>
-<<<<<<< HEAD
 
 		<dependency>
 			<groupId>com.fasterxml.jackson.core</groupId>
@@ -148,7 +147,6 @@
 		</dependency>
 
 
-=======
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>
 			<artifactId>jjwt-api</artifactId>
@@ -164,7 +162,6 @@
 			<artifactId>jjwt-jackson</artifactId>
 			<version>0.12.3</version>
 		</dependency>
->>>>>>> e22f203 (Apply JWT tokens to security configs, waiting on existing work for implementation)
 
 	</dependencies>
 

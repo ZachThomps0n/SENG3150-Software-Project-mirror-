@@ -17,11 +17,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import lombok.RequiredArgsConstructor;
 
 @Configuration
-<<<<<<< HEAD
 @EnableWebSecurity
-=======
 @RequiredArgsConstructor
->>>>>>> e22f203 (Apply JWT tokens to security configs, waiting on existing work for implementation)
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
