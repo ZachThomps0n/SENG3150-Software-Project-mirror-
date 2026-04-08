@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.project.software_project.dtos.StudyPlanDto;
+import com.project.software_project.dtos.StudySessionDto;
 import com.project.software_project.entities.PlanActivity;
 import com.project.software_project.entities.SessionActivity;
 import com.project.software_project.entities.StudyPlan;
@@ -41,6 +42,9 @@ public class StudyPlanService {
         resp.setNote(plan.getNote());
         resp.setTotalMinutes(plan.getTotalMinutes());
         resp.setCreatedAt(plan.getCreatedAt());
+        resp.setSessionsCompleted(
+                studySessionRepository.countByPlanIdAndStatus(plan.getPlanId(), "COMPLETED")
+        );
         return resp;
     }
 
@@ -181,7 +185,17 @@ public class StudyPlanService {
             sessionActivityRepository.save(sessionActivity);
         }
 
-        return ResponseEntity.ok(savedSession);
+        StudySessionDto.Response response = new StudySessionDto.Response();
+        response.setSessionId(savedSession.getSessionId());
+        response.setPlanId(savedSession.getPlanId());
+        response.setUserId(savedSession.getUser().getUserId());
+        response.setTitle(savedSession.getTitle());
+        response.setStatus(savedSession.getStatus());
+        response.setStartedAt(savedSession.getStartedAt());
+        response.setCompletedAt(savedSession.getCompletedAt());
+        response.setTotalMinutes(savedSession.getTotalMinutes());
+
+        return ResponseEntity.ok(response);
     }
 
     public ResponseEntity<?> saveSessionAsPlan(Long sessionId, Long userId) {

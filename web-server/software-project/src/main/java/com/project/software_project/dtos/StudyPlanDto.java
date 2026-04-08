@@ -34,5 +34,6 @@ public class StudyPlanDto {
         private String note;
         private Integer totalMinutes;
         private LocalDateTime createdAt;
+        private Long sessionsCompleted;
     }
 }

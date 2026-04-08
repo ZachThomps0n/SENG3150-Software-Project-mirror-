@@ -25,12 +25,13 @@ async function loadPlans() {
     error.value = null;
 
     const res = await fetch(`http://localhost:8080/api/plans?userId=${userId}`);
+    const text = await res.text();
 
     if (!res.ok) {
-      throw new Error("Failed to load plans.");
+      throw new Error(text || "Failed to load plans.");
     }
 
-    plans.value = await res.json();
+    plans.value = JSON.parse(text);
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "Failed to load plans.";
   } finally {
@@ -40,6 +41,8 @@ async function loadPlans() {
 
 async function startPlan(planId: number) {
   try {
+    error.value = null;
+
     const res = await fetch(
       `http://localhost:8080/api/plans/${planId}/start-session?userId=${userId}`,
       {
@@ -47,20 +50,24 @@ async function startPlan(planId: number) {
       },
     );
 
+    const text = await res.text();
+
     if (!res.ok) {
-      throw new Error("Failed to start session from plan.");
+      throw new Error(text || "Failed to start session from plan.");
     }
 
-    const createdSession = await res.json();
+    const createdSession = JSON.parse(text);
     router.push(`/sessions/${createdSession.sessionId}/edit`);
-  } catch (e) {
-    console.error(e);
-    error.value = "Failed to start session from plan.";
+  } catch (e: unknown) {
+    error.value =
+      e instanceof Error ? e.message : "Failed to start session from plan.";
   }
 }
 
 async function deletePlan(planId: number) {
   try {
+    error.value = null;
+
     const res = await fetch(
       `http://localhost:8080/api/plans/${planId}?userId=${userId}`,
       {
@@ -73,9 +80,8 @@ async function deletePlan(planId: number) {
     }
 
     plans.value = plans.value.filter((plan) => plan.planId !== planId);
-  } catch (e) {
-    console.error(e);
-    error.value = "Failed to delete plan.";
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : "Failed to delete plan.";
   }
 }
 
@@ -92,7 +98,11 @@ onMounted(loadPlans);
     <section class="plans-card">
       <div class="row">
         <h2 class="card-title">Saved Plans</h2>
-        <RouterLink class="btn-primary" to="/sessions/new">New Plan</RouterLink>
+        <RouterLink class="btn-small" to="/sessions/new">New Plan</RouterLink>
+      </div>
+
+      <div class="tip-box">
+        Save any session as a plan from the session editor, then reuse it here anytime.
       </div>
 
       <div v-if="loading" class="info">Loading plans...</div>
@@ -102,7 +112,7 @@ onMounted(loadPlans);
       </div>
 
       <div v-else-if="plans.length === 0" class="empty">
-        No saved plans yet. Create a session and save it as a plan.
+        No saved plans yet. Create a session first, then use <strong>Save as Plan</strong>.
       </div>
 
       <ul v-else class="list">
@@ -115,7 +125,7 @@ onMounted(loadPlans);
           </div>
 
           <div class="plan-actions">
-            <button class="btn-ghost small" type="button" @click="startPlan(plan.planId)">
+            <button class="btn-small" type="button" @click="startPlan(plan.planId)">
               Start Session
             </button>
             <button class="btn-danger small" type="button" @click="deletePlan(plan.planId)">
@@ -168,6 +178,7 @@ onMounted(loadPlans);
   color: #ffffff;
   font-size: 24px;
   font-weight: 900;
+  flex: 1;
 }
 
 .row {
@@ -175,8 +186,19 @@ onMounted(loadPlans);
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: nowrap;
+}
+
+.tip-box {
   margin-bottom: 16px;
-  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.5;
+  font-size: 14px;
 }
 
 .info,
@@ -240,30 +262,49 @@ onMounted(loadPlans);
   font-weight: 600;
 }
 
-.btn-primary,
+.btn-small,
 .btn-ghost,
 .btn-danger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 12px 18px;
   border-radius: 999px;
   font-weight: 900;
   text-decoration: none;
-  border: none;
   cursor: pointer;
 }
 
-.btn-primary {
+.btn-small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 14px;
+  font-size: 14px;
+  font-weight: 900;
+  border-radius: 999px;
+  text-decoration: none;
+  cursor: pointer;
   background: #ffffff;
   color: #0b3a8a;
+  width: auto;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  border: none;
 }
 
-.btn-primary:hover {
+@media (max-width: 700px) {
+  .row {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+}
+
+.btn-small:hover {
   background: rgba(255, 255, 255, 0.92);
 }
 
 .btn-ghost {
+  padding: 10px 14px;
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -274,6 +315,7 @@ onMounted(loadPlans);
 }
 
 .btn-danger {
+  padding: 10px 14px;
   background: rgba(239, 68, 68, 0.18);
   color: #ffffff;
   border: 1px solid rgba(239, 68, 68, 0.32);
@@ -284,6 +326,6 @@ onMounted(loadPlans);
 }
 
 .small {
-  padding: 10px 14px;
+  font-size: 14px;
 }
 </style>

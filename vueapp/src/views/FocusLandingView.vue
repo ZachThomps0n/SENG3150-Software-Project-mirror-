@@ -88,7 +88,7 @@ onMounted(loadFocusLandingData);
 <template>
   <main class="page focus-landing-page">
     <div class="focus-landing-header">
-      <h1 class="page-title">Focus Mode</h1>
+      <h1 class="page-title">Focus Details</h1>
       <p class="page-subtitle">
         Stay in flow, continue your study session, or start a new one.
       </p>

@@ -10,6 +10,7 @@ type StudyPlan = {
   note?: string | null;
   totalMinutes: number;
   createdAt?: string | null;
+  sessionsCompleted?: number;
 };
 
 type PlanActivity = {
@@ -109,6 +110,7 @@ async function saveChanges() {
     }
 
     success.value = "Plan updated successfully.";
+    await loadPlan();
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "Failed to update plan.";
   } finally {
@@ -184,6 +186,13 @@ onMounted(loadPlan);
           <button class="btn-primary" type="button" @click="startSessionFromPlan">
             Start Session
           </button>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-label">Sessions completed</div>
+            <div class="stat-value">{{ plan?.sessionsCompleted ?? 0 }}</div>
+          </div>
         </div>
 
         <div v-if="saving" class="info">Saving changes...</div>
@@ -349,6 +358,30 @@ label {
 
 .btn-ghost:hover {
   background: rgba(255, 255, 255, 0.2);
+}
+
+.stats-row {
+  margin-top: 18px;
+}
+
+.stat-box {
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.stat-label {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 700;
+}
+
+.stat-value {
+  margin-top: 6px;
+  font-size: 24px;
+  font-weight: 900;
+  color: #ffffff;
 }
 
 .info,

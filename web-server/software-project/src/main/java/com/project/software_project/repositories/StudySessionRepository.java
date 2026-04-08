@@ -18,4 +18,9 @@ public interface StudySessionRepository extends JpaRepository<StudySession, Long
     List<StudySession> findByUserAndStatus(User user, String status);
 
     List<StudySession> findByPlanId(Long planId);
+
+   long countByPlanId(Long planId);
+
+    long countByPlanIdAndStatus(Long planId, String status);
+    
 }
