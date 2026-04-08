@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useStore } from "../store/store";
-import { ref, onMounted } from "vue";
+import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 
 type StudySession = {
@@ -50,21 +50,22 @@ async function loadFocusLandingData() {
     }
 
     const sessions = await res.json();
-    const activeSession = sessions.find(
+    var activeSession = sessions.find(
       (session: any) => session.status === "ACTIVE",
     );
 
-      const activeSession = sessions.find((session) => session.status === "ACTIVE");
-      if (activeSession) {
-        lastSessionId.value = activeSession.sessionId;
-        lastSessionTitle.value = activeSession.title;
-        lastSessionMinutes.value = activeSession.totalMinutes;
-      }
+    activeSession = sessions.find(
+      (session: StudySession) => session.status === "ACTIVE",
+    );
+    if (activeSession) {
+      lastSessionId.value = activeSession.sessionId;
+      lastSessionTitle.value = activeSession.title;
+      lastSessionMinutes.value = activeSession.totalMinutes;
     }
 
-    if (statsRes.ok) {
-      stats.value = await statsRes.json();
-    }
+    // if (statsRes.ok) {
+    //   stats.value = await statsRes.json();
+    // }
   } catch (error) {
     console.error("Failed to load focus landing data:", error);
   } finally {
@@ -86,7 +87,9 @@ function openSession(sessionId: number) {
   router.push(`/sessions/${sessionId}/edit`);
 }
 
-onMounted(loadFocusLandingData);
+onMounted(() => {
+  loadFocusLandingData();
+});
 </script>
 
 <template>
@@ -105,7 +108,8 @@ onMounted(loadFocusLandingData);
         <div class="hero-badge">Focus Hub</div>
         <h2 class="hero-title">Ready to get started?</h2>
         <p class="hero-text">
-          Pick up where you left off or begin a fresh session with your planned activities.
+          Pick up where you left off or begin a fresh session with your planned
+          activities.
         </p>
 
         <div class="actions">
@@ -132,7 +136,9 @@ onMounted(loadFocusLandingData);
         <div v-else class="resume-box">
           <div class="resume-label">No active session right now</div>
           <div class="resume-title">Create a new study session</div>
-          <div class="resume-meta">Set up activities, then launch Focus Mode</div>
+          <div class="resume-meta">
+            Set up activities, then launch Focus Mode
+          </div>
         </div>
       </section>
 
@@ -146,12 +152,16 @@ onMounted(loadFocusLandingData);
           </div>
 
           <div class="stat-item">
-            <div class="stat-value">{{ Math.round(stats.totalFocusMinutes) }}</div>
+            <div class="stat-value">
+              {{ Math.round(stats.totalFocusMinutes) }}
+            </div>
             <div class="stat-label">Total focus minutes</div>
           </div>
 
           <div class="stat-item">
-            <div class="stat-value">{{ Math.round(stats.averageFocusBlock) }}</div>
+            <div class="stat-value">
+              {{ Math.round(stats.averageFocusBlock) }}
+            </div>
             <div class="stat-label">Average focus block</div>
           </div>
         </div>
@@ -191,7 +201,8 @@ onMounted(loadFocusLandingData);
       <section class="focus-card tip-card">
         <h2 class="card-title">Quick Tip</h2>
         <p class="tip-text">
-          Consistency matters more than intensity. Even one focused session can make real progress.
+          Consistency matters more than intensity. Even one focused session can
+          make real progress.
         </p>
       </section>
     </div>
@@ -299,7 +310,9 @@ onMounted(loadFocusLandingData);
   color: #0b3a8a;
   border: none;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 .btn-primary:hover {
@@ -318,7 +331,9 @@ onMounted(loadFocusLandingData);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.2);
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 .btn-ghost:hover {

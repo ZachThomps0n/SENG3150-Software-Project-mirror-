@@ -10,11 +10,9 @@ import org.springframework.web.bind.annotation.*;
 import com.project.software_project.dtos.StudySessionDto;
 import com.project.software_project.service.StudyPlanService;
 import com.project.software_project.service.StudySessionService;
+import com.project.software_project.service.StudyPlanService;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.PathVariable;
 
 
 @RestController
@@ -24,6 +22,8 @@ public class StudySessionController {
 
     @Autowired
     private StudySessionService studySessionService;
+
+    private final StudyPlanService studyPlanService;
 
 
     @PostMapping
@@ -63,6 +63,13 @@ public class StudySessionController {
             @PathVariable("id") Long id,
             @RequestParam Long userId) {
         return studySessionService.deleteSession(id, userId);
+    }
+
+    @PostMapping("/{id}/save-as-plan")
+    public ResponseEntity<?> saveSessionAsPlan(
+            @PathVariable("id") Long id,
+            @RequestParam Long userId) {
+        return studyPlanService.saveSessionAsPlan(id, userId);
     }
 
 }

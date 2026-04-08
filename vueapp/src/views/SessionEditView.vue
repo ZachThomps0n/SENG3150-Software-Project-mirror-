@@ -143,7 +143,7 @@ async function saveAsPlan() {
     success.value = null;
 
     const res = await fetch(
-      `http://localhost:8080/api/study-sessions/${sessionId}/save-as-plan?userId=${userId}`,
+      `http://localhost:8080/api/study-sessions/${sessionId.value}/save-as-plan?userId=${userId}`,
       {
         method: "POST",
       },
