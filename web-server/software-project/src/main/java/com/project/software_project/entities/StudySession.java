@@ -3,7 +3,6 @@ package com.project.software_project.entities;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.time.LocalDateTime;
 
 import jakarta.persistence.*;
 import lombok.*;

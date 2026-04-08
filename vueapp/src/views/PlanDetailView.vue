@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useStore } from "../store/store";
+import axios from "axios";
 
 type StudyPlan = {
   planId: number;
@@ -57,30 +58,22 @@ async function loadPlan() {
     loading.value = true;
     error.value = null;
 
-    const planRes = await fetch(
+    const planRes = await axios.get(
       `http://localhost:8080/api/plans/${planId}?userId=${userID.value}`,
     );
 
-    if (!planRes.ok) {
-      throw new Error("Failed to load plan.");
-    }
-
-    const planData: StudyPlan = await planRes.json();
+    const planData: StudyPlan = await planRes.data;
     plan.value = planData;
 
     title.value = planData.title;
     goal.value = planData.goal ?? "";
     note.value = planData.note ?? "";
 
-    const activitiesRes = await fetch(
+    const activitiesRes = await axios.get(
       `http://localhost:8080/api/plan-activities?planId=${planId}`,
     );
 
-    if (!activitiesRes.ok) {
-      throw new Error("Failed to load plan activities.");
-    }
-
-    activities.value = await activitiesRes.json();
+    activities.value = await activitiesRes.data;
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "Failed to load plan.";
   } finally {
@@ -94,24 +87,19 @@ async function saveChanges() {
     error.value = null;
     success.value = null;
 
-    const res = await fetch(`http://localhost:8080/api/plans/${planId}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        planId,
-        userId: userID.value,
-        title: title.value,
-        goal: goal.value || null,
-        note: note.value || null,
-        totalMinutes: totalMinutes.value,
-      }),
-    });
+    const parameters = {
+      planId: planId,
+      userId: userID.value,
+      title: title.value,
+      goal: goal.value || null,
+      note: note.value || null,
+      totalMinutes: totalMinutes.value,
+    };
 
-    if (!res.ok) {
-      throw new Error("Failed to update plan.");
-    }
+    const res = await axios.put(
+      `http://localhost:8080/api/plans/${planId}`,
+      parameters,
+    );
 
     success.value = "Plan updated successfully.";
     await loadPlan();
@@ -124,18 +112,11 @@ async function saveChanges() {
 
 async function startSessionFromPlan() {
   try {
-    const res = await fetch(
+    const res = await axios.post(
       `http://localhost:8080/api/plans/${planId}/start-session?userId=${userID.value}`,
-      {
-        method: "POST",
-      },
     );
 
-    if (!res.ok) {
-      throw new Error("Failed to start session.");
-    }
-
-    const createdSession = await res.json();
+    const createdSession = await res.data;
     router.push(`/sessions/${createdSession.sessionId}/edit`);
   } catch (e) {
     console.error(e);

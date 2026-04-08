@@ -61,27 +61,16 @@ async function sendAiPrompt() {
 
   const parameters = {
     mode: aiMode.value,
-    message: userText
+    message: userText,
   };
 
   aiInput.value = "";
-  const response = await axios.post(server + "/ai-guided-chat", parameters)
+  const response = await axios.post(server + "/ai-guided-chat", parameters);
 
-  aiMessages.value.push(
-    {
-      role: "assistant",
-      text: response.data.message
-    }
-  );
-}
-
-function validateUserInput(incomingText: string) {
-  
-
-
-
-
-  return "";
+  aiMessages.value.push({
+    role: "assistant",
+    text: response.data.message,
+  });
 }
 </script>
 

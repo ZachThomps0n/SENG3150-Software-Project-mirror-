@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import axios from "axios";
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 
@@ -27,24 +28,19 @@ async function saveReflection() {
   }
 
   try {
-    const res = await fetch("http://localhost:8080/api/reflections", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        userId,
-        focusRating: focusRating.value,
-        energyLevel: energyLevel.value,
-        workedWell: workedWell.value,
-        improveNext: improveNext.value,
-        notes: notes.value,
-      }),
-    });
+    const parameters = {
+      userId: userId,
+      focusRating: focusRating.value,
+      energyLevel: energyLevel.value,
+      workedWell: workedWell.value,
+      improveNext: improveNext.value,
+      notes: notes.value,
+    };
 
-    if (!res.ok) {
-      throw new Error("Failed to save reflection.");
-    }
+    const res = await axios.post(
+      "http://localhost:8080/api/reflections",
+      parameters,
+    );
 
     alert("Reflection saved successfully.");
   } catch (error) {
@@ -52,7 +48,6 @@ async function saveReflection() {
     alert("Could not save reflection.");
   }
 }
-
 </script>
 
 <template>
@@ -60,7 +55,8 @@ async function saveReflection() {
     <div class="reflection-header">
       <h1 class="page-title">Reflection</h1>
       <p class="page-subtitle">
-        Take 1-2 minutes to reflect. This helps improve future session suggestions.
+        Take 1-2 minutes to reflect. This helps improve future session
+        suggestions.
       </p>
     </div>
 
@@ -115,10 +111,18 @@ async function saveReflection() {
       </div>
 
       <div class="actions">
-        <button class="btn-ghost" type="button" @click="router.push('/reflection/history')">
+        <button
+          class="btn-ghost"
+          type="button"
+          @click="router.push('/reflection/history')"
+        >
           View History
         </button>
-        <button class="btn-ghost" type="button" @click="router.push('/dashboard')">
+        <button
+          class="btn-ghost"
+          type="button"
+          @click="router.push('/dashboard')"
+        >
           Cancel
         </button>
         <button class="btn-primary" type="button" @click="saveReflection">

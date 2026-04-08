@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { ref } from "vue";
 import AIFloatingChat from "../components/AIFloatingChat.vue";
 import StudySessionGeneration from "../components/StudySessionGeneration.vue";
 import { useStore } from "../store/store";
-import { useRouter } from "vue-router";
 import SessionEditView from "./SessionEditView.vue";
 import type { Course } from "../types/General.types";
+import axios from "axios";
 
 type ActivityKey =
   | "Read/skim notes"
@@ -58,26 +58,21 @@ async function addActivity(
   notes?: string,
 ) {
   try {
-    const res = await fetch("http://localhost:8080/api/session-activities", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        sessionId: sessionId.value,
-        activityName: name.trim(),
-        durationMinutes: duration,
-        activityOrder: order,
-        note: notes || null,
-        isCompleted: false,
-      }),
-    });
+    const parameters = {
+      sessionId: sessionId.value,
+      activityName: name.trim(),
+      durationMinutes: duration,
+      activityOrder: order,
+      note: notes || null,
+      isCompleted: false,
+    };
 
-    if (!res.ok) {
-      throw new Error("Failed to add activity.");
-    }
+    const res = await axios.post(
+      "http://localhost:8080/api/session-activities",
+      parameters,
+    );
 
-    const saved: SessionActivity = await res.json();
+    const saved: SessionActivity = await res.data;
   } catch (e: unknown) {}
 }
 
@@ -97,27 +92,21 @@ async function toggleViewToEditing(newSuggestion: PlanItem[], cId: number) {
 
 async function createAiSession() {
   try {
-    const res = await fetch("http://localhost:8080/api/study-sessions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        userId: store.userID,
-        courseId: courseId.value,
-        planId: null,
-        title: "New Session",
-        status: "ACTIVE",
-        totalMinutes: 60,
-      }),
-    });
+    const parameters = {
+      userId: store.userID,
+      courseId: courseId.value,
+      planId: null,
+      title: "New Session",
+      status: "ACTIVE",
+      totalMinutes: 60,
+    };
 
-    if (!res.ok) {
-      const msg = await res.text();
-      throw new Error(msg || "Failed to create session.");
-    }
+    const res = await axios.post(
+      "http://localhost:8080/api/study-sessions",
+      parameters,
+    );
 
-    const created = await res.json();
+    const created = await res.data;
     sessionId.value = created.sessionId;
   } catch (e: any) {}
 }

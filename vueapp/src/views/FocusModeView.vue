@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useStore } from "../store/store";
+import axios from "axios";
 
 type StudySession = {
   sessionId: number;
@@ -105,11 +106,11 @@ const mmss = computed(() => {
 
 async function loadFocusStats() {
   try {
-    const res = await fetch(
+    const res = await axios.get(
       `http://localhost:8080/api/focus/stats/${userID.value}`,
     );
-    if (!res.ok) return;
-    stats.value = await res.json();
+
+    stats.value = await res.data;
   } catch (err) {
     console.error("Failed to load focus stats:", err);
   }
@@ -120,25 +121,17 @@ async function loadFocusSession() {
     loading.value = true;
     error.value = null;
 
-    const sessionRes = await fetch(
+    const sessionRes = await axios.get(
       `http://localhost:8080/api/study-sessions/${sessionId}?userId=${userID.value}`,
     );
 
-    if (!sessionRes.ok) {
-      throw new Error("Failed to load session.");
-    }
+    session.value = await sessionRes.data;
 
-    session.value = await sessionRes.json();
-
-    const activitiesRes = await fetch(
+    const activitiesRes = await axios.get(
       `http://localhost:8080/api/session-activities?sessionId=${sessionId}`,
     );
 
-    if (!activitiesRes.ok) {
-      throw new Error("Failed to load session activities.");
-    }
-
-    const activityData = await activitiesRes.json();
+    const activityData = await activitiesRes.data;
     activities.value = activityData
       .map((item: SessionActivity) => ({
         ...item,
@@ -206,15 +199,12 @@ async function markCurrentActivityComplete() {
 
   const activityId = currentActivity.value.sessionActivityId;
 
-  const res = await fetch(
-    `http://localhost:8080/api/session-activities/${activityId}/complete`,
-    {
-      method: "POST",
-    },
-  );
-
-  if (!res.ok) {
-    throw new Error("Failed to mark activity complete.");
+  try {
+    const res = await axios.post(
+      `http://localhost:8080/api/session-activities/${activityId}/complete`,
+    );
+  } catch (err) {
+    error.value = "Failed to mark activity complete.";
   }
 
   currentActivity.value.isCompleted = true;
@@ -256,15 +246,12 @@ async function finishSession() {
     finishing.value = true;
     stopTimer();
 
-    const res = await fetch(
-      `http://localhost:8080/api/study-sessions/${sessionId}/complete?userId=${userID.value}`,
-      {
-        method: "POST",
-      },
-    );
-
-    if (!res.ok) {
-      throw new Error("Failed to complete session.");
+    try {
+      const res = await axios.post(
+        `http://localhost:8080/api/study-sessions/${sessionId}/complete?userId=${userID.value}`,
+      );
+    } catch (err) {
+      error.value = "Failed to complete session";
     }
 
     await loadFocusStats();

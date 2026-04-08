@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import StudySessionForm from "../components/StudySessionForm.vue";
 import axios from "axios";
 import { useStore } from "../store/store";
 import { useRouter } from "vue-router";
@@ -65,51 +64,6 @@ const sessionTotalDuration = computed(() => {
   return duration;
 });
 
-const initialData = computed(() => {
-  return {
-    userId: userId.value,
-    sessionName: "",
-    courseId: props.courseId,
-    durationMinutes: sessionTotalDuration.value,
-  };
-});
-
-async function handleUpdate(payload: {
-  userId: number;
-  sessionName: string;
-  courseId: number;
-  notes?: string;
-  sessionDate: string;
-  startTime?: string | null;
-  endTime?: string | null;
-  durationMinutes?: number | null;
-  breakMinutes?: number | null;
-}) {
-  try {
-    const parameters = {
-      userId: payload.userId,
-      planId: 1,
-      courseId: props.courseId,
-      title: payload.sessionName,
-      status: "ACTIVE",
-      notes: payload.notes,
-      startedAt: payload.startTime,
-      totalMinutes: sessionTotalDuration.value + (payload.breakMinutes ?? 0),
-    };
-
-    const response = await axios.post(
-      server + "/study-sessions/createSession",
-      parameters,
-    );
-
-    sessionId.value = response.data.sessionId;
-
-    saveSessionActivities(filteredActivities.value);
-  } catch (e) {
-    console.error(e);
-  }
-}
-
 async function saveSession() {
   try {
     saving.value = true;
@@ -118,26 +72,18 @@ async function saveSession() {
 
     var userID = userId.value;
 
-    const res = await fetch(
-      `http://localhost:8080/api/study-sessions/${sessionId}`,
-      {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          sessionId,
-          userID,
-          title: title.value,
-          status: status.value,
-          totalMinutes: sessionTotalDuration.value,
-        }),
-      },
-    );
+    const parameters = {
+      sessionId: sessionId,
+      userId: userID,
+      title: title.value,
+      status: status.value,
+      totalMinutes: sessionTotalDuration.value,
+    };
 
-    if (!res.ok) {
-      throw new Error("Failed to update session.");
-    }
+    const res = await axios.put(
+      `http://localhost:8080/api/study-sessions/${sessionId}`,
+      parameters,
+    );
 
     success.value = "Session saved.";
   } catch (e: unknown) {
@@ -153,29 +99,6 @@ async function saveAsPlan() {
     success.value = "Session saved as a reusable plan setup.";
   } catch {
     error.value = "Failed to save as plan.";
-  }
-}
-
-async function saveSessionActivities(activities: SessionActivity[]) {
-  try {
-    await Promise.all(
-      activities.map((activity: SessionActivity, index: number) => {
-        const parameters = {
-          sessionId: sessionId.value,
-          activityName: activity.activityName,
-          durationMinutes: activity.durationMinutes,
-          activityOrder: index,
-          note: "",
-        };
-
-        const resposne = axios.post(
-          server + "/session-activities/createActivity",
-          parameters,
-        );
-      }),
-    );
-  } catch (e) {
-    console.error(e);
   }
 }
 
@@ -227,26 +150,21 @@ async function addActivity() {
         ? Math.max(...filteredActivities.value.map((a) => a.activityOrder)) + 1
         : 1;
 
-    const res = await fetch("http://localhost:8080/api/session-activities", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        sessionId,
-        activityName: newActivityName.value.trim(),
-        durationMinutes: newActivityMinutes.value,
-        activityOrder: nextOrder,
-        note: newActivityNote.value || null,
-        isCompleted: false,
-      }),
-    });
+    const parameters = {
+      sessionId: sessionId,
+      activityName: newActivityName.value.trim(),
+      durationMinutes: newActivityMinutes.value,
+      activityOrder: nextOrder,
+      note: newActivityNote.value || null,
+      isCompleted: false,
+    };
 
-    if (!res.ok) {
-      throw new Error("Failed to add activity.");
-    }
+    const res = await axios.post(
+      "http://localhost:8080/api/session-activities",
+      parameters,
+    );
 
-    const saved: SessionActivity = await res.json();
+    const saved: SessionActivity = await res.data;
     filteredActivities.value.push({
       ...saved,
       note: saved.note ?? null,
@@ -263,19 +181,18 @@ async function addActivity() {
 }
 
 async function saveSessionSilently() {
-  await fetch(`http://localhost:8080/api/study-sessions/${sessionId}`, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      sessionId,
-      userId,
-      title: title.value,
-      status: status.value,
-      totalMinutes: sessionTotalDuration.value,
-    }),
-  });
+  const parameters = {
+    sessionId: sessionId,
+    userId: userId,
+    title: title.value,
+    status: status.value,
+    totalMinutes: sessionTotalDuration.value,
+  };
+
+  axios.put(
+    `http://localhost:8080/api/study-sessions/${sessionId}`,
+    parameters,
+  );
 }
 
 function removeActivity(id: number) {

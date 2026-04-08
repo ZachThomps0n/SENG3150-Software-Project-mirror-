@@ -65,6 +65,7 @@ function logout() {
 }
 
 const loggedIn = computed(() => {
+  console.log(store.userID);
   return store.userID == -1 ? false : true;
 });
 

@@ -18,14 +18,11 @@ const store = useStore();
 
 axios.interceptors.request.use((config) => {
   const token = store.userToken;
-  console.log("tokjen on request", token);
+  console.log("token on request", token);
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
-
-// store.fetchDashConfig();
-// store.fetchUserFiles();
 
 app.mount("#app");

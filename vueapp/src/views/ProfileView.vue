@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import axios from "axios";
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
@@ -53,15 +54,11 @@ async function loadReflectionCount() {
   if (!storedUser.userId) return;
 
   try {
-    const res = await fetch(
+    const res = await axios.get(
       `http://localhost:8080/api/reflections/user/${storedUser.userId}`,
     );
 
-    if (!res.ok) {
-      throw new Error("Failed to load reflections.");
-    }
-
-    const data = await res.json();
+    const data = await res.data;
     reflectionsLogged.value = Array.isArray(data) ? data.length : 0;
   } catch (err) {
     console.error("Could not load reflection count:", err);
@@ -73,15 +70,11 @@ async function loadSessionCount() {
   if (!storedUser.userId) return;
 
   try {
-    const res = await fetch(
+    const res = await axios.get(
       `http://localhost:8080/api/study-sessions?userId=${storedUser.userId}`,
     );
 
-    if (!res.ok) {
-      throw new Error("Failed to load sessions.");
-    }
-
-    const data: StudySession[] = await res.json();
+    const data: StudySession[] = await res.data;
 
     sessionsCompleted.value = Array.isArray(data)
       ? data.filter((session) => session.status === "COMPLETED").length
@@ -139,9 +132,7 @@ onMounted(() => {
         <button class="secondary-btn" @click="goToSettings">
           Account Settings
         </button>
-        <button class="danger-btn" @click="logout">
-          Log Out
-        </button>
+        <button class="danger-btn" @click="logout">Log Out</button>
       </div>
     </section>
   </main>
@@ -154,7 +145,6 @@ onMounted(() => {
   padding: 60px 20px;
   color: white;
 }
-
 
 .profile-header {
   display: flex;

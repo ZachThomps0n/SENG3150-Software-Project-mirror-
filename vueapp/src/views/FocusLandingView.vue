@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import axios from "axios";
 import { useStore } from "../store/store";
 import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
@@ -23,6 +24,7 @@ type FocusStats = {
 const router = useRouter();
 const store = useStore();
 
+const server = store.server;
 const userId = store.userID;
 
 const loading = ref(true);
@@ -41,15 +43,9 @@ const hasResumeSession = computed(() => lastSessionId.value !== null);
 
 async function loadFocusLandingData() {
   try {
-    const res = await fetch(
-      `http://localhost:8080/api/study-sessions?userId=${userId}`,
-    );
-    if (!res.ok) {
-      loading.value = false;
-      return;
-    }
+    const res = await axios.put(server + `/study-sessions?userId=${userId}`);
 
-    const sessions = await res.json();
+    const sessions = await res.data;
     var activeSession = sessions.find(
       (session: any) => session.status === "ACTIVE",
     );
@@ -62,10 +58,6 @@ async function loadFocusLandingData() {
       lastSessionTitle.value = activeSession.title;
       lastSessionMinutes.value = activeSession.totalMinutes;
     }
-
-    // if (statsRes.ok) {
-    //   stats.value = await statsRes.json();
-    // }
   } catch (error) {
     console.error("Failed to load focus landing data:", error);
   } finally {

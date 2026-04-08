@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import { useStore } from "../store/store";
+import axios from "axios";
 
 type StudySession = {
   sessionId: number;
@@ -62,25 +63,17 @@ async function loadSummary() {
     loading.value = true;
     error.value = null;
 
-    const sessionRes = await fetch(
+    const sessionRes = await axios.get(
       `http://localhost:8080/api/study-sessions/${sessionId}?userId=${userId}`,
     );
 
-    if (!sessionRes.ok) {
-      throw new Error("Failed to load session summary.");
-    }
+    session.value = await sessionRes.data;
 
-    session.value = await sessionRes.json();
-
-    const activitiesRes = await fetch(
+    const activitiesRes = await axios.get(
       `http://localhost:8080/api/session-activities?sessionId=${sessionId}`,
     );
 
-    if (!activitiesRes.ok) {
-      throw new Error("Failed to load session activities.");
-    }
-
-    const activityData = await activitiesRes.json();
+    const activityData = await activitiesRes.data;
     activities.value = activityData.map((item: SessionActivity) => ({
       ...item,
       note: item.note ?? null,
