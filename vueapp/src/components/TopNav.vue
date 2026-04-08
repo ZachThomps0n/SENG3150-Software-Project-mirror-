@@ -86,7 +86,7 @@ onBeforeUnmount(() => {
         <RouterLink to="/welcome" class="tab">Home</RouterLink>
         <RouterLink to="/dashboard" class="tab">Dashboard</RouterLink>
         <RouterLink to="/suggestions" class="tab">AI</RouterLink>
-        <RouterLink to="/focus" class="tab">Focus Mode</RouterLink>
+        <RouterLink to="/focus" class="tab">Focus</RouterLink>
         <RouterLink to="/plans" class="tab">Plans</RouterLink>
         <RouterLink to="/sessions/new" class="tab">Sessions</RouterLink>
         <RouterLink to="/reflection" class="tab">Reflection</RouterLink>

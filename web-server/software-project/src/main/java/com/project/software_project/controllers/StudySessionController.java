@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import com.project.software_project.dtos.StudySessionDto;
+import com.project.software_project.service.StudyPlanService;
 import com.project.software_project.service.StudySessionService;
 
 import lombok.RequiredArgsConstructor;

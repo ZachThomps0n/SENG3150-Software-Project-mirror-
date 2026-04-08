@@ -1,42 +1,212 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+
+type StudyPlan = {
+  planId: number;
+  userId: number;
+  title: string;
+  goal?: string | null;
+  note?: string | null;
+  totalMinutes: number;
+  createdAt?: string | null;
+  sessionsCompleted?: number;
+};
+
+type PlanActivity = {
+  planActivityId: number;
+  planId: number;
+  activityName: string;
+  durationMinutes: number;
+  activityOrder: number;
+  note?: string | null;
+};
+
+const route = useRoute();
+const router = useRouter();
+
+const userId = 1;
+const planId = Number(route.params.id);
+
+const loading = ref(true);
+const saving = ref(false);
+const error = ref<string | null>(null);
+const success = ref<string | null>(null);
+
+const plan = ref<StudyPlan | null>(null);
+const activities = ref<PlanActivity[]>([]);
+
+const title = ref("");
+const goal = ref("");
+const note = ref("");
+
+const sortedActivities = computed(() =>
+  [...activities.value].sort((a, b) => a.activityOrder - b.activityOrder),
+);
+
+const totalMinutes = computed(() =>
+  activities.value.reduce((sum, activity) => sum + activity.durationMinutes, 0),
+);
+
+async function loadPlan() {
+  try {
+    loading.value = true;
+    error.value = null;
+
+    const planRes = await fetch(
+      `http://localhost:8080/api/plans/${planId}?userId=${userId}`,
+    );
+
+    if (!planRes.ok) {
+      throw new Error("Failed to load plan.");
+    }
+
+    const planData: StudyPlan = await planRes.json();
+    plan.value = planData;
+
+    title.value = planData.title;
+    goal.value = planData.goal ?? "";
+    note.value = planData.note ?? "";
+
+    const activitiesRes = await fetch(
+      `http://localhost:8080/api/plan-activities?planId=${planId}`,
+    );
+
+    if (!activitiesRes.ok) {
+      throw new Error("Failed to load plan activities.");
+    }
+
+    activities.value = await activitiesRes.json();
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : "Failed to load plan.";
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function saveChanges() {
+  try {
+    saving.value = true;
+    error.value = null;
+    success.value = null;
+
+    const res = await fetch(`http://localhost:8080/api/plans/${planId}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        planId,
+        userId,
+        title: title.value,
+        goal: goal.value || null,
+        note: note.value || null,
+        totalMinutes: totalMinutes.value,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error("Failed to update plan.");
+    }
+
+    success.value = "Plan updated successfully.";
+    await loadPlan();
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : "Failed to update plan.";
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function startSessionFromPlan() {
+  try {
+    const res = await fetch(
+      `http://localhost:8080/api/plans/${planId}/start-session?userId=${userId}`,
+      {
+        method: "POST",
+      },
+    );
+
+    if (!res.ok) {
+      throw new Error("Failed to start session.");
+    }
+
+    const createdSession = await res.json();
+    router.push(`/sessions/${createdSession.sessionId}/edit`);
+  } catch (e) {
+    console.error(e);
+    error.value = "Failed to start session from plan.";
+  }
+}
+
+onMounted(loadPlan);
+</script>
+
 <template>
   <main class="page plan-details-page">
     <div class="plan-header">
       <h1 class="page-title">Plan Details</h1>
-      <p class="page-subtitle">Edit your plan before starting focus mode.</p>
+      <p class="page-subtitle">Edit your plan before starting a new session.</p>
     </div>
 
-    <div class="layout">
-      <!-- Plan info -->
+    <div v-if="loading" class="info">Loading plan...</div>
+
+    <div v-else-if="error" class="error">
+      {{ error }}
+    </div>
+
+    <div v-else class="layout">
       <section class="plan-card">
         <h2 class="card-title">Plan Info</h2>
 
         <div class="field">
           <label>Plan name</label>
-          <input class="input" type="text" value="COMP2230 Revision" />
+          <input v-model="title" class="input" type="text" />
+        </div>
+
+        <div class="field">
+          <label>Goal</label>
+          <input v-model="goal" class="input" type="text" placeholder="Optional goal" />
+        </div>
+
+        <div class="field">
+          <label>Note</label>
+          <input v-model="note" class="input" type="text" placeholder="Optional note" />
         </div>
 
         <div class="field">
           <label>Total duration (minutes)</label>
-          <input class="input" type="number" value="60" />
+          <input class="input" type="number" :value="totalMinutes" readonly />
         </div>
 
         <div class="actions">
-          <button class="btn-ghost" type="button">Save Changes</button>
-          <RouterLink class="btn-primary" to="/sessions/1/edit">
-            Open in Editor
-          </RouterLink>
+          <button class="btn-ghost" type="button" @click="saveChanges">
+            Save Changes
+          </button>
+          <button class="btn-primary" type="button" @click="startSessionFromPlan">
+            Start Session
+          </button>
         </div>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-label">Sessions completed</div>
+            <div class="stat-value">{{ plan?.sessionsCompleted ?? 0 }}</div>
+          </div>
+        </div>
+
+        <div v-if="saving" class="info">Saving changes...</div>
+        <div v-if="success" class="success">{{ success }}</div>
       </section>
 
-      <!-- Blocks -->
       <section class="plan-card">
         <h2 class="card-title">Blocks</h2>
 
         <ul class="blocks">
-          <li class="block">Warm-up (5m)</li>
-          <li class="block">Practice questions (25m)</li>
-          <li class="block">Review mistakes (15m)</li>
-          <li class="block">Summary notes (15m)</li>
+          <li v-for="block in sortedActivities" :key="block.planActivityId" class="block">
+            <div class="block-title">{{ block.activityName }} ({{ block.durationMinutes }}m)</div>
+            <div v-if="block.note" class="block-note">{{ block.note }}</div>
+          </li>
         </ul>
       </section>
     </div>
@@ -69,8 +239,6 @@
   font-size: 16px;
 }
 
-/* layout */
-
 .layout {
   display: grid;
   grid-template-columns: 1fr;
@@ -82,8 +250,6 @@
     grid-template-columns: 1.2fr 1fr;
   }
 }
-
-/* glass card */
 
 .plan-card {
   background: rgba(255, 255, 255, 0.14);
@@ -100,8 +266,6 @@
   font-size: 24px;
   font-weight: 900;
 }
-
-/* fields */
 
 .field {
   margin-bottom: 14px;
@@ -133,8 +297,6 @@ label {
   box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.06);
 }
 
-/* blocks */
-
 .blocks {
   list-style: none;
   padding: 0;
@@ -147,10 +309,17 @@ label {
   margin-bottom: 10px;
   background: rgba(0, 0, 0, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.block-title {
   font-weight: 800;
 }
 
-/* buttons */
+.block-note {
+  margin-top: 6px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 14px;
+}
 
 .actions {
   display: flex;
@@ -159,26 +328,7 @@ label {
   margin-top: 16px;
 }
 
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 18px;
-  border-radius: 999px;
-  font-weight: 900;
-  text-decoration: none;
-  background: #ffffff;
-  color: #0b3a8a;
-  border: none;
-  cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
-}
-
-.btn-primary:hover {
-  background: rgba(255, 255, 255, 0.92);
-  transform: translateY(-1px);
-}
-
+.btn-primary,
 .btn-ghost {
   display: inline-flex;
   align-items: center;
@@ -187,15 +337,65 @@ label {
   border-radius: 999px;
   font-weight: 900;
   text-decoration: none;
+  border: none;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: #ffffff;
+  color: #0b3a8a;
+}
+
+.btn-primary:hover {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.btn-ghost {
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
 }
 
 .btn-ghost:hover {
   background: rgba(255, 255, 255, 0.2);
-  transform: translateY(-1px);
+}
+
+.stats-row {
+  margin-top: 18px;
+}
+
+.stat-box {
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.stat-label {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 700;
+}
+
+.stat-value {
+  margin-top: 6px;
+  font-size: 24px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.info,
+.success {
+  margin-top: 12px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.error {
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.4);
+  border: 1px solid rgba(254, 202, 202, 0.35);
+  padding: 12px 14px;
+  border-radius: 12px;
 }
 </style>
