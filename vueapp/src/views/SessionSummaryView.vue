@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
+import { useStore } from "../store/store";
 
 type StudySession = {
   sessionId: number;
@@ -24,8 +25,9 @@ type SessionActivity = {
 };
 
 const route = useRoute();
+const store = useStore();
 
-const userId = 1;
+const userId = store.userID;
 const sessionId = Number(route.params.id);
 
 const loading = ref(true);
@@ -98,7 +100,9 @@ onMounted(loadSummary);
   <main class="page summary-page">
     <div class="summary-header">
       <h1 class="page-title">Session Summary</h1>
-      <p class="page-subtitle">A quick recap of your completed focus session.</p>
+      <p class="page-subtitle">
+        A quick recap of your completed focus session.
+      </p>
     </div>
 
     <div v-if="loading" class="info">Loading summary...</div>
@@ -140,7 +144,9 @@ onMounted(loadSummary);
 
         <div class="stat">
           <div class="stat-label">Status</div>
-          <div class="stat-value small">{{ session?.status || "COMPLETED" }}</div>
+          <div class="stat-value small">
+            {{ session?.status || "COMPLETED" }}
+          </div>
         </div>
       </div>
 
@@ -155,13 +161,20 @@ onMounted(loadSummary);
           >
             <div>
               <div class="activity-name">{{ activity.activityName }}</div>
-              <div class="activity-meta">{{ activity.durationMinutes }} min</div>
-              <div v-if="activity.note" class="activity-note">{{ activity.note }}</div>
+              <div class="activity-meta">
+                {{ activity.durationMinutes }} min
+              </div>
+              <div v-if="activity.note" class="activity-note">
+                {{ activity.note }}
+              </div>
             </div>
 
             <div
               class="activity-status"
-              :class="{ done: activity.isCompleted, pending: !activity.isCompleted }"
+              :class="{
+                done: activity.isCompleted,
+                pending: !activity.isCompleted,
+              }"
             >
               {{ activity.isCompleted ? "Completed" : "Not completed" }}
             </div>
@@ -354,7 +367,9 @@ onMounted(loadSummary);
   text-decoration: none;
   background: #ffffff;
   color: #0b3a8a;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 .btn-primary:hover {
@@ -373,7 +388,9 @@ onMounted(loadSummary);
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 .btn-ghost:hover {

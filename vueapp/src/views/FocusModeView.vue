@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useStore } from "../store/store";
 
 type StudySession = {
   sessionId: number;
@@ -31,8 +32,11 @@ type FocusStats = {
 
 const route = useRoute();
 const router = useRouter();
+const store = useStore();
 
-const userId = 1;
+const userID = computed(() => {
+  return store.userID;
+});
 const sessionId = Number(route.params.id);
 
 const loading = ref(true);
@@ -70,11 +74,17 @@ const completedCount = computed(() => completedActivities.value.length);
 const totalActivities = computed(() => sortedActivities.value.length);
 
 const totalMinutes = computed(() =>
-  sortedActivities.value.reduce((sum, activity) => sum + activity.durationMinutes, 0),
+  sortedActivities.value.reduce(
+    (sum, activity) => sum + activity.durationMinutes,
+    0,
+  ),
 );
 
 const completedMinutes = computed(() =>
-  completedActivities.value.reduce((sum, activity) => sum + activity.durationMinutes, 0),
+  completedActivities.value.reduce(
+    (sum, activity) => sum + activity.durationMinutes,
+    0,
+  ),
 );
 
 const progressPct = computed(() => {
@@ -95,7 +105,9 @@ const mmss = computed(() => {
 
 async function loadFocusStats() {
   try {
-    const res = await fetch(`http://localhost:8080/api/focus/stats/${userId}`);
+    const res = await fetch(
+      `http://localhost:8080/api/focus/stats/${userID.value}`,
+    );
     if (!res.ok) return;
     stats.value = await res.json();
   } catch (err) {
@@ -109,7 +121,7 @@ async function loadFocusSession() {
     error.value = null;
 
     const sessionRes = await fetch(
-      `http://localhost:8080/api/study-sessions/${sessionId}?userId=${userId}`,
+      `http://localhost:8080/api/study-sessions/${sessionId}?userId=${userID.value}`,
     );
 
     if (!sessionRes.ok) {
@@ -132,10 +144,15 @@ async function loadFocusSession() {
         ...item,
         note: item.note ?? null,
       }))
-      .sort((a: SessionActivity, b: SessionActivity) => a.activityOrder - b.activityOrder);
+      .sort(
+        (a: SessionActivity, b: SessionActivity) =>
+          a.activityOrder - b.activityOrder,
+      );
 
     if (activities.value.length > 0) {
-      const firstIncompleteIndex = activities.value.findIndex((activity) => !activity.isCompleted);
+      const firstIncompleteIndex = activities.value.findIndex(
+        (activity) => !activity.isCompleted,
+      );
       currentIndex.value = firstIncompleteIndex >= 0 ? firstIncompleteIndex : 0;
       syncTimerToCurrentActivity();
     }
@@ -217,7 +234,9 @@ async function completeCurrentActivityAndContinue() {
   } catch (e: unknown) {
     stopTimer();
     error.value =
-      e instanceof Error ? e.message : "Failed to complete the current activity.";
+      e instanceof Error
+        ? e.message
+        : "Failed to complete the current activity.";
   }
 }
 
@@ -238,7 +257,7 @@ async function finishSession() {
     stopTimer();
 
     const res = await fetch(
-      `http://localhost:8080/api/study-sessions/${sessionId}/complete?userId=${userId}`,
+      `http://localhost:8080/api/study-sessions/${sessionId}/complete?userId=${userID.value}`,
       {
         method: "POST",
       },
@@ -251,7 +270,8 @@ async function finishSession() {
     await loadFocusStats();
     router.push(`/sessions/${sessionId}/summary`);
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : "Failed to complete session.";
+    error.value =
+      e instanceof Error ? e.message : "Failed to complete session.";
   } finally {
     finishing.value = false;
   }
@@ -288,7 +308,9 @@ onBeforeUnmount(stopTimer);
 
           <div class="cycle-box">
             <div class="subtle">Completed</div>
-            <div class="cycle-num">{{ completedCount }}/{{ totalActivities }}</div>
+            <div class="cycle-num">
+              {{ completedCount }}/{{ totalActivities }}
+            </div>
           </div>
         </div>
 
@@ -334,7 +356,8 @@ onBeforeUnmount(stopTimer);
 
         <div class="tip-box">
           <strong>Current block:</strong>
-          Complete this activity, then move to the next one in your session plan.
+          Complete this activity, then move to the next one in your session
+          plan.
         </div>
 
         <h3 class="upnext-title stats-title">Focus Stats</h3>
@@ -346,12 +369,16 @@ onBeforeUnmount(stopTimer);
 
           <div class="upnext-item">
             <div class="upnext-label">Total focus minutes</div>
-            <div class="upnext-value">{{ Math.round(stats.totalFocusMinutes) }}</div>
+            <div class="upnext-value">
+              {{ Math.round(stats.totalFocusMinutes) }}
+            </div>
           </div>
 
           <div class="upnext-item">
             <div class="upnext-label">Average focus block</div>
-            <div class="upnext-value">{{ Math.round(stats.averageFocusBlock) }} min</div>
+            <div class="upnext-value">
+              {{ Math.round(stats.averageFocusBlock) }} min
+            </div>
           </div>
         </div>
       </section>

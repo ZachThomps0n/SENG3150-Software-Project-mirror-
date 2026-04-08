@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useStore } from "../store/store";
 
 type StudyPlan = {
   planId: number;
@@ -24,8 +25,11 @@ type PlanActivity = {
 
 const route = useRoute();
 const router = useRouter();
+const store = useStore();
 
-const userId = 1;
+const userID = computed(() => {
+  return store.userID;
+});
 const planId = Number(route.params.id);
 
 const loading = ref(true);
@@ -54,7 +58,7 @@ async function loadPlan() {
     error.value = null;
 
     const planRes = await fetch(
-      `http://localhost:8080/api/plans/${planId}?userId=${userId}`,
+      `http://localhost:8080/api/plans/${planId}?userId=${userID.value}`,
     );
 
     if (!planRes.ok) {
@@ -97,7 +101,7 @@ async function saveChanges() {
       },
       body: JSON.stringify({
         planId,
-        userId,
+        userId: userID.value,
         title: title.value,
         goal: goal.value || null,
         note: note.value || null,
@@ -121,7 +125,7 @@ async function saveChanges() {
 async function startSessionFromPlan() {
   try {
     const res = await fetch(
-      `http://localhost:8080/api/plans/${planId}/start-session?userId=${userId}`,
+      `http://localhost:8080/api/plans/${planId}/start-session?userId=${userID.value}`,
       {
         method: "POST",
       },
@@ -166,12 +170,22 @@ onMounted(loadPlan);
 
         <div class="field">
           <label>Goal</label>
-          <input v-model="goal" class="input" type="text" placeholder="Optional goal" />
+          <input
+            v-model="goal"
+            class="input"
+            type="text"
+            placeholder="Optional goal"
+          />
         </div>
 
         <div class="field">
           <label>Note</label>
-          <input v-model="note" class="input" type="text" placeholder="Optional note" />
+          <input
+            v-model="note"
+            class="input"
+            type="text"
+            placeholder="Optional note"
+          />
         </div>
 
         <div class="field">
@@ -183,7 +197,11 @@ onMounted(loadPlan);
           <button class="btn-ghost" type="button" @click="saveChanges">
             Save Changes
           </button>
-          <button class="btn-primary" type="button" @click="startSessionFromPlan">
+          <button
+            class="btn-primary"
+            type="button"
+            @click="startSessionFromPlan"
+          >
             Start Session
           </button>
         </div>
@@ -203,8 +221,14 @@ onMounted(loadPlan);
         <h2 class="card-title">Blocks</h2>
 
         <ul class="blocks">
-          <li v-for="block in sortedActivities" :key="block.planActivityId" class="block">
-            <div class="block-title">{{ block.activityName }} ({{ block.durationMinutes }}m)</div>
+          <li
+            v-for="block in sortedActivities"
+            :key="block.planActivityId"
+            class="block"
+          >
+            <div class="block-title">
+              {{ block.activityName }} ({{ block.durationMinutes }}m)
+            </div>
             <div v-if="block.note" class="block-note">{{ block.note }}</div>
           </li>
         </ul>

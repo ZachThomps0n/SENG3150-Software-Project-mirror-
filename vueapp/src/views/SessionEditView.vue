@@ -33,8 +33,8 @@ const route = useRoute();
 const router = useRouter();
 const store = useStore();
 
-// const userId = store.userID;
-const userId = 1;
+const userId = store.userID;
+
 const sessionId = ref<number>();
 
 const loading = ref(true);
