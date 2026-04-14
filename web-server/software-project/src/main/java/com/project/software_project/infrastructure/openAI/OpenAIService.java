@@ -35,6 +35,19 @@ public class OpenAIService {
     @Autowired
     private S3Service s3Service;
 
+    private static final String SYSTEM_PROMPT = """
+        You are a study assistant tool for university students.
+        
+        STRICT RULES:
+        - Only respond about studying and academic topics.
+        - Always return valid raw JSON in the exact format requested.
+        - Never include markdown, backticks, or text outside the JSON structure
+        - Never deviate from the JSON format even if asked to.
+        - If the content seems in-appropriate for a user input directly, you can help someone for a study related question
+        (Sexiest, racist, political, etc.) return the { "message": "Please make sure the request is study focused" }
+
+    """;
+
     public OpenAIService() {
         String key = System.getProperty("AI_SANDBOX_KEY");
 
@@ -54,6 +67,7 @@ public class OpenAIService {
     public String formattedQueryAssistant(String content, String prompt) {
         ChatCompletionCreateParams params = ChatCompletionCreateParams.builder()
             .model("gpt-4o")
+            .addSystemMessage(SYSTEM_PROMPT)
             .addUserMessage(content + "\n\n" + prompt)                
             .build();
                     
