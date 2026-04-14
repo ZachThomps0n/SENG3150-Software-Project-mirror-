@@ -28,7 +28,9 @@ type SessionActivity = {
 const route = useRoute();
 const store = useStore();
 
-const userId = store.userID;
+const userId = computed(() => {
+  return store.userID;
+});
 const sessionId = Number(route.params.id);
 
 const loading = ref(true);

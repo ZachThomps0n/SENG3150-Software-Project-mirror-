@@ -9,7 +9,9 @@ import axios from "axios";
 const router = useRouter();
 const store = useStore();
 
-const userId = ref<number>(store.userID);
+const userId = computed(() => {
+  return store.userID;
+});
 const course = ref<Course>();
 
 const generateSuggesstions = ref<boolean>(false);

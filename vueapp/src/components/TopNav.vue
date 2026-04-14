@@ -65,8 +65,8 @@ function logout() {
 }
 
 const loggedIn = computed(() => {
-  console.log(store.userID);
-  return store.userID == -1 ? false : true;
+  const token = localStorage.getItem("token") as string | undefined;
+  return store.userID == -1 && store.isTokenExpired(token) ? false : true;
 });
 
 onMounted(() => {
@@ -91,7 +91,7 @@ onBeforeUnmount(() => {
       </RouterLink>
 
       <nav class="tabs" aria-label="Main navigation">
-        <RouterLink v-if="loggedIn" to="/welcome" class="tab">Home</RouterLink>
+        <!-- <RouterLink v-if="loggedIn" to="/welcome" class="tab">Home</RouterLink> -->
         <RouterLink v-if="loggedIn" to="/dashboard" class="tab"
           >Dashboard</RouterLink
         >

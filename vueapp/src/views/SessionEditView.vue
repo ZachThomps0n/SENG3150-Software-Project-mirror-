@@ -34,7 +34,9 @@ const route = useRoute();
 const router = useRouter();
 const store = useStore();
 
-const userId = store.userID;
+const userId = computed(() => {
+  return store.userID;
+});
 
 const sessionId = ref<number>();
 

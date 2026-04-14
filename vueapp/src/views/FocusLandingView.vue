@@ -25,7 +25,9 @@ const router = useRouter();
 const store = useStore();
 
 const server = store.server;
-const userId = store.userID;
+const userId = computed(() => {
+  return store.userID;
+});
 
 const loading = ref(true);
 const lastSessionId = ref<number | null>(null);

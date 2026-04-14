@@ -1,7 +1,7 @@
 <
 <script setup lang="ts">
 import { useRouter } from "vue-router";
-import { ref, onMounted } from "vue";
+import { ref, onMounted, onBeforeMount } from "vue";
 import { useStore } from "../store/store";
 import axios from "axios";
 import type { User } from "../types/General.types";
@@ -63,11 +63,6 @@ function waitForGoogleScript(retries = 20) {
 }
 
 onMounted(() => {
-  const token = localStorage.getItem("token");
-
-  if (token != null && !store.isTokenExpired(token)) {
-    router.push("/dashboard");
-  }
   const msg = localStorage.getItem("studybuddy_notice");
   if (msg) {
     notice.value = msg;
