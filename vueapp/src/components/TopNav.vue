@@ -65,8 +65,8 @@ function logout() {
 }
 
 const loggedIn = computed(() => {
-  const token = localStorage.getItem("token") as string | undefined;
-  return store.userID == -1 && store.isTokenExpired(token) ? false : true;
+  const token = store.userToken;
+  return store.userID == -1 || store.isTokenExpired(token) ? false : true;
 });
 
 onMounted(() => {

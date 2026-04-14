@@ -12,7 +12,7 @@ export const useStore = defineStore("main", {
     login: false,
     userID: -1, //If -1 then invalid user ID
     files: [] as Content[],
-    userToken: "",
+    userToken: localStorage.getItem("token") || "",
   }),
   getters: {
     filesByCourse: (state) => {
@@ -92,6 +92,12 @@ export const useStore = defineStore("main", {
     },
     setUserToken(token: string) {
       this.userToken = token;
+    },
+    logout() {
+      this.userID = -1;
+      this.userToken = "";
+      localStorage.removeItem("token");
+      localStorage.removeItem("studybuddy_user");
     },
   },
 });

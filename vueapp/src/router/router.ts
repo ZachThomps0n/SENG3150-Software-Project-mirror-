@@ -169,8 +169,7 @@ router.beforeEach((to, from, next) => {
 
   if (to.meta.requiresAuth && (!token || tokenExpired)) {
     if (tokenExpired) {
-      localStorage.removeItem("token");
-      localStorage.removeItem("studybuddy_user");
+      store.logout();
     }
     next("/login");
     return;
