@@ -15,6 +15,10 @@ This will run the front end in development mode, it will provide a localhost lin
 Navigate to web-server/software-project and run, make sure your have a .env inside this folder.
 `mvn spring-boot:run`
 
+## Debug Tips:
+
+- If for token issues make sure you have some `JWT_SECRET` within the .env
+
 # Canvas Container / Docker:
 
 Navigate to WLS, ~/canvas-lms
