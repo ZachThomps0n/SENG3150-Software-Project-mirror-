@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import axios from "axios";
 import { ref, onMounted } from "vue";
 
 type ReflectionItem = {
@@ -43,13 +44,11 @@ async function loadReflections() {
   }
 
   try {
-    const res = await fetch(`http://localhost:8080/api/reflections/user/${userId}`);
+    const res = await axios.get(
+      `http://localhost:8080/api/reflections/user/${userId}`,
+    );
 
-    if (!res.ok) {
-      throw new Error("Failed to load reflections.");
-    }
-
-    reflections.value = await res.json();
+    reflections.value = await res.data;
   } catch (err) {
     console.error(err);
     error.value = "Could not load reflection history.";
@@ -58,7 +57,6 @@ async function loadReflections() {
   }
 }
 onMounted(loadReflections);
-
 </script>
 
 <template>
@@ -66,11 +64,12 @@ onMounted(loadReflections);
     <div class="history-header">
       <h1 class="page-title">Reflection History</h1>
       <p class="page-subtitle">
-        Review your previous reflections and identify patterns in your study habits.
+        Review your previous reflections and identify patterns in your study
+        habits.
       </p>
     </div>
 
-        <div v-if="loading" class="history-card">
+    <div v-if="loading" class="history-card">
       <p>Loading reflections...</p>
     </div>
 
@@ -94,8 +93,14 @@ onMounted(loadReflections);
         </div>
 
         <p><strong>Energy:</strong> {{ item.energyLevel }}</p>
-        <p><strong>What worked well:</strong> {{ item.workedWell || "Not provided" }}</p>
-        <p><strong>What to improve:</strong> {{ item.improveNext || "Not provided" }}</p>
+        <p>
+          <strong>What worked well:</strong>
+          {{ item.workedWell || "Not provided" }}
+        </p>
+        <p>
+          <strong>What to improve:</strong>
+          {{ item.improveNext || "Not provided" }}
+        </p>
         <p><strong>Notes:</strong> {{ item.notes || "None" }}</p>
       </article>
     </section>

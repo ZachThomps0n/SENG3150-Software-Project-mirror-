@@ -2,6 +2,7 @@
 import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useStore } from "../store/store";
+import axios from "axios";
 
 const router = useRouter();
 const store = useStore();
@@ -16,21 +17,21 @@ declare global {
 
 async function handleGoogleCredentialResponse(response: any) {
   try {
-    const res = await fetch("http://localhost:8080/api/auth/google", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
+    const payload = {
+      credential: response.credential,
+    };
+
+    const res = await axios.post(
+      "http://localhost:8080/api/auth/google",
+      payload,
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
       },
-      body: JSON.stringify({
-        credential: response.credential,
-      }),
-    });
+    );
 
-    if (!res.ok) {
-      throw new Error("Google login failed.");
-    }
-
-    const data = await res.json();
+    const data = await res.data;
 
     localStorage.setItem(
       "dashboard_notice",

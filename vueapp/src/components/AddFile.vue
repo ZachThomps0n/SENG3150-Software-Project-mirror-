@@ -7,7 +7,7 @@ const props = defineProps<{
   show: boolean;
 }>();
 
-const selectedFile = ref<File | null>(null);
+const selectedFile = ref<File>();
 const fileInputRef = ref<HTMLInputElement | null>(null);
 
 const s3Key = ref<string | null>(null);

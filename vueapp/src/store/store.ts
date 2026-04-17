@@ -1,6 +1,6 @@
 import axios from "axios";
 import { defineStore } from "pinia";
-import type { DashConfig } from "../types/General.types";
+import type { DashConfig, User } from "../types/General.types";
 import type { Content } from "../types/FileTypes";
 
 export const useStore = defineStore("main", {
@@ -12,6 +12,7 @@ export const useStore = defineStore("main", {
     login: false,
     userID: -1, //If -1 then invalid user ID
     files: [] as Content[],
+    userToken: localStorage.getItem("token") || "",
   }),
   getters: {
     filesByCourse: (state) => {
@@ -42,9 +43,9 @@ export const useStore = defineStore("main", {
     // Call function once loging action done.
     async fetchDashConfig() {
       try {
-        if (false) return;
+        if (this.userID == -1) return;
         const requestParameters = {
-          userId: 1, //To be upadted when user is logged in
+          userId: this.userID, //To be upadted when user is logged in
         };
 
         const response = await axios.get(`${this.server}/dashconfig`, {
@@ -73,8 +74,30 @@ export const useStore = defineStore("main", {
         console.log(e);
       }
     },
+    isTokenExpired(token: string | undefined) {
+      try {
+        if (!token) return true;
+        const base64Url = token.split(".")[1];
+        if (!base64Url) return true;
+        const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+        const payload = JSON.parse(window.atob(base64));
+        const expiry = payload.exp * 1000;
+        return Date.now() >= expiry;
+      } catch (e) {
+        return true;
+      }
+    },
     setUserId(id: number) {
       this.userID = id;
+    },
+    setUserToken(token: string) {
+      this.userToken = token;
+    },
+    logout() {
+      this.userID = -1;
+      this.userToken = "";
+      localStorage.removeItem("token");
+      localStorage.removeItem("studybuddy_user");
     },
   },
 });

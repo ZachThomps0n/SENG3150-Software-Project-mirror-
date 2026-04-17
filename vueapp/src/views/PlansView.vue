@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import axios from "axios";
 import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
@@ -24,14 +25,13 @@ async function loadPlans() {
     loading.value = true;
     error.value = null;
 
-    const res = await fetch(`http://localhost:8080/api/plans?userId=${userId}`);
-    const text = await res.text();
+    const res = await axios.get(
+      `http://localhost:8080/api/plans?userId=${userId}`,
+    );
 
-    if (!res.ok) {
-      throw new Error(text || "Failed to load plans.");
-    }
+    const text = await res.data;
 
-    plans.value = JSON.parse(text);
+    plans.value = text;
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "Failed to load plans.";
   } finally {
@@ -43,20 +43,13 @@ async function startPlan(planId: number) {
   try {
     error.value = null;
 
-    const res = await fetch(
+    const res = await axios.post(
       `http://localhost:8080/api/plans/${planId}/start-session?userId=${userId}`,
-      {
-        method: "POST",
-      },
     );
 
-    const text = await res.text();
+    const text = await res.data;
 
-    if (!res.ok) {
-      throw new Error(text || "Failed to start session from plan.");
-    }
-
-    const createdSession = JSON.parse(text);
+    const createdSession = text;
     router.push(`/sessions/${createdSession.sessionId}/edit`);
   } catch (e: unknown) {
     error.value =
@@ -68,16 +61,9 @@ async function deletePlan(planId: number) {
   try {
     error.value = null;
 
-    const res = await fetch(
+    await axios.delete(
       `http://localhost:8080/api/plans/${planId}?userId=${userId}`,
-      {
-        method: "DELETE",
-      },
     );
-
-    if (!res.ok) {
-      throw new Error("Failed to delete plan.");
-    }
 
     plans.value = plans.value.filter((plan) => plan.planId !== planId);
   } catch (e: unknown) {
@@ -102,7 +88,8 @@ onMounted(loadPlans);
       </div>
 
       <div class="tip-box">
-        Save any session as a plan from the session editor, then reuse it here anytime.
+        Save any session as a plan from the session editor, then reuse it here
+        anytime.
       </div>
 
       <div v-if="loading" class="info">Loading plans...</div>
@@ -112,7 +99,8 @@ onMounted(loadPlans);
       </div>
 
       <div v-else-if="plans.length === 0" class="empty">
-        No saved plans yet. Create a session first, then use <strong>Save as Plan</strong>.
+        No saved plans yet. Create a session first, then use
+        <strong>Save as Plan</strong>.
       </div>
 
       <ul v-else class="list">
@@ -125,10 +113,18 @@ onMounted(loadPlans);
           </div>
 
           <div class="plan-actions">
-            <button class="btn-small" type="button" @click="startPlan(plan.planId)">
+            <button
+              class="btn-small"
+              type="button"
+              @click="startPlan(plan.planId)"
+            >
               Start Session
             </button>
-            <button class="btn-danger small" type="button" @click="deletePlan(plan.planId)">
+            <button
+              class="btn-danger small"
+              type="button"
+              @click="deletePlan(plan.planId)"
+            >
               Delete
             </button>
           </div>

@@ -22,7 +22,6 @@ const emit = defineEmits(["updateTabbleTrigger"]);
 
 const bottomSlice = ref<number>(0);
 const topSlice = ref<number>(5);
-const presignedUrl = ref<string | null>(null);
 
 const isModalOpen = ref<boolean>(false);
 const updateTable = ref<boolean>(false);
@@ -70,10 +69,7 @@ async function deleteFile(file: Content) {
     fileName: file.fileName,
   };
 
-  const response = await axios.post(
-    server.value + "/deleteUserFile",
-    parameters,
-  );
+  await axios.post(server.value + "/deleteUserFile", parameters);
   store.fetchUserFiles();
   emit("updateTabbleTrigger");
 }

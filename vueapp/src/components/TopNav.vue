@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
+import { useStore } from "../store/store";
 
 const router = useRouter();
 
@@ -8,6 +9,8 @@ const menuOpen = ref(false);
 const menuEl = ref<HTMLElement | null>(null);
 
 const user = ref<any>(null);
+
+const store = useStore();
 
 function loadUser() {
   const raw = localStorage.getItem("studybuddy_user");
@@ -61,6 +64,11 @@ function logout() {
   router.push("/");
 }
 
+const loggedIn = computed(() => {
+  const token = store.userToken;
+  return store.userID == -1 || store.isTokenExpired(token) ? false : true;
+});
+
 onMounted(() => {
   document.addEventListener("click", onDocClick);
   document.addEventListener("keydown", onKeyDown);
@@ -83,16 +91,22 @@ onBeforeUnmount(() => {
       </RouterLink>
 
       <nav class="tabs" aria-label="Main navigation">
-        <RouterLink to="/welcome" class="tab">Home</RouterLink>
-        <RouterLink to="/dashboard" class="tab">Dashboard</RouterLink>
-        <RouterLink to="/suggestions" class="tab">AI</RouterLink>
-        <RouterLink to="/focus" class="tab">Focus</RouterLink>
-        <RouterLink to="/plans" class="tab">Plans</RouterLink>
-        <RouterLink to="/sessions/new" class="tab">Sessions</RouterLink>
-        <RouterLink to="/reflection" class="tab">Reflection</RouterLink>
+        <!-- <RouterLink v-if="loggedIn" to="/welcome" class="tab">Home</RouterLink> -->
+        <RouterLink v-if="loggedIn" to="/dashboard" class="tab"
+          >Dashboard</RouterLink
+        >
+        <!-- <RouterLink to="/suggestions" class="tab">AI</RouterLink> -->
+        <RouterLink v-if="loggedIn" to="/focus" class="tab">Focus</RouterLink>
+        <RouterLink v-if="loggedIn" to="/plans" class="tab">Plans</RouterLink>
+        <RouterLink v-if="loggedIn" to="/sessions/new" class="tab"
+          >Sessions</RouterLink
+        >
+        <RouterLink v-if="loggedIn" to="/reflection" class="tab"
+          >Reflection</RouterLink
+        >
       </nav>
 
-      <div class="menu" ref="menuEl">
+      <div v-if="loggedIn" class="menu" ref="menuEl">
         <button
           class="menuBtn"
           type="button"
@@ -106,22 +120,47 @@ onBeforeUnmount(() => {
         </button>
 
         <div v-if="menuOpen" class="menuPanel" role="menu">
-          <RouterLink class="menuItem" role="menuitem" to="/profile" @click="closeMenu">
+          <RouterLink
+            class="menuItem"
+            role="menuitem"
+            to="/profile"
+            @click="closeMenu"
+          >
             Profile
           </RouterLink>
-          <RouterLink class="menuItem" role="menuitem" to="/settings" @click="closeMenu">
+          <RouterLink
+            class="menuItem"
+            role="menuitem"
+            to="/settings"
+            @click="closeMenu"
+          >
             Settings
           </RouterLink>
-          <RouterLink class="menuItem" role="menuitem" to="/help" @click="closeMenu">
+          <RouterLink
+            class="menuItem"
+            role="menuitem"
+            to="/help"
+            @click="closeMenu"
+          >
             Help
           </RouterLink>
-          <RouterLink class="menuItem" role="menuitem" to="/faqs" @click="closeMenu">
+          <RouterLink
+            class="menuItem"
+            role="menuitem"
+            to="/faqs"
+            @click="closeMenu"
+          >
             FAQs
           </RouterLink>
 
           <div class="menuDivider"></div>
 
-          <button class="menuItem danger" role="menuitem" type="button" @click="logout">
+          <button
+            class="menuItem danger"
+            role="menuitem"
+            type="button"
+            @click="logout"
+          >
             Log out
           </button>
         </div>
@@ -133,7 +172,7 @@ onBeforeUnmount(() => {
 <style scoped lang="scss">
 .topnav {
   background: #ffffff;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.10);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.1);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -233,7 +272,9 @@ onBeforeUnmount(() => {
   cursor: pointer;
   font-weight: 800;
   color: #0f172a;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .menuBtn:hover {
@@ -268,7 +309,7 @@ onBeforeUnmount(() => {
   top: calc(100% + 10px);
   width: 210px;
   background: #ffffff;
-  border: 1px solid rgba(15, 23, 42, 0.10);
+  border: 1px solid rgba(15, 23, 42, 0.1);
   border-radius: 14px;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18);
   overflow: hidden;
@@ -303,13 +344,17 @@ onBeforeUnmount(() => {
 }
 
 .menuItem.danger:hover {
-  background: rgba(239, 68, 68, 0.10);
+  background: rgba(239, 68, 68, 0.1);
   color: #b91c1c;
 }
 
 @media (max-width: 900px) {
-  .tabs { gap: 12px; }
-  .menuLabel { display: none; }
+  .tabs {
+    gap: 12px;
+  }
+  .menuLabel {
+    display: none;
+  }
 }
 
 .loginBtn:hover {
