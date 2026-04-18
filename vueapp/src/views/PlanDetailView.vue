@@ -2,6 +2,8 @@
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+// This file handles the plan details page where users can view and edit the details of a study plan, and start a new study session based on that plan.
+
 type StudyPlan = {
   planId: number;
   userId: number;

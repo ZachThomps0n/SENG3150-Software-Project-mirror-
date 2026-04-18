@@ -1,5 +1,8 @@
-<script setup lang="ts">
+ <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from "vue";
+
+// This file handles the profile menu in the top right corner of the dashboard. 
+// It provides links to the profile, settings, help, and FAQs pages.  
 
 const open = ref(false);
 
@@ -14,7 +17,6 @@ function close() {
 function onDocClick(e: MouseEvent) {
   const target = e.target as HTMLElement;
 
-  // closes if clicking outside the component
 
   if (!target.closest(".profile-menu")) close();
 }
@@ -34,6 +36,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+
   <div class="profile-menu">
 
     <button class="profile-btn" type="button" @click.stop="toggle" :aria-expanded="open">

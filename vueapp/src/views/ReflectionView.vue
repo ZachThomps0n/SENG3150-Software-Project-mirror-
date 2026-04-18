@@ -2,6 +2,8 @@
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 
+// This file handles the reflection page where users can rate their focus and energy levels, note what worked well and what they will change next time, and save these reflections to improve future session suggestions.
+
 const router = useRouter();
 
 const focusRating = ref(3);

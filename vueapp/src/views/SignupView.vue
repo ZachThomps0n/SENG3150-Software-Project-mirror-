@@ -3,6 +3,8 @@ import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useStore } from "../store/store";
 
+// This file handles the signup page where users can sign up with Google to create an account and access the dashboard.
+
 const router = useRouter();
 const store = useStore();
 const error = ref<string | null>(null);

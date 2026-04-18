@@ -2,6 +2,8 @@
 import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
+// This file handles the page where users can view all their saved study plans, start a new session based on a plan, or delete plans they no longer need.
+
 type StudyPlan = {
   planId: number;
   userId: number;

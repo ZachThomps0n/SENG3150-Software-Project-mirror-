@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+// This file handles the focus timer page that users see when they click "StartFocus Mode" on a study session.
+
 type StudySession = {
   sessionId: number;
   planId?: number | null;

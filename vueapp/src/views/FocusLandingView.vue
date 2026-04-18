@@ -3,6 +3,8 @@ import { useStore } from "../store/store";
 import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 
+// This file handles the focus landing page that users see when they click "Focus Mode" on the dashboard.
+
 type StudySession = {
   sessionId: number;
   planId?: number | null;

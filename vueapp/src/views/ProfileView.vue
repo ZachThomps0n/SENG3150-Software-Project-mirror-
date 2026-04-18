@@ -2,6 +2,8 @@
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
+// This file handles the profile page where users can view their account information, see some basic stats about their study sessions and reflections, and log out.
+
 const router = useRouter();
 
 type StoredUser = {

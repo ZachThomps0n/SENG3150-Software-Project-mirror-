@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useStore } from "../store/store";
 
+// This file handles the session edit page where users can update the details of a study session, add/remove/reorder activities, and start focus mode based on that session.
+
 type StudySession = {
   sessionId: number;
   planId?: number | null;

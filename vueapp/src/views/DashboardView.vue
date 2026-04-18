@@ -13,6 +13,7 @@ const filesStore = useFilesStore();
 const subjectsStore = useSubjectsStore();
 
 // shows only a few items on dashboard
+
 const dashboardFiles = computed(() => filesStore.recentFiles.slice(0, 3));
 const dashboardSubjects = computed(() => subjectsStore.subjects.slice(0, 2));
 import FileOverview from "./FileOverview.vue";
@@ -316,7 +317,7 @@ function deleteSession(id: string) {
                 @click="prevMonth"
                 aria-label="Previous month"
               >
-                ‹
+                <
               </button>
 
               <div class="calendar-month">
@@ -330,7 +331,7 @@ function deleteSession(id: string) {
                 @click="nextMonth"
                 aria-label="Next month"
               >
-                ›
+                >
               </button>
             </div>
 

@@ -41,6 +41,12 @@
         </dependencies>
     </dependencyManagement>
 	<dependencies>
+
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
 		<!-- AWS DEPENDENCIES -->
 		<dependency>
 			<groupId>software.amazon.awssdk</groupId>

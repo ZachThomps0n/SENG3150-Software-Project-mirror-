@@ -2,6 +2,8 @@
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
 
+// This file handles the top navigation bar that appears on all pages after logging in.
+
 const router = useRouter();
 
 const menuOpen = ref(false);

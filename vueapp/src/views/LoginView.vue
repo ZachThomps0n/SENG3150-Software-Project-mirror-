@@ -4,6 +4,8 @@ import { useRouter } from "vue-router";
 import { ref, onMounted } from "vue";
 import { useStore } from "../store/store";
 
+// This file handles the login page where users can sign in with Google to access their dashboard.
+
 const notice = ref("");
 const router = useRouter();
 const error = ref<string | null>(null);

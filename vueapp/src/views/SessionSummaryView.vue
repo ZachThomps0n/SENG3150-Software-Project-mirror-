@@ -2,6 +2,8 @@
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 
+// This file handles the session summary page that users see after completing a focus session, showing them a recap of their activities and some stats about their performance.
+
 type StudySession = {
   sessionId: number;
   planId?: number | null;

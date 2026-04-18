@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 
+// This file handles the reflection history page where users can review their previous reflections and identify patterns in their study habits.
+
 type ReflectionItem = {
   reflectionId: number;
   userId: number;
