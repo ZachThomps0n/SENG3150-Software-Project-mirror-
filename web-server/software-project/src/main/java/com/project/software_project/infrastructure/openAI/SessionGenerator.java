@@ -104,7 +104,9 @@ public class SessionGenerator {
             INSTRUCTIONS:
             - Each document provided is prefixed with FILE_KEY and FILE_NAME
             - The FILE KEY REFERENCE section above lists the EXACT keys you must use
-            - The 'key' field in your JSON MUST be the full FILE_KEY (e.g. '9a3445a0-3f41-432f-a163-f886c7f6ec0d-1773214331_376__lecture08slides_(1).pdf')
+            - The 'key' field MUST exactly match one of the FILE_KEYs listed in FILE KEY REFERENCE
+            - If no file is associated with a task, set key to null
+            - Do not alter, shorten, or reconstruct the key in any way
             - NEVER use just the filename as the key - always use the full FILE_KEY
             - Two files may share the same FILE_NAME - always use the FILE_KEY to distinguish them
             - The FILE KEY REFERENCE section lists every file with its exact FILE_KEY

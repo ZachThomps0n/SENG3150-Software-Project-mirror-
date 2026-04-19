@@ -15,9 +15,13 @@ app.use(pinia);
 app.use(router);
 
 const store = useStore();
+store.reloadFromLocalStorage();
 
 axios.interceptors.request.use((config) => {
   const token = store.userToken;
+  const url = config.url || "";
+
+  if (url.includes("amazonaws.com")) return config;
   console.log("token on request", token);
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
