@@ -70,7 +70,7 @@ async function loadSession() {
     success.value = null;
 
     const sessionRes = await axios.get(
-      `http://localhost:8080/api/study-sessions/${sessionId.value}?userId=${userId}`,
+      `http://localhost:8080/api/study-sessions/${sessionId.value}?userId=${userId.value}`,
     );
 
     const sessionData: StudySession = await sessionRes.data;
@@ -105,12 +105,12 @@ async function saveSession() {
 
     const parameters = {
       sessionId: sessionId.value,
-      userId: userId,
+      userId: userId.value,
       title: title.value,
       status: status.value,
       totalMinutes: totalMinutes.value,
     };
-
+    console.log("sent");
     const res = await axios.put(
       `http://localhost:8080/api/study-sessions/${sessionId.value}`,
       parameters,
