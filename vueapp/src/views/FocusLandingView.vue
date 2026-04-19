@@ -45,7 +45,9 @@ const hasResumeSession = computed(() => lastSessionId.value !== null);
 
 async function loadFocusLandingData() {
   try {
-    const res = await axios.put(server + `/study-sessions?userId=${userId}`);
+    const res = await axios.get(
+      server + `/study-sessions?userId=${userId.value}`,
+    );
 
     const sessions = await res.data;
     var activeSession = sessions.find(

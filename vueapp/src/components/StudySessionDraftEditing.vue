@@ -70,11 +70,9 @@ async function saveSession() {
     error.value = null;
     success.value = null;
 
-    var userID = userId.value;
-
     const parameters = {
       sessionId: sessionId,
-      userId: userID,
+      userId: userId.value,
       title: title.value,
       status: status.value,
       totalMinutes: sessionTotalDuration.value,
@@ -183,7 +181,7 @@ async function addActivity() {
 async function saveSessionSilently() {
   const parameters = {
     sessionId: sessionId,
-    userId: userId,
+    userId: userId.value,
     title: title.value,
     status: status.value,
     totalMinutes: sessionTotalDuration.value,
