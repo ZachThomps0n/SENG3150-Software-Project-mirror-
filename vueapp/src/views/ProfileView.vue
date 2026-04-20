@@ -2,6 +2,7 @@
 import axios from "axios";
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
+import { useStore } from "../store/store";
 
 const router = useRouter();
 
@@ -26,6 +27,7 @@ type StudySession = {
 
 const rawUser = localStorage.getItem("studybuddy_user");
 const storedUser: StoredUser = rawUser ? JSON.parse(rawUser) : {};
+const store = useStore();
 
 const reflectionsLogged = ref(0);
 const sessionsCompleted = ref(0);
@@ -90,7 +92,7 @@ function goToSettings() {
 }
 
 function logout() {
-  localStorage.removeItem("studybuddy_user");
+  store.logout;
   localStorage.removeItem("studybuddy_notice");
   localStorage.removeItem("dashboard_notice");
   router.push("/");
