@@ -22,11 +22,9 @@ axios.interceptors.request.use((config) => {
   const url = config.url || "";
 
   if (url.includes("amazonaws.com")) return config;
-  console.log("token on request", token);
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
-  console.log(config);
   return config;
 });
 

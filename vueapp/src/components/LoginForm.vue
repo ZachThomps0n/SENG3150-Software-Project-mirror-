@@ -19,7 +19,7 @@ function submitLogin() {
     error.value = "Please ensure the password it atleast 8 characters long";
     return;
   }
-  console.log("emit");
+
   emit("login", {
     email: email.value,
     password: password.value,

@@ -110,7 +110,7 @@ async function saveSession() {
       status: status.value,
       totalMinutes: totalMinutes.value,
     };
-    console.log("sent");
+
     const res = await axios.put(
       `http://localhost:8080/api/study-sessions/${sessionId.value}`,
       parameters,
@@ -271,7 +271,6 @@ onMounted(async () => {
     activities.value = props.sessionActivities;
   }
 
-  console.log(props.sessionId);
   if (props.sessionId != undefined) {
     sessionId.value = props.sessionId;
   } else if (route.params.id != undefined) {

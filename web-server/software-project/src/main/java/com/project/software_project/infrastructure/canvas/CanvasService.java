@@ -37,52 +37,6 @@ public class CanvasService {
     //Local hosted version of docker (TO BE CHANGED IF HOSTED ELSEWHERE) (Zach's machine only currently)
     private String BASE_URL = "http://canvas.docker"; 
 
-    //Get all the 
-    // public void listCourses() {
-    //     try {
-    //         String url = BASE_URL + "/api/v1/courses";
-    //         HttpClient client = HttpClient.newHttpClient();
-    
-    //         HttpRequest request = HttpRequest.newBuilder()
-    //             .uri(URI.create(url))
-    //             .header("Authorization", "Bearer " + TOKEN)
-    //             .header("Accept", "application/json")
-    //             .GET()
-    //             .build();
-    
-    //         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-                   
-    //         if (response.statusCode() != 200) {
-    //             log.error("Canvas API Error: " + response.statusCode());
-    //         }
-    //     } catch (Exception e) {
-    //         log.error("Canvas API Error: ", e);
-    //     }
-    // }
-
-
-    // public void getCourseAssignments(String courseID) {
-    //     try {
-    //         String url = BASE_URL + "/api/v1/courses/" + courseID + "/assignments";
-    //         HttpClient client = HttpClient.newHttpClient();
-    
-    //         HttpRequest request = HttpRequest.newBuilder()
-    //             .uri(URI.create(url))
-    //             .header("Authorization", "Bearer " + TOKEN)
-    //             .header("Accept", "application/json")
-    //             .GET()
-    //             .build();
-    
-    //         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-                   
-    //         if (response.statusCode() != 200) {
-    //             log.error("Canvas API Error: " + response.statusCode());
-    //         }
-    //     } catch (Exception e) {
-    //         log.error("Canvas API Error: ", e);
-    //     }
-    // }
-
     /**
      * Fetch all the assessments from a course from Canvas API
      * @param courseID - Course id to be targeted.
