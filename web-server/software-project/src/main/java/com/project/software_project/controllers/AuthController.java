@@ -17,10 +17,14 @@ import com.project.software_project.service.GoogleAuthService;
 public class AuthController {
 
     private final GoogleAuthService googleAuthService;
+    
+    // Constructor injection of the GoogleAuthService to handle authentication logic related to Google login.
 
     public AuthController(GoogleAuthService googleAuthService) {
         this.googleAuthService = googleAuthService;
     }
+
+    // Endpoint for handling Google login. It receives a credential from the frontend, verifies it with Google's services, and returns an authentication response containing user details and a JWT token if successful.
 
     @PostMapping("/google")
     public ResponseEntity<?> googleLogin(@RequestBody GoogleLoginRequest request) {
