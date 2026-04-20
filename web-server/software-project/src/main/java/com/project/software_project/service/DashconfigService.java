@@ -28,6 +28,12 @@ public class DashconfigService {
     @Autowired
     private UserEnrollmentReposistory userEnrollmentReposistory;
 
+    /**
+     * Find all the courses the user is enrolled into to display basic level of data on the dashboard.
+     * @param request - userID
+     * @param response - List of courses that the user is enrolled in.
+     * @return - List of courses
+     */
     public ResponseEntity<DashconfigDto.DashconfigResponse> dashconfig(@RequestBody DashconfigDto.DashconfigRequest request, HttpServletResponse response) {
         DashconfigDto.DashconfigResponse configResponse = new DashconfigDto.DashconfigResponse();
         try {    

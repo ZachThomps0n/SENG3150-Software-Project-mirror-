@@ -61,6 +61,12 @@ public class SessionGenerator {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
 
+    /**
+     * Fetch all the course content, user content, user reflections and course assignments to be summarised ready to return a study
+     * session plan
+     * @param request - StudySessionGenerationDto.AiGenerationResponse the course Id, user Id, duration, energy and end goal.
+     * @return - A study plan including what files are suggessted to view.
+     */
     public ResponseEntity<StudySessionGenerationDto.AIGenerationResponse> generateSessionSuggestion(@RequestBody StudySessionDto.GenerateSessionRequest request) {
 
         List<CourseContent> courseContent = courseContentRepository.findAllCourseById(request.getCourseId());

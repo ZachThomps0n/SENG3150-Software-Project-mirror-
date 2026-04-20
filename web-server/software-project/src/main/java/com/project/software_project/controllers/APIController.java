@@ -9,14 +9,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.project.software_project.dtos.LoginRequest;
-import com.project.software_project.dtos.SignupRequest;
 import com.project.software_project.dtos.StudySessionDto;
 import com.project.software_project.infrastructure.openAI.SessionGenerator;
 import com.project.software_project.service.AIChatsService;
 import com.project.software_project.service.DashconfigService;
 import com.project.software_project.service.FileService;
-import com.project.software_project.service.LoginService;
 import com.project.software_project.dtos.AIChatsDto;
 import com.project.software_project.dtos.DashconfigDto;
 import com.project.software_project.dtos.FileDto;
@@ -31,9 +28,6 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class APIController {
 
     @Autowired
-    private LoginService loginService;
-
-    @Autowired
     private FileService fileService;
 
     @Autowired
@@ -45,15 +39,6 @@ public class APIController {
     @Autowired
     private AIChatsService aiChatsService;
 
-    @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletResponse response) {
-        return loginService.login(request, response);
-    }
-
-    @PostMapping("/signup")
-    public ResponseEntity<?> signup(@RequestBody SignupRequest request, HttpServletResponse response) {
-        return loginService.signup(request, response);
-    }
 
     @PostMapping("/uploadFile")
     public ResponseEntity<?> uploadFile(@RequestBody FileDto.UploadRequest request, HttpServletResponse response) {
