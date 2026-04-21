@@ -32,6 +32,7 @@ async function saveChanges() {
     parameters,
   );
   store.fetchUserFiles();
+  emits("updateTable");
   emits("close");
 }
 </script>

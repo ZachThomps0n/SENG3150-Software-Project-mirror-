@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import axios from "axios";
 import { useStore } from "../store/store";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import type { Content } from "../types/FileTypes";
 import { useDateFormat } from "@vueuse/core";
 import ModifyFile from "../components/ModifyFile.vue";
@@ -26,6 +26,11 @@ const topSlice = ref<number>(5);
 const isModalOpen = ref<boolean>(false);
 const updateTable = ref<boolean>(false);
 const modifyFile = ref<Content>();
+
+watch(
+  () => updateTable.value,
+  () => emit("updateTabbleTrigger"),
+);
 
 function prevFiles() {
   if (bottomSlice.value == 0) return;
@@ -268,7 +273,9 @@ tbody td {
   font-weight: 800;
   cursor: pointer;
   min-width: 42px;
-  transition: background 0.2s ease, transform 0.2s ease;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
 }
 
 .btn-primary:hover {
@@ -281,7 +288,9 @@ tbody td {
   width: 18px;
   height: 18px;
   cursor: pointer;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
 }
 
 .action-icon:hover {

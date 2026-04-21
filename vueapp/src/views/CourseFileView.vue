@@ -125,9 +125,7 @@ function triggerUpdate() {
             <h1 class="title">
               My Personal Notes Files for {{ course.course_code }}
             </h1>
-            <p class="sub">
-              Upload and manage your study files (PDFs, images, notes).
-            </p>
+            <p class="sub">Upload and manage your study files (PDFs).</p>
           </div>
           <div class="col pb-2">
             <button class="btn-ghost small" @click="back">Back</button>
