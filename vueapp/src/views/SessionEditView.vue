@@ -225,6 +225,27 @@ async function removeActivity(id: number) {
   }
 }
 
+async function updateActivity(activity: SessionActivity) {
+  try {
+    const parameters = {
+      sessionId: activity.sessionId,
+      activityName: activity.activityName,
+      durationMinutes: activity.durationMinutes,
+      activityOrder: activity.activityOrder,
+      note: activity.note,
+      isCompleted: activity.isCompleted,
+    };
+
+    const res = await axios.put(
+      `http://localhost:8080/api/session-activities/${activity.sessionActivityId}`,
+      parameters,
+    );
+  } catch (e: unknown) {
+    error.value =
+      e instanceof Error ? e.message : "Failed to re-position activity.";
+  }
+}
+
 async function saveSessionSilently() {
   const parameters = {
     sessionId: sessionId.value,
@@ -252,11 +273,16 @@ function moveUp(index: number) {
   reordered[index - 1] = current;
   reordered[index] = previous;
 
-  activities.value = reordered.map((item, idx) => ({
-    ...item,
-    note: item.note ?? null,
-    activityOrder: idx + 1,
-  }));
+  activities.value = reordered.map(
+    (item, idx): SessionActivity => ({
+      ...item,
+      note: item.note ?? null,
+      activityOrder: idx + 1,
+    }),
+  );
+  sortedActivities.value.forEach((a: SessionActivity) => {
+    updateActivity(a);
+  });
 }
 
 function moveDown(index: number) {
@@ -271,11 +297,17 @@ function moveDown(index: number) {
   reordered[index] = next;
   reordered[index + 1] = current;
 
-  activities.value = reordered.map((item, idx) => ({
-    ...item,
-    note: item.note ?? null,
-    activityOrder: idx + 1,
-  }));
+  activities.value = reordered.map(
+    (item, idx): SessionActivity => ({
+      ...item,
+      note: item.note ?? null,
+      activityOrder: idx + 1,
+    }),
+  );
+
+  sortedActivities.value.forEach((a: SessionActivity) => {
+    updateActivity(a);
+  });
 }
 
 function startFocusMode() {
