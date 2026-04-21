@@ -41,7 +41,7 @@ public class SessionActivityService {
                 || request.getDurationMinutes() == null
                 || request.getDurationMinutes() <= 0
                 || request.getActivityOrder() == null
-                || request.getActivityOrder() <= 0) {
+                || request.getActivityOrder() <= -1) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Missing or invalid required fields");
         }
 

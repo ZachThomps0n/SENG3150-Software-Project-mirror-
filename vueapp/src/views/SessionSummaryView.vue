@@ -111,7 +111,7 @@ async function loadSummary() {
     error.value = null;
 
     const sessionRes = await axios.get(
-      `http://localhost:8080/api/study-sessions/${sessionId}?userId=${userId}`,
+      `http://localhost:8080/api/study-sessions/${sessionId}?userId=${userId.value}`,
     );
 
     session.value = await sessionRes.data;
@@ -163,7 +163,10 @@ onMounted(loadSummary);
       </div>
 
       <div class="progress" aria-hidden="true">
-        <div class="progress-bar" :style="{ width: completionRate + '%' }"></div>
+        <div
+          class="progress-bar"
+          :style="{ width: completionRate + '%' }"
+        ></div>
       </div>
 
       <h2 class="card-title">Results</h2>
@@ -238,11 +241,11 @@ onMounted(loadSummary);
 
       <div class="actions">
         <RouterLink
-        class="btn-primary"
-        :to="`/reflection?sessionId=${sessionId}`"
-        > 
-  Reflect on Session
-</RouterLink>
+          class="btn-primary"
+          :to="`/reflection?sessionId=${sessionId}`"
+        >
+          Reflect on Session
+        </RouterLink>
         <RouterLink class="btn-ghost" to="/dashboard">
           Back to Dashboard
         </RouterLink>
