@@ -16,54 +16,79 @@ const reflections = ref<ReflectionItem[]>([]);
 const loading = ref(true);
 const error = ref("");
 
-const selectedFocusFilter = ref("All");
-const selectedEnergyFilter = ref("All");
-
-function clearFilters() {
-  selectedFocusFilter.value = "All";
-  selectedEnergyFilter.value = "All";
-}
+const TIMEZONE = "Australia/Sydney";
 
 function getStoredUserId(): number | null {
   const raw = localStorage.getItem("studybuddy_user");
   if (!raw) return null;
-  return JSON.parse(raw).userId ?? null;
+
+  try {
+    return JSON.parse(raw).userId ?? null;
+  } catch {
+    return null;
+  }
 }
 
-function formatDate(date: string) {
-  return new Date(date).toLocaleDateString("en-AU", {
+function parseSafeDate(dateString: string): Date | null {
+  if (!dateString || dateString === "1970-01-01T00:00:00Z") return null;
+
+  const parsed = new Date(dateString);
+
+  if (Number.isNaN(parsed.getTime())) return null;
+  if (parsed.getFullYear() <= 1970) return null;
+
+  return parsed;
+}
+
+function formatDate(dateString: string): string {
+  const parsed = parseSafeDate(dateString);
+  if (!parsed) return "No date available";
+
+  return parsed.toLocaleDateString("en-AU", {
     year: "numeric",
     month: "long",
     day: "numeric",
+    timeZone: TIMEZONE,
   });
 }
 
-function formatTime(date: string) {
-  return new Date(date).toLocaleTimeString("en-AU", {
+function formatTime(dateString: string): string {
+  const parsed = parseSafeDate(dateString);
+  if (!parsed) return "";
+
+  return parsed.toLocaleTimeString("en-AU", {
     hour: "numeric",
     minute: "2-digit",
+    hour12: true,
+    timeZone: TIMEZONE,
   });
 }
 
-function formatMonthYear(date: string) {
-  return new Date(date).toLocaleDateString("en-AU", {
+function formatMonthYear(dateString: string): string {
+  const parsed = parseSafeDate(dateString);
+  if (!parsed) return "No valid date";
+
+  return parsed.toLocaleDateString("en-AU", {
     year: "numeric",
     month: "long",
+    timeZone: TIMEZONE,
   });
 }
 
-function getFocusLabel(rating: number) {
-  return [
-    "Very distracted",
-    "Struggled to focus",
-    "Average focus",
-    "Good focus",
-    "Fully focused",
-  ][rating - 1] || "Not rated";
+function getFocusLabel(rating: number): string {
+  return (
+    [
+      "Very distracted",
+      "Struggled to focus",
+      "Moderately focused",
+      "Good focus",
+      "Fully focused",
+    ][rating - 1] || "Not rated"
+  );
 }
 
-function safeText(value: string, fallback: string) {
-  return value?.trim() ? value : fallback;
+function safeText(value: string | null | undefined, fallback: string): string {
+  return value && value.trim() ? value : fallback;
 }
 
 async function loadReflections() {
@@ -79,40 +104,40 @@ async function loadReflections() {
     const res = await fetch(
       `http://localhost:8080/api/reflections/user/${userId}`,
     );
-    if (!res.ok) throw new Error();
 
-    reflections.value = await res.json();
-  } catch {
+    if (!res.ok) {
+      throw new Error("Failed to load reflections.");
+    }
+
+    const data: ReflectionItem[] = await res.json();
+
+    reflections.value = [...data].sort((a, b) => {
+      const dateA = parseSafeDate(a.createdAt)?.getTime() ?? 0;
+      const dateB = parseSafeDate(b.createdAt)?.getTime() ?? 0;
+      return dateB - dateA;
+    });
+  } catch (err) {
+    console.error(err);
     error.value = "Could not load reflection history.";
   } finally {
     loading.value = false;
   }
 }
 
-const filtered = computed(() =>
-  reflections.value.filter((r) => {
-    const focusMatch =
-      selectedFocusFilter.value === "All" ||
-      String(r.focusRating) === selectedFocusFilter.value;
+const groupedReflections = computed(() => {
+  const groups: Record<string, ReflectionItem[]> = {};
 
-    const energyMatch =
-      selectedEnergyFilter.value === "All" ||
-      r.energyLevel === selectedEnergyFilter.value;
+  reflections.value.forEach((item) => {
+    const key = formatMonthYear(item.createdAt);
 
-    return focusMatch && energyMatch;
-  }),
-);
+    if (!groups[key]) {
+      groups[key] = [];
+    }
 
-const grouped = computed(() => {
-  const map: Record<string, ReflectionItem[]> = {};
-
-  filtered.value.forEach((r) => {
-    const key = formatMonthYear(r.createdAt);
-    if (!map[key]) map[key] = [];
-    map[key].push(r);
+    groups[key].push(item);
   });
 
-  return Object.entries(map);
+  return Object.entries(groups);
 });
 
 onMounted(loadReflections);
@@ -120,177 +145,226 @@ onMounted(loadReflections);
 
 <template>
   <main class="page history-page">
-    <div class="history-header">
+    <div class="page-header">
       <h1 class="page-title">Reflection History</h1>
       <p class="page-subtitle">
-        Review patterns and improve your future study sessions.
+        Review your past reflections and notice patterns in how you study best.
       </p>
     </div>
 
-    <!-- STATES -->
-    <section v-if="loading" class="card">Loading reflections...</section>
-    <section v-else-if="error" class="card error">{{ error }}</section>
+    <section v-if="loading" class="history-card">
+      <p class="info">Loading reflections...</p>
+    </section>
 
-    <template v-else>
-      <!-- FILTERS -->
-      <section class="card">
-        <div class="filter-head">
-          <h2>Filters</h2>
-          <button class="btn-ghost small" @click="clearFilters">
-            Clear Filters
-          </button>
+    <section v-else-if="error" class="error">
+      {{ error }}
+    </section>
+
+    <section v-else-if="groupedReflections.length === 0" class="history-card">
+      <p class="empty">No reflections saved yet.</p>
+    </section>
+
+    <section v-else class="history-groups">
+      <div
+        v-for="[month, items] in groupedReflections"
+        :key="month"
+        class="month-group"
+      >
+        <div class="month-header">
+          <h2 class="month-title">{{ month }}</h2>
+          <span class="month-count">
+            {{ items.length }} {{ items.length === 1 ? "entry" : "entries" }}
+          </span>
         </div>
 
-        <div class="filters">
-          <select v-model="selectedFocusFilter">
-            <option value="All">All Focus</option>
-            <option value="1">1</option>
-            <option value="2">2</option>
-            <option value="3">3</option>
-            <option value="4">4</option>
-            <option value="5">5</option>
-          </select>
-
-          <select v-model="selectedEnergyFilter">
-            <option value="All">All Energy</option>
-            <option>Low</option>
-            <option>Medium</option>
-            <option>High</option>
-          </select>
-        </div>
-      </section>
-
-      <!-- EMPTY -->
-      <section v-if="grouped.length === 0" class="card">
-        No reflections match your filters.
-      </section>
-
-      <!-- GROUPED BY MONTH -->
-      <section v-else class="groups">
-        <div v-for="[month, items] in grouped" :key="month">
-          <div class="month-head">
-            <h2>{{ month }}</h2>
-            <span>{{ items.length }} entries</span>
-          </div>
-
-          <div class="list">
-            <article v-for="item in items" :key="item.reflectionId" class="card">
-              <div class="top">
-                <div>
-                  <strong>{{ formatDate(item.createdAt) }}</strong>
-                  <div class="muted">{{ formatTime(item.createdAt) }}</div>
-                </div>
-
-                <span class="pill">
-                  {{ item.focusRating }}/5
-                </span>
+        <div class="history-list">
+          <article
+            v-for="item in items"
+            :key="item.reflectionId"
+            class="history-card"
+          >
+            <div class="reflection-top">
+              <div class="reflection-date-wrap">
+                <h3 class="reflection-date">
+                  {{ formatDate(item.createdAt) }}
+                  <span
+                    v-if="formatTime(item.createdAt)"
+                    class="reflection-time-inline"
+                  >
+                    · {{ formatTime(item.createdAt) }}
+                  </span>
+                </h3>
               </div>
 
-              <p class="summary">{{ getFocusLabel(item.focusRating) }}</p>
+              <span class="rating-pill">{{ item.focusRating }}/5</span>
+            </div>
 
-              <div class="grid">
-                <div>
-                  <strong>Energy</strong>
-                  <p>{{ safeText(item.energyLevel, "Not provided") }}</p>
-                </div>
+            <p class="focus-summary">{{ getFocusLabel(item.focusRating) }}</p>
 
-                <div>
-                  <strong>Worked well</strong>
-                  <p>{{ safeText(item.workedWell, "Not provided") }}</p>
-                </div>
-
-                <div>
-                  <strong>Improve</strong>
-                  <p>{{ safeText(item.improveNext, "Not provided") }}</p>
-                </div>
-
-                <div>
-                  <strong>Notes</strong>
-                  <p>{{ safeText(item.notes, "None") }}</p>
-                </div>
+            <div class="reflection-grid">
+              <div class="detail-block">
+                <h4 class="detail-title">Energy</h4>
+                <p>{{ safeText(item.energyLevel, "Not provided") }}</p>
               </div>
-            </article>
-          </div>
+
+              <div class="detail-block">
+                <h4 class="detail-title">What worked well</h4>
+                <p>{{ safeText(item.workedWell, "Not provided") }}</p>
+              </div>
+
+              <div class="detail-block">
+                <h4 class="detail-title">What to improve</h4>
+                <p>{{ safeText(item.improveNext, "Not provided") }}</p>
+              </div>
+
+              <div class="detail-block">
+                <h4 class="detail-title">Additional notes</h4>
+                <p>{{ safeText(item.notes, "None") }}</p>
+              </div>
+            </div>
+          </article>
         </div>
-      </section>
-    </template>
+      </div>
+    </section>
   </main>
 </template>
 
 <style scoped>
 .history-page {
-  padding: 24px;
-  color: #fff;
+  color: var(--white);
 }
 
-.card {
-  background: rgba(255,255,255,0.12);
-  border: 1px solid rgba(255,255,255,0.18);
+.history-groups {
+  display: grid;
+  gap: 24px;
+}
+
+.month-group {
+  display: grid;
+  gap: 12px;
+}
+
+.month-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.month-title {
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--white);
+}
+
+.month-count {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-muted-on-blue);
+}
+
+.history-list {
+  display: grid;
+  gap: 14px;
+}
+
+.history-card {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   padding: 20px;
-  border-radius: 16px;
-  margin-bottom: 16px;
 }
 
-.error {
-  background: rgba(127,29,29,0.4);
-}
-
-.filter-head {
+.reflection-top {
   display: flex;
   justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.reflection-date-wrap {
+  display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.filters {
+.reflection-date {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: var(--white);
   display: flex;
-  gap: 12px;
-  margin-top: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-select {
-  padding: 10px;
-  border-radius: 10px;
+.reflection-time-inline {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-muted-on-blue);
 }
 
-.month-head {
-  display: flex;
-  justify-content: space-between;
-  margin: 20px 0 10px;
-}
-
-.list {
-  display: grid;
-  gap: 12px;
-}
-
-.top {
-  display: flex;
-  justify-content: space-between;
-}
-
-.pill {
-  background: rgba(255,255,255,0.2);
-  padding: 6px 10px;
+.rating-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  min-height: 38px;
+  padding: 6px 12px;
   border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--white);
+  font-weight: 900;
 }
 
-.summary {
-  margin: 10px 0;
-  opacity: 0.85;
+.focus-summary {
+  margin: 0 0 14px;
+  color: var(--text-on-blue);
+  font-weight: 700;
 }
 
-.grid {
+.reflection-grid {
   display: grid;
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.muted {
-  font-size: 13px;
-  opacity: 0.7;
+.detail-block {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
-.btn-ghost.small {
-  padding: 8px 12px;
-  border-radius: 999px;
+.detail-title {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--white);
+}
+
+.detail-block p {
+  margin: 0;
+  color: var(--text-muted-on-blue);
+  line-height: 1.6;
+}
+
+@media (max-width: 800px) {
+  .reflection-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .month-title {
+    font-size: 1.6rem;
+  }
 }
 </style>

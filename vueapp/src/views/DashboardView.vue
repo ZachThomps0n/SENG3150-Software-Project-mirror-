@@ -106,13 +106,12 @@ function sessionDateKey(session: StudySession) {
   return dateKey(d);
 }
 
-const monthLabel = computed(() =>
-  new Intl.DateTimeFormat(undefined, { month: "long" }).format(
-    currentMonth.value,
-  ),
+const monthYearLabel = computed(() =>
+  new Intl.DateTimeFormat(undefined, {
+    month: "long",
+    year: "numeric",
+  }).format(currentMonth.value),
 );
-
-const yearLabel = computed(() => currentMonth.value.getFullYear());
 
 const calendarCells = computed<Cell[]>(() => {
   const firstOfMonth = new Date(
@@ -283,16 +282,20 @@ function openPlan(planId: number) {
     </div>
 
     <div v-else class="dash-layout">
-      <!-- LEFT column -->
       <div class="left-col">
         <section class="card dash-card">
-          <h2 class="card-title">Start a New Session</h2>
-          <p class="card-subtitle">
-            Create a study session and launch Focus Mode when ready.
-          </p>
-          <button class="btn-primary" type="button" @click="goToNewSession">
-            New Session
-          </button>
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Start a New Session</h2>
+              <p class="card-subtitle">
+                Create a study session and launch Focus Mode when ready.
+              </p>
+            </div>
+
+            <button class="btn-primary hero-btn" type="button" @click="goToNewSession">
+              New Session
+            </button>
+          </div>
         </section>
 
         <section class="card dash-card">
@@ -345,10 +348,33 @@ function openPlan(planId: number) {
           </p>
         </section>
 
-        <FileOverview />
+        <section class="card dash-card files-card">
+          <div class="card-head">
+            <h2 class="card-title">My Files</h2>
+            <div class="files-actions">
+              <button
+                class="btn-ghost small"
+                type="button"
+                @click="router.push('/files')"
+              >
+                Go to Files
+              </button>
+              <button
+                class="btn-primary small-primary"
+                type="button"
+                @click="router.push('/files')"
+              >
+                Upload File
+              </button>
+            </div>
+          </div>
+
+          <div class="files-shell">
+            <FileOverview />
+          </div>
+        </section>
       </div>
 
-      <!-- RIGHT column -->
       <div class="right-col">
         <section class="card dash-card calendar-card">
           <div class="calendar-top">
@@ -363,8 +389,7 @@ function openPlan(planId: number) {
               </button>
 
               <div class="calendar-month">
-                <div class="calendar-month__name">{{ monthLabel }}</div>
-                <div class="calendar-month__year">{{ yearLabel }}</div>
+                {{ monthYearLabel }}
               </div>
 
               <button
@@ -378,7 +403,7 @@ function openPlan(planId: number) {
             </div>
 
             <button class="btn-primary addBtn" type="button" @click="goToNewSession">
-              New Session
+              + New Session
             </button>
           </div>
 
@@ -553,10 +578,16 @@ function openPlan(planId: number) {
 
 .card-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.hero-btn {
+  white-space: nowrap;
+  min-width: 170px;
 }
 
 .btn-primary {
@@ -572,6 +603,10 @@ function openPlan(planId: number) {
 
 .btn-primary:hover {
   background: rgba(255, 255, 255, 0.9);
+}
+
+.small-primary {
+  padding: 10px 16px;
 }
 
 .btn-ghost {
@@ -691,9 +726,17 @@ function openPlan(planId: number) {
 
 .calendar-header {
   display: grid;
-  grid-template-columns: 40px 1fr 40px;
+  grid-template-columns: 40px auto 40px;
   align-items: center;
   gap: 10px;
+}
+
+.calendar-month {
+  text-align: center;
+  font-weight: 900;
+  color: #fff;
+  white-space: nowrap;
+  line-height: 1;
 }
 
 .cal-nav {
@@ -709,20 +752,6 @@ function openPlan(planId: number) {
 
 .cal-nav:hover {
   background: rgba(255, 255, 255, 0.15);
-}
-
-.calendar-month {
-  text-align: center;
-}
-
-.calendar-month__name {
-  font-weight: 900;
-  color: #fff;
-}
-
-.calendar-month__year {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.85);
 }
 
 .calendar-weekdays {
@@ -814,5 +843,44 @@ function openPlan(planId: number) {
 .subject-actions {
   display: flex;
   gap: 10px;
+}
+
+.files-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.files-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.files-shell {
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+@media (max-width: 700px) {
+  .calendar-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .card-head {
+    align-items: stretch;
+  }
+
+  .hero-btn,
+  .addBtn {
+    width: 100%;
+  }
+
+  .files-actions {
+    width: 100%;
+  }
 }
 </style>

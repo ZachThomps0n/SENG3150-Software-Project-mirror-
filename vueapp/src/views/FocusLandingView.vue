@@ -53,10 +53,6 @@ const showTip = ref(false);
 
 const hasResumeSession = computed(() => lastSessionId.value !== null);
 
-/**
- * Loads active and recent session data for the landing page.
- * Stats can also be loaded here when the backend endpoint is ready.
- */
 async function loadFocusLandingData() {
   try {
     loading.value = true;
@@ -88,7 +84,6 @@ async function loadFocusLandingData() {
       lastSessionMinutes.value = 0;
     }
 
-    // Enable this when the stats endpoint is ready and working.
     /*
     const statsRes = await fetch(`http://localhost:8080/api/focus/stats/${userId}`);
     if (statsRes.ok) {
@@ -167,27 +162,24 @@ onMounted(() => {
     </div>
 
     <div v-else class="focus-layout">
-      <!-- Main entry card -->
       <section class="focus-hero-card">
-        <div class="hero-badge">Focus Hub</div>
-        <h2 class="hero-title">Ready to begin?</h2>
-        <p class="hero-text">
-          Jump back into your current session or create a new one with your
-          planned activities.
-        </p>
+        <div class="hero-top">
+          <div>
+            <h2 class="hero-title">Ready to begin?</h2>
+            <p class="hero-text">
+              Jump back into your current session or create a new one with your
+              planned activities.
+            </p>
+          </div>
 
-        <div class="actions">
-          <button
-            v-if="hasResumeSession"
-            class="btn-primary"
-            type="button"
-            @click="resumeSession"
-          >
-            Resume Session
-          </button>
-
-          <button class="btn-ghost" type="button" @click="startNewSession">
+          <button class="btn-ghost hero-action" type="button" @click="startNewSession">
             New Session
+          </button>
+        </div>
+
+        <div v-if="hasResumeSession" class="hero-actions">
+          <button class="btn-primary" type="button" @click="resumeSession">
+            Resume Session
           </button>
         </div>
 
@@ -206,7 +198,6 @@ onMounted(() => {
         </div>
       </section>
 
-      <!-- Stats -->
       <section v-if="statsLoaded" class="focus-card compact-card">
         <button class="section-toggle" type="button" @click="toggleStats">
           <span>Focus Stats</span>
@@ -237,7 +228,6 @@ onMounted(() => {
         </div>
       </section>
 
-      <!-- Recent sessions -->
       <section class="focus-card compact-card">
         <button class="section-toggle" type="button" @click="toggleRecentSessions">
           <span>Recent Sessions</span>
@@ -274,7 +264,6 @@ onMounted(() => {
         </div>
       </section>
 
-      <!-- Quick tip -->
       <section class="focus-card compact-card">
         <button class="section-toggle" type="button" @click="toggleTip">
           <span>Quick Tip</span>
@@ -355,16 +344,12 @@ onMounted(() => {
   padding: 18px 20px;
 }
 
-.hero-badge {
-  display: inline-block;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  font-size: 12px;
-  font-weight: 800;
-  color: #ffffff;
-  margin-bottom: 12px;
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
 }
 
 .hero-title {
@@ -381,7 +366,11 @@ onMounted(() => {
   line-height: 1.6;
 }
 
-.actions {
+.hero-action {
+  white-space: nowrap;
+}
+
+.hero-actions {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
