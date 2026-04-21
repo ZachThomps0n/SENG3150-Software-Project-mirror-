@@ -150,7 +150,7 @@ async function saveAsPlan() {
       `http://localhost:8080/api/study-sessions/${sessionId.value}/save-as-plan?userId=${userId.value}`,
     );
 
-    success.value = "Plan saved successfully.";
+    // success.value = "Plan saved successfully.";
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "Failed to save as plan.";
   }
