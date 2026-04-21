@@ -50,11 +50,7 @@ const error = ref<string | null>(null);
 const success = ref<string | null>(null);
 
 const session = ref<StudySession | null>(null);
-<<<<<<< HEAD
-=======
-const activities = ref<SessionActivity[]>([]);
 const saveSessionAsPlan = ref<boolean>(false);
->>>>>>> cd87f3c (Replace 'Save as plan' to a toggle option)
 
 const title = ref("");
 const status = ref("ACTIVE");
