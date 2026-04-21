@@ -150,14 +150,21 @@ public class SessionGenerator {
         String cleanedResponse = basicResponse.replace("```json", "").replace("```", "").trim();
 
         try {
-            List<StudySessionGenerationDto.StudySessionItem> sessions = objectMapper.readValue(
+            List<StudySessionGenerationDto.StudySessionItem> sessions;
+            
+            if (cleanedResponse.startsWith("[")) {
+                sessions = objectMapper.readValue(
                 cleanedResponse,
                 objectMapper.getTypeFactory().constructCollectionType(
                     List.class,
                     StudySessionGenerationDto.StudySessionItem.class
                 )
             );
-
+            } else {
+                StudySessionGenerationDto.AIGenerationResponse wrapped = objectMapper.readValue(cleanedResponse, StudySessionGenerationDto.AIGenerationResponse.class);
+                sessions = wrapped.getSessionItems();
+            }
+            
             StudySessionGenerationDto.AIGenerationResponse response = new StudySessionGenerationDto.AIGenerationResponse();
             response.setSessionItems(sessions);
 
