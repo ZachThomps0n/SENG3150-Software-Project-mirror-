@@ -158,7 +158,7 @@ function editDraft() {
         <div class="controls">
           <label class="field">
             <span>Duration (minutes)</span>
-            <input type="number" v-model="localDuration" min="10" max="180" />
+            <input type="number" v-model="localDuration" min="10" max="3200" />
           </label>
 
           <label class="field">
@@ -186,8 +186,11 @@ function editDraft() {
               placeholder="e.g. Exam prep, Notes, Assignment"
             />
           </label>
-
-          <button class="btn-primary" type="submit">Generate suggestion</button>
+          <label class="field grow">
+            <button class="btn-primary" type="submit">
+              Generate suggestion
+            </button>
+          </label>
         </div>
       </form>
       <div v-if="loading" class="p-2">
