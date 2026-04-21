@@ -70,7 +70,7 @@ async function loadSession() {
     success.value = null;
 
     const sessionRes = await axios.get(
-      `http://localhost:8080/api/study-sessions/${sessionId.value}?userId=${userId}`,
+      `http://localhost:8080/api/study-sessions/${sessionId.value}?userId=${userId.value}`,
     );
 
     const sessionData: StudySession = await sessionRes.data;
@@ -105,7 +105,7 @@ async function saveSession() {
 
     const parameters = {
       sessionId: sessionId.value,
-      userId: userId,
+      userId: userId.value,
       title: title.value,
       status: status.value,
       totalMinutes: totalMinutes.value,
@@ -130,7 +130,7 @@ async function saveAsPlan() {
     success.value = null;
 
     const res = await axios.post(
-      `http://localhost:8080/api/study-sessions/${sessionId.value}/save-as-plan?userId=${userId}`,
+      `http://localhost:8080/api/study-sessions/${sessionId.value}/save-as-plan?userId=${userId.value}`,
     );
 
     success.value = "Plan saved successfully.";
@@ -208,7 +208,7 @@ async function removeActivity(id: number) {
 async function saveSessionSilently() {
   const parameters = {
     sessionId: sessionId.value,
-    userId: userId,
+    userId: userId.value,
     title: title.value,
     status: status.value,
     totalMinutes: totalMinutes.value,
@@ -271,7 +271,6 @@ onMounted(async () => {
     activities.value = props.sessionActivities;
   }
 
-  console.log(props.sessionId);
   if (props.sessionId != undefined) {
     sessionId.value = props.sessionId;
   } else if (route.params.id != undefined) {

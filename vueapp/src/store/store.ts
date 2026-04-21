@@ -39,6 +39,18 @@ export const useStore = defineStore("main", {
     },
   },
   actions: {
+    reloadFromLocalStorage() {
+      const token = localStorage.getItem("token");
+      const raw_user = localStorage.getItem("studybuddy_user");
+
+      if (token && !this.isTokenExpired(token) && raw_user) {
+        const user = JSON.parse(raw_user);
+        this.userToken = token;
+        this.userID = user.userId;
+      } else {
+        this.logout();
+      }
+    },
     //Pull actual user ID once user it logged in.
     // Call function once loging action done.
     async fetchDashConfig() {

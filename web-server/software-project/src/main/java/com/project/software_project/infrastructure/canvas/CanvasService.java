@@ -33,52 +33,15 @@ public class CanvasService {
     private static final Logger log = LoggerFactory.getLogger(CanvasService.class);
     
     private String TOKEN = System.getProperty("CANVAS_ACCESS_TOKEN");
-    private String BASE_URL = "http://canvas.docker";
 
-    public void listCourses() {
-        try {
-            String url = BASE_URL + "/api/v1/courses";
-            HttpClient client = HttpClient.newHttpClient();
-    
-            HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .header("Authorization", "Bearer " + TOKEN)
-                .header("Accept", "application/json")
-                .GET()
-                .build();
-    
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-                   
-            if (response.statusCode() != 200) {
-                log.error("Canvas API Error: " + response.statusCode());
-            }
-        } catch (Exception e) {
-            log.error("Canvas API Error: ", e);
-        }
-    }
+    //Local hosted version of docker (TO BE CHANGED IF HOSTED ELSEWHERE) (Zach's machine only currently)
+    private String BASE_URL = "http://canvas.docker"; 
 
-    public void getCourseAssignments(String courseID) {
-        try {
-            String url = BASE_URL + "/api/v1/courses/" + courseID + "/assignments";
-            HttpClient client = HttpClient.newHttpClient();
-    
-            HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .header("Authorization", "Bearer " + TOKEN)
-                .header("Accept", "application/json")
-                .GET()
-                .build();
-    
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-                   
-            if (response.statusCode() != 200) {
-                log.error("Canvas API Error: " + response.statusCode());
-            }
-        } catch (Exception e) {
-            log.error("Canvas API Error: ", e);
-        }
-    }
-
+    /**
+     * Fetch all the assessments from a course from Canvas API
+     * @param courseID - Course id to be targeted.
+     * @return - List of Canvas Assessments Dto (based on API docs format)
+     */
     public List<CanvasAssessmentsDto> ListCourseAssessments(String courseID) {
         try {
             String url = BASE_URL + "/api/v1/courses/" + courseID + "/assignments";
@@ -123,6 +86,11 @@ public class CanvasService {
         return null;
     }
 
+    /**
+     * Fetch all the course files from a course from Canvas API
+     * @param courseID - Course id to be targeted.
+     * @return - List of Canvas Files Dto (based on API docs format)
+     */
     public List<CanvasFilesDto> ListCourseFiles(String courseID) {
         try {
             String url = BASE_URL + "/api/v1/courses/" + courseID + "/files";
@@ -165,6 +133,14 @@ public class CanvasService {
         return null;
     }
 
+    /**
+     * PROTOTYPE - USE for MVP only, this should be altered if properly integrated using
+     * okta or another method that was spoken about with Dr. Mark Wallis.
+     * 
+     * Fetch all the current enrollments from Canvas API
+     * @param courseID - Course id to be targeted.
+     * @return - List of Canvas Enrollment Dto (based on API docs format)
+     */
     public List<CanvasEnrollmentDto> ListCourseEnrollments(String courseID) {
         try {
             String url = BASE_URL + "/api/v1/courses/" + courseID + "/enrollments?include[]=email";

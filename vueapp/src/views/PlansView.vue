@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import axios from "axios";
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
+import { useStore } from "../store/store";
 
 type StudyPlan = {
   planId: number;
@@ -13,8 +14,12 @@ type StudyPlan = {
   createdAt?: string | null;
 };
 
+const store = useStore();
+
 const router = useRouter();
-const userId = 1;
+const userId = computed(() => {
+  return store.userId;
+});
 
 const loading = ref(true);
 const error = ref<string | null>(null);
@@ -26,7 +31,7 @@ async function loadPlans() {
     error.value = null;
 
     const res = await axios.get(
-      `http://localhost:8080/api/plans?userId=${userId}`,
+      `http://localhost:8080/api/plans?userId=${userId.value}`,
     );
 
     const text = await res.data;
@@ -44,7 +49,7 @@ async function startPlan(planId: number) {
     error.value = null;
 
     const res = await axios.post(
-      `http://localhost:8080/api/plans/${planId}/start-session?userId=${userId}`,
+      `http://localhost:8080/api/plans/${planId}/start-session?userId=${userId.value}`,
     );
 
     const text = await res.data;
@@ -62,7 +67,7 @@ async function deletePlan(planId: number) {
     error.value = null;
 
     await axios.delete(
-      `http://localhost:8080/api/plans/${planId}?userId=${userId}`,
+      `http://localhost:8080/api/plans/${planId}?userId=${userId.value}`,
     );
 
     plans.value = plans.value.filter((plan) => plan.planId !== planId);

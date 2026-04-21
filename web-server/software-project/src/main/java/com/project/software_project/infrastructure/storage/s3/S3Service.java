@@ -91,6 +91,11 @@ public class S3Service {
     }
 
     //Used for OPEN AI Service
+    /**
+     * Get the object and store this in the temp directory.
+     * @param key - File key (s3)
+     * @return - Path of where the temp file is stored.
+     */
     public Path getObject(String key) {
         try {
             Path tempDir = Path.of(
@@ -116,6 +121,12 @@ public class S3Service {
         }
     }
 
+    /**
+     * Used for internal usage (E.g. File syncing)
+     * @param object - Course content object which holds information about the content
+     * @param inputStream - The file being uploaded as an InputStream
+     * @param key - The key generated from creating an object
+     */
     public void putObject(CourseContent object, InputStream inputStream, String key) {
         PutObjectRequest putObjRequest = PutObjectRequest.builder()
             .bucket(bucket)
@@ -127,6 +138,11 @@ public class S3Service {
         s3Client.putObject(putObjRequest, RequestBody.fromInputStream(inputStream, object.getFileSize()));
     }
 
+    /**
+     * Remove a file from bucket
+     * @param key - s3 key of the target
+     * @return - True/False if succed or failed.s
+     */
     public boolean removeObject(String key) {
         DeleteObjectRequest object = DeleteObjectRequest.builder()
             .bucket(bucket)

@@ -92,6 +92,11 @@ public class OpenAIService {
         return completion.choices().get(0).message().content().orElse("");
     }
 
+    /**
+     * Handle summarising the pdf content into manageable chunks using a context approach.
+     * @param s3Keys - List of file keys to be retrieved
+     * @return - Summaries of all files.
+     */
     public String fileHandlingSummaries(List<String> s3Keys) {  
         try {
             StringBuilder combinedSummary = new StringBuilder();
@@ -144,6 +149,11 @@ public class OpenAIService {
         return null; //Check this on returned value for errors
     }  
 
+    /**
+     * Summarise all the reflections provided.
+     * @param reflections - List of reflections from either a user, course, etc.
+     * @return - Summary of all reflections.
+     */
     public String reflectionSummary(List<Reflection> reflections) {
         try {
             StringBuilder combinedSummary = new StringBuilder();
@@ -171,6 +181,11 @@ public class OpenAIService {
         return null;
     }
 
+    /**
+     *  Summarise all the assignments provided in the list, to be handled into manageable chunks.
+     * @param assignments - List of assignments from a course, or student, etc.
+     * @return - Summary of all Assignments
+     */
     public String assignmentSummary(List<Assignment> assignments) {
         try {
             StringBuilder combinedSummary = new StringBuilder();

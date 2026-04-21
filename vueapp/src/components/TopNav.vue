@@ -58,7 +58,7 @@ function onKeyDown(e: KeyboardEvent) {
 }
 
 function logout() {
-  localStorage.removeItem("studybuddy_user");
+  store.logout();
   localStorage.removeItem("studybuddy_notice");
   closeMenu();
   router.push("/");

@@ -22,9 +22,8 @@ public class CanvasSyncingWorker {
     @Autowired
     private CanvasSyncing canvasSyncing;
 
+    //Sync all the information to do with coruses per course.
     @Scheduled(fixedDelay = 900000)
-    //30mins
-    // @Scheduled(fixedDelay = 1800000) 
     public void scheduleCanvasSync() {
         List<Course> courses = courseRepository.findAll();
 

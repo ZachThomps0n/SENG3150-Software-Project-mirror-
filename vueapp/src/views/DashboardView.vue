@@ -7,15 +7,21 @@ import { useRouter } from "vue-router";
 import { useFilesStore } from "../store/filesStore";
 import { useSubjectsStore } from "../store/subjectsStore";
 import AIFloatingChat from "../components/AIFloatingChat.vue";
+import CourseFileView from "./CourseFileView.vue";
+import FileOverview from "./FileOverview.vue";
+import { useStore } from "../store/store";
+import type { Course } from "../types/General.types";
 
 const router = useRouter();
 const filesStore = useFilesStore();
 const subjectsStore = useSubjectsStore();
+const store = useStore();
 
 // shows only a few items on dashboard
 const dashboardFiles = computed(() => filesStore.recentFiles.slice(0, 3));
-const dashboardSubjects = computed(() => subjectsStore.subjects.slice(0, 2));
-import FileOverview from "./FileOverview.vue";
+const dashboardCourses = computed(() => {
+  return store.dashConfig.courseList;
+});
 
 const notice = ref<{ type: string; message: string } | null>(null);
 
@@ -238,27 +244,40 @@ function addSession() {
 function deleteSession(id: string) {
   sessions.value = sessions.value.filter((s) => s.id !== id);
 }
+
+const selectedCourse = ref<Course | null>();
+const showCourseContent = ref<boolean>(false);
+
+function openCourseContent(course: Course) {
+  selectedCourse.value = course;
+  showCourseContent.value = true;
+}
+
+function backToDashboard() {
+  selectedCourse.value = null;
+  showCourseContent.value = false;
+}
 </script>
 
 <template>
-  <main class="page dashboard-page">
+  <main v-if="!showCourseContent" class="page dashboard-page">
     <h1 class="title">Dashboard</h1>
     <!-- Notification toast  -->
-<div
-  v-if="notice"
-  style="
-    margin: 14px 0 20px;
-    padding: 14px 18px;
-    border-radius: 14px;
-    font-weight: 800;
-    max-width: 520px;
-    background: #22c55e;
-    color: white;
-    box-shadow: 0 8px 25px rgba(0,0,0,0.25);
-  "
->
-  {{ notice.message }}
-</div>
+    <div
+      v-if="notice"
+      style="
+        margin: 14px 0 20px;
+        padding: 14px 18px;
+        border-radius: 14px;
+        font-weight: 800;
+        max-width: 520px;
+        background: #22c55e;
+        color: white;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+      "
+    >
+      {{ notice.message }}
+    </div>
     <div class="dash-layout">
       <!-- LEFT column -->
       <div class="left-col">
@@ -462,71 +481,53 @@ function deleteSession(id: string) {
           </div>
         </section>
 
-        <!-- My Subjects (now shows subject names, links to dedicated pages) -->
+        <!-- My Courses (now shows subject names, links to dedicated pages) -->
         <section class="card dash-card">
           <div class="card-head">
-            <h2 class="card-title">Subjects</h2>
+            <h2 class="card-title">Courses</h2>
             <button
               class="link-pill"
               type="button"
-              @click="router.push('/subjects')"
+              @click="router.push('/files')"
             >
               View all
             </button>
           </div>
 
-          <div v-if="dashboardSubjects.length === 0" class="empty">
-            No subjects yet. Add your first subject in
-            <strong>Subjects</strong>.
-            <div style="margin-top: 10px">
-              <button
-                class="btn-ghost small"
-                type="button"
-                @click="router.push('/subjects')"
-              >
-                Go to Subjects
-              </button>
-            </div>
+          <div v-if="dashboardCourses.length === 0" class="empty">
+            No courses yet. Make sure you enrolled into course through Canvas
           </div>
 
           <div v-else class="subjects-grid">
             <div
-              v-for="s in dashboardSubjects"
-              :key="s.id"
+              v-for="s in dashboardCourses"
+              :key="s.course_id"
               class="subject-card"
             >
-              <h3>{{ s.name }}</h3>
               <div class="subject-actions">
+                <h5 class="pt-2" style="color: white">{{ s.course_code }}</h5>
                 <button
                   class="btn-ghost"
                   type="button"
-                  @click="router.push(`/subjects/${s.id}`)"
-                >
-                  Course Dates
-                </button>
-                <button
-                  class="btn-ghost"
-                  type="button"
-                  @click="router.push(`/subjects/${s.id}`)"
+                  @click="openCourseContent(s)"
                 >
                   Course Content
                 </button>
               </div>
             </div>
-
-            <button
-              class="btn-ghost small"
-              type="button"
-              @click="router.push('/subjects')"
-            >
-              + Add / Manage subjects
-            </button>
           </div>
         </section>
       </div>
     </div>
     <AIFloatingChat />
   </main>
+  <div v-if="showCourseContent && selectedCourse != null">
+    <CourseFileView
+      :course="selectedCourse"
+      :update-table-trigger="true"
+      @back="backToDashboard()"
+    />
+  </div>
 </template>
 
 <style scoped>
@@ -544,7 +545,7 @@ function deleteSession(id: string) {
   background: #22c55e;
   color: white;
 
-  box-shadow: 0 8px 25px rgba(0,0,0,0.25);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
 }
 /* Title  */
 .title {
