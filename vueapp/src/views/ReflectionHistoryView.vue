@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
-
-// This file handles the reflection history page where users can review their previous reflections and identify patterns in their study habits.
+import { computed, onMounted, ref } from "vue";
 
 type ReflectionItem = {
   reflectionId: number;
@@ -18,21 +16,54 @@ const reflections = ref<ReflectionItem[]>([]);
 const loading = ref(true);
 const error = ref("");
 
+const selectedFocusFilter = ref("All");
+const selectedEnergyFilter = ref("All");
+
+function clearFilters() {
+  selectedFocusFilter.value = "All";
+  selectedEnergyFilter.value = "All";
+}
+
 function getStoredUserId(): number | null {
   const raw = localStorage.getItem("studybuddy_user");
   if (!raw) return null;
-
-  const user = JSON.parse(raw);
-  return user.userId ?? null;
+  return JSON.parse(raw).userId ?? null;
 }
 
-function formatDate(dateString: string): string {
-  const date = new Date(dateString);
-  return date.toLocaleDateString("en-AU", {
+function formatDate(date: string) {
+  return new Date(date).toLocaleDateString("en-AU", {
     year: "numeric",
     month: "long",
     day: "numeric",
   });
+}
+
+function formatTime(date: string) {
+  return new Date(date).toLocaleTimeString("en-AU", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function formatMonthYear(date: string) {
+  return new Date(date).toLocaleDateString("en-AU", {
+    year: "numeric",
+    month: "long",
+  });
+}
+
+function getFocusLabel(rating: number) {
+  return [
+    "Very distracted",
+    "Struggled to focus",
+    "Average focus",
+    "Good focus",
+    "Fully focused",
+  ][rating - 1] || "Not rated";
+}
+
+function safeText(value: string, fallback: string) {
+  return value?.trim() ? value : fallback;
 }
 
 async function loadReflections() {
@@ -45,22 +76,46 @@ async function loadReflections() {
   }
 
   try {
-    const res = await fetch(`http://localhost:8080/api/reflections/user/${userId}`);
-
-    if (!res.ok) {
-      throw new Error("Failed to load reflections.");
-    }
+    const res = await fetch(
+      `http://localhost:8080/api/reflections/user/${userId}`,
+    );
+    if (!res.ok) throw new Error();
 
     reflections.value = await res.json();
-  } catch (err) {
-    console.error(err);
+  } catch {
     error.value = "Could not load reflection history.";
   } finally {
     loading.value = false;
   }
 }
-onMounted(loadReflections);
 
+const filtered = computed(() =>
+  reflections.value.filter((r) => {
+    const focusMatch =
+      selectedFocusFilter.value === "All" ||
+      String(r.focusRating) === selectedFocusFilter.value;
+
+    const energyMatch =
+      selectedEnergyFilter.value === "All" ||
+      r.energyLevel === selectedEnergyFilter.value;
+
+    return focusMatch && energyMatch;
+  }),
+);
+
+const grouped = computed(() => {
+  const map: Record<string, ReflectionItem[]> = {};
+
+  filtered.value.forEach((r) => {
+    const key = formatMonthYear(r.createdAt);
+    if (!map[key]) map[key] = [];
+    map[key].push(r);
+  });
+
+  return Object.entries(map);
+});
+
+onMounted(loadReflections);
 </script>
 
 <template>
@@ -68,114 +123,174 @@ onMounted(loadReflections);
     <div class="history-header">
       <h1 class="page-title">Reflection History</h1>
       <p class="page-subtitle">
-        Review your previous reflections and identify patterns in your study habits.
+        Review patterns and improve your future study sessions.
       </p>
     </div>
 
-        <div v-if="loading" class="history-card">
-      <p>Loading reflections...</p>
-    </div>
+    <!-- STATES -->
+    <section v-if="loading" class="card">Loading reflections...</section>
+    <section v-else-if="error" class="card error">{{ error }}</section>
 
-    <div v-else-if="error" class="history-card">
-      <p>{{ error }}</p>
-    </div>
-
-    <div v-else-if="reflections.length === 0" class="history-card">
-      <p>No reflections saved yet.</p>
-    </div>
-
-    <section v-else class="history-list">
-      <article
-        v-for="item in reflections"
-        :key="item.reflectionId"
-        class="history-card"
-      >
-        <div class="history-top">
-          <h2>{{ formatDate(item.createdAt) }}</h2>
-          <span class="pill">Focus {{ item.focusRating }}/5</span>
+    <template v-else>
+      <!-- FILTERS -->
+      <section class="card">
+        <div class="filter-head">
+          <h2>Filters</h2>
+          <button class="btn-ghost small" @click="clearFilters">
+            Clear Filters
+          </button>
         </div>
 
-        <p><strong>Energy:</strong> {{ item.energyLevel }}</p>
-        <p><strong>What worked well:</strong> {{ item.workedWell || "Not provided" }}</p>
-        <p><strong>What to improve:</strong> {{ item.improveNext || "Not provided" }}</p>
-        <p><strong>Notes:</strong> {{ item.notes || "None" }}</p>
-      </article>
-    </section>
+        <div class="filters">
+          <select v-model="selectedFocusFilter">
+            <option value="All">All Focus</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+          </select>
+
+          <select v-model="selectedEnergyFilter">
+            <option value="All">All Energy</option>
+            <option>Low</option>
+            <option>Medium</option>
+            <option>High</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- EMPTY -->
+      <section v-if="grouped.length === 0" class="card">
+        No reflections match your filters.
+      </section>
+
+      <!-- GROUPED BY MONTH -->
+      <section v-else class="groups">
+        <div v-for="[month, items] in grouped" :key="month">
+          <div class="month-head">
+            <h2>{{ month }}</h2>
+            <span>{{ items.length }} entries</span>
+          </div>
+
+          <div class="list">
+            <article v-for="item in items" :key="item.reflectionId" class="card">
+              <div class="top">
+                <div>
+                  <strong>{{ formatDate(item.createdAt) }}</strong>
+                  <div class="muted">{{ formatTime(item.createdAt) }}</div>
+                </div>
+
+                <span class="pill">
+                  {{ item.focusRating }}/5
+                </span>
+              </div>
+
+              <p class="summary">{{ getFocusLabel(item.focusRating) }}</p>
+
+              <div class="grid">
+                <div>
+                  <strong>Energy</strong>
+                  <p>{{ safeText(item.energyLevel, "Not provided") }}</p>
+                </div>
+
+                <div>
+                  <strong>Worked well</strong>
+                  <p>{{ safeText(item.workedWell, "Not provided") }}</p>
+                </div>
+
+                <div>
+                  <strong>Improve</strong>
+                  <p>{{ safeText(item.improveNext, "Not provided") }}</p>
+                </div>
+
+                <div>
+                  <strong>Notes</strong>
+                  <p>{{ safeText(item.notes, "None") }}</p>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </template>
   </main>
 </template>
 
 <style scoped>
 .history-page {
-  min-height: calc(100vh - 140px);
-  padding-top: 24px;
-  padding-bottom: 40px;
-  color: #ffffff;
+  padding: 24px;
+  color: #fff;
 }
 
-.history-header {
-  margin-bottom: 20px;
+.card {
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.18);
+  padding: 20px;
+  border-radius: 16px;
+  margin-bottom: 16px;
 }
 
-.page-title {
-  margin: 0 0 8px;
-  color: #ffffff;
-  font-size: 44px;
-  font-weight: 900;
-  letter-spacing: -0.02em;
+.error {
+  background: rgba(127,29,29,0.4);
 }
 
-.page-subtitle {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.86);
-  font-size: 16px;
-}
-
-.history-list {
-  display: grid;
-  gap: 16px;
-}
-
-.history-card {
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-radius: 18px;
-  padding: 22px;
-}
-
-.history-top {
+.filter-head {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
   align-items: center;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
 }
 
-.history-top h2 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 900;
-  color: #ffffff;
+.filters {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
 }
 
-.history-card p {
-  margin: 8px 0;
-  color: rgba(255, 255, 255, 0.9);
-  line-height: 1.6;
+select {
+  padding: 10px;
+  border-radius: 10px;
 }
 
-.history-card strong {
-  color: #ffffff;
+.month-head {
+  display: flex;
+  justify-content: space-between;
+  margin: 20px 0 10px;
+}
+
+.list {
+  display: grid;
+  gap: 12px;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
 }
 
 .pill {
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255,255,255,0.2);
   padding: 6px 10px;
   border-radius: 999px;
-  font-weight: 900;
+}
+
+.summary {
+  margin: 10px 0;
+  opacity: 0.85;
+}
+
+.grid {
+  display: grid;
+  gap: 10px;
+}
+
+.muted {
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+.btn-ghost.small {
+  padding: 8px 12px;
+  border-radius: 999px;
 }
 </style>

@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
 
-// This file handles the reflection page where users can rate their focus and energy levels, note what worked well and what they will change next time, and save these reflections to improve future session suggestions.
+// This file handles the reflection page where users can rate their focus and
+// energy levels, note what worked well, record what they will change next time,
+// and save these reflections to improve future session suggestions.
 
 const router = useRouter();
 
@@ -11,6 +13,23 @@ const energyLevel = ref("Medium");
 const workedWell = ref("");
 const improveNext = ref("");
 const notes = ref("");
+
+const focusLabel = computed(() => {
+  switch (focusRating.value) {
+    case 1:
+      return "Very distracted";
+    case 2:
+      return "Struggled to focus";
+    case 3:
+      return "Average focus";
+    case 4:
+      return "Good focus";
+    case 5:
+      return "Fully focused";
+    default:
+      return "";
+  }
+});
 
 function getStoredUserId(): number | null {
   const raw = localStorage.getItem("studybuddy_user");
@@ -54,7 +73,6 @@ async function saveReflection() {
     alert("Could not save reflection.");
   }
 }
-
 </script>
 
 <template>
@@ -62,7 +80,7 @@ async function saveReflection() {
     <div class="reflection-header">
       <h1 class="page-title">Reflection</h1>
       <p class="page-subtitle">
-        Take 1-2 minutes to reflect. This helps improve future session suggestions.
+        Take a moment to reflect on your session. This helps improve future suggestions.
       </p>
     </div>
 
@@ -70,16 +88,40 @@ async function saveReflection() {
       <h2 class="card-title">How did your session go?</h2>
 
       <div class="field">
-        <label>Focus quality (1-5)</label>
+        <label>
+          How focused were you during this session?
+          <span
+            class="info-icon"
+            title="1 = very distracted, 5 = fully focused"
+            aria-label="Focus rating guide"
+          >
+            ⓘ
+          </span>
+        </label>
+
         <div class="range-row">
-          <input type="range" min="1" max="5" v-model="focusRating" />
+          <input
+            v-model="focusRating"
+            type="range"
+            min="1"
+            max="5"
+            aria-label="Focus rating from 1 to 5"
+          />
           <span class="pill">{{ focusRating }}</span>
+        </div>
+
+        <p class="scale-live">{{ focusLabel }}</p>
+
+        <div class="scale">
+          <span>1 – Very distracted</span>
+          <span>3 – Average</span>
+          <span>5 – Fully focused</span>
         </div>
       </div>
 
       <div class="field">
-        <label>Energy level</label>
-        <select v-model="energyLevel" class="input">
+        <label for="energy-level">Energy level</label>
+        <select id="energy-level" v-model="energyLevel" class="input">
           <option>Low</option>
           <option>Medium</option>
           <option>High</option>
@@ -87,28 +129,31 @@ async function saveReflection() {
       </div>
 
       <div class="field">
-        <label>What worked well?</label>
+        <label for="worked-well">What worked well?</label>
         <textarea
+          id="worked-well"
           v-model="workedWell"
           class="textarea"
           rows="3"
-          placeholder="e.g. Practice questions first helped me focus"
+          placeholder="For example: starting with practice questions helped me settle into the session"
         ></textarea>
       </div>
 
       <div class="field">
-        <label>What will you change next time?</label>
+        <label for="improve-next">What will you change next time?</label>
         <textarea
+          id="improve-next"
           v-model="improveNext"
           class="textarea"
           rows="3"
-          placeholder="e.g. Shorter blocks and more breaks"
+          placeholder="For example: shorter blocks and more breaks"
         ></textarea>
       </div>
 
       <div class="field">
-        <label>Notes (optional)</label>
+        <label for="notes">Notes (optional)</label>
         <textarea
+          id="notes"
           v-model="notes"
           class="textarea"
           rows="4"
@@ -117,10 +162,18 @@ async function saveReflection() {
       </div>
 
       <div class="actions">
-        <button class="btn-ghost" type="button" @click="router.push('/reflection/history')">
+        <button
+          class="btn-ghost"
+          type="button"
+          @click="router.push('/reflection/history')"
+        >
           View History
         </button>
-        <button class="btn-ghost" type="button" @click="router.push('/dashboard')">
+        <button
+          class="btn-ghost"
+          type="button"
+          @click="router.push('/dashboard')"
+        >
           Cancel
         </button>
         <button class="btn-primary" type="button" @click="saveReflection">
@@ -155,6 +208,7 @@ async function saveReflection() {
   margin: 0;
   color: rgba(255, 255, 255, 0.86);
   font-size: 16px;
+  max-width: 42rem;
 }
 
 .reflection-card {
@@ -182,6 +236,7 @@ label {
   font-weight: 800;
   margin-bottom: 8px;
   color: #ffffff;
+  line-height: 1.4;
 }
 
 .input,
@@ -198,6 +253,12 @@ label {
 .input::placeholder,
 .textarea::placeholder {
   color: rgba(255, 255, 255, 0.6);
+}
+
+.input:focus,
+.textarea:focus {
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.06);
 }
 
 .range-row {
@@ -221,6 +282,33 @@ label {
   text-align: center;
 }
 
+.scale {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.scale-live {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.info-icon {
+  margin-left: 6px;
+  cursor: help;
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.info-icon:hover {
+  opacity: 1;
+}
+
 .actions {
   display: flex;
   justify-content: flex-end;
@@ -229,31 +317,40 @@ label {
   margin-top: 18px;
 }
 
-.btn-primary {
-  background: #ffffff;
-  color: #0b3a8a;
-  border: none;
+.btn-primary,
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 12px 18px;
   border-radius: 999px;
   font-weight: 900;
   cursor: pointer;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.btn-primary {
+  background: #ffffff;
+  color: #0b3a8a;
+  border: none;
 }
 
 .btn-primary:hover {
   background: rgba(255, 255, 255, 0.92);
+  transform: translateY(-1px);
 }
 
 .btn-ghost {
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  padding: 12px 18px;
-  border-radius: 999px;
-  font-weight: 900;
-  cursor: pointer;
 }
 
 .btn-ghost:hover {
   background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
 }
 </style>
