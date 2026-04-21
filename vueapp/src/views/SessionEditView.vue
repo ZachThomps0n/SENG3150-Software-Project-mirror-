@@ -50,6 +50,7 @@ const error = ref<string | null>(null);
 const success = ref<string | null>(null);
 
 const session = ref<StudySession | null>(null);
+const saveSessionAsPlan = ref<boolean>(false);
 
 const title = ref("");
 const status = ref("ACTIVE");
@@ -128,6 +129,8 @@ async function saveSession() {
       parameters,
     );
 
+    if (saveSessionAsPlan) saveAsPlan();
+
     success.value = "Session saved.";
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "Failed to update session.";
@@ -147,7 +150,7 @@ async function saveAsPlan() {
       `http://localhost:8080/api/study-sessions/${sessionId.value}/save-as-plan?userId=${userId.value}`,
     );
 
-    success.value = "Plan saved successfully.";
+    // success.value = "Plan saved successfully.";
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "Failed to save as plan.";
   }
@@ -225,6 +228,27 @@ async function removeActivity(id: number) {
   }
 }
 
+async function updateActivity(activity: SessionActivity) {
+  try {
+    const parameters = {
+      sessionId: activity.sessionId,
+      activityName: activity.activityName,
+      durationMinutes: activity.durationMinutes,
+      activityOrder: activity.activityOrder,
+      note: activity.note,
+      isCompleted: activity.isCompleted,
+    };
+
+    const res = await axios.put(
+      `http://localhost:8080/api/session-activities/${activity.sessionActivityId}`,
+      parameters,
+    );
+  } catch (e: unknown) {
+    error.value =
+      e instanceof Error ? e.message : "Failed to re-position activity.";
+  }
+}
+
 async function saveSessionSilently() {
   const parameters = {
     sessionId: sessionId.value,
@@ -252,11 +276,16 @@ function moveUp(index: number) {
   reordered[index - 1] = current;
   reordered[index] = previous;
 
-  activities.value = reordered.map((item, idx) => ({
-    ...item,
-    note: item.note ?? null,
-    activityOrder: idx + 1,
-  }));
+  activities.value = reordered.map(
+    (item, idx): SessionActivity => ({
+      ...item,
+      note: item.note ?? null,
+      activityOrder: idx + 1,
+    }),
+  );
+  sortedActivities.value.forEach((a: SessionActivity) => {
+    updateActivity(a);
+  });
 }
 
 function moveDown(index: number) {
@@ -271,11 +300,17 @@ function moveDown(index: number) {
   reordered[index] = next;
   reordered[index + 1] = current;
 
-  activities.value = reordered.map((item, idx) => ({
-    ...item,
-    note: item.note ?? null,
-    activityOrder: idx + 1,
-  }));
+  activities.value = reordered.map(
+    (item, idx): SessionActivity => ({
+      ...item,
+      note: item.note ?? null,
+      activityOrder: idx + 1,
+    }),
+  );
+
+  sortedActivities.value.forEach((a: SessionActivity) => {
+    updateActivity(a);
+  });
 }
 
 function startFocusMode() {
@@ -357,12 +392,29 @@ onMounted(async () => {
           </p>
         </div>
 
+        <div class="field">
+          <label>Save as Plan</label>
+          <div
+            class="toggle-wrapper"
+            @click="saveSessionAsPlan = !saveSessionAsPlan"
+          >
+            <div class="toggle" :class="{ active: saveSessionAsPlan }">
+              <div class="toggle-thumb"></div>
+            </div>
+            <span class="toggle-label">{{
+              saveSessionAsPlan ? "Yes" : "No"
+            }}</span>
+          </div>
+          <!-- <input
+            class="btn-secondary"
+            type="checkbox"
+            v-model="saveSessionAsPlan"
+          /> -->
+        </div>
+
         <div class="actions">
           <button class="btn-secondary" type="button" @click="saveSession">
             Save Session
-          </button>
-          <button class="btn-ghost-light" type="button" @click="saveAsPlan">
-            Save as Plan
           </button>
           <button class="btn-primary" type="button" @click="startFocusMode">
             Start Focus Mode
@@ -749,5 +801,87 @@ label {
 
 .small-btn.danger {
   color: #b91c1c;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-weight: 900;
+  text-decoration: none;
+  cursor: pointer;
+  border: none;
+}
+
+.btn-primary {
+  background: #ffffff;
+  color: #0b3a8a;
+}
+
+.btn-secondary {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.toggle-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle {
+  width: 48px;
+  height: 26px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.15);
+  border: 1px solid rgba(15, 23, 42, 0.2);
+  position: relative;
+  transition: background 0.2s ease;
+}
+
+.toggle.active {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.toggle-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  transition: transform 0.2s ease;
+}
+
+.toggle.active .toggle-thumb {
+  transform: translateX(22px);
+}
+
+.toggle-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
 }
 </style>

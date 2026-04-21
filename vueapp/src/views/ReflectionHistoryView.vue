@@ -166,17 +166,19 @@ onMounted(loadReflections);
             {{ items.length }} {{ items.length === 1 ? "entry" : "entries" }}
           </span>
         </div>
-
-        <p><strong>Energy:</strong> {{ items.energyLevel }}</p>
-        <p>
-          <strong>What worked well:</strong>
-          {{ items.workedWell || "Not provided" }}
-        </p>
-        <p>
-          <strong>What to improve:</strong>
-          {{ items.improveNext || "Not provided" }}
-        </p>
-        <p><strong>Notes:</strong> {{ items.notes || "None" }}</p>
+        <div v-for="item in items">
+          <p><strong>Energy:</strong> {{ item.energyLevel }}</p>
+          <p>
+            <strong>What worked well:</strong>
+            {{ item.workedWell || "Not provided" }}
+          </p>
+          <p>
+            <strong>What to improve:</strong>
+            {{ item.improveNext || "Not provided" }}
+          </p>
+          <p><strong>Notes:</strong> {{ item.notes || "None" }}</p>
+          <hr />
+        </div>
       </div>
     </section>
   </main>

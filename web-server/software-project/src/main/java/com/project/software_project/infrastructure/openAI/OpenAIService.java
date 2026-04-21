@@ -5,6 +5,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -98,56 +100,63 @@ public class OpenAIService {
      * @return - Summaries of all files.
      */
     public String fileHandlingSummaries(List<String> s3Keys) {  
-        try {
-            StringBuilder combinedSummary = new StringBuilder();
-            combinedSummary.append("IMPORTANT - FILE KEY REFERENCE (use these EXACT keys in your response):\n");
-
-            for(int x = 0; x < s3Keys.size(); x++) {
-                String s3Key = s3Keys.get(x);
-                
-                Path tempFile = s3Service.getObject(s3Key);
+        List<CompletableFuture<String>> futures = s3Keys.stream()
+            .map(s3Key -> CompletableFuture.supplyAsync(() -> {
                 try {
-                    combinedSummary.append("FILE ").append(x + 1).append(":\n");
-                    combinedSummary.append("  FILE_KEY: ").append(s3Key).append("\n");
-                    String pdfText;
-                    try (PDDocument document = Loader.loadPDF(tempFile.toFile())) {
-                        PDFTextStripper stripper = new PDFTextStripper();
-                        pdfText = stripper.getText(document);
+                    Path tempFile = s3Service.getObject(s3Key);
+                    if (tempFile == null) return "";
+                    try {
+                        String pdfText;
+                        try (PDDocument document = Loader.loadPDF(tempFile.toFile())) {
+                            PDFTextStripper stripper = new PDFTextStripper();
+                            pdfText = stripper.getText(document);
+                        }
+                        Files.deleteIfExists(tempFile);
+            
+                        if (pdfText.length() > 50000) {
+                            pdfText = summariseChunks(pdfText, s3Key);
+                        }
+                        return "FILE_KEY: " + s3Key + "\n\n Content: " + pdfText;
+                    }  finally {
+                        Files.deleteIfExists(tempFile);
                     }
-                    Files.deleteIfExists(tempFile);
-        
-                    if (pdfText.length() <= 1000) {
-                        combinedSummary.append("Section ").append(":\n");
-                        combinedSummary.append(pdfText).append("\n\n");
-                    }
-        
-                    //handle chunks with summaries
-                    List<String> chunks = splitIntoChunks(pdfText, 50000);
-        
-                    for(int i = 0 ; i < chunks.size(); i++) {
-                        String chunkSummary = queryAssistant(
-                            "You are summarising chunk (" + (i+1) + " of " + chunks.size() + ") of a document.\n" +
-                            "IMPORTANT: In your summary you MUST include this exact line at the top. DO NOT CHANGE FILE_KEY:\n" +
-                            "FILE_KEY: " + s3Key + "\n" +
-                            "FILE_NAME: derive the FILE_NAME from the FILE_KEY \n\n" +
-                            "Summarise the following content, keeping the FILE_KEY and FILE_NAME at the top of your response:\n\n" +
-                            chunks.get(i)
-                        );
-                        combinedSummary.append("Section ").append(i+1).append(":\n");
-                        combinedSummary.append(chunkSummary).append("\n\n");
-                    }
-                } finally {
-                    Files.deleteIfExists(tempFile);
+            
+                } catch (IOException e) {
+                        log.error("Error making the file");
+                        return "";
                 }
-                
-            }
-            return queryAssistant(combinedSummary + "\n\n");
+                })).toList();
 
-        } catch (IOException e) {
-            log.error("create temp file error: ", e);
-        }
-        return null; //Check this on returned value for errors
+        return futures.stream()
+            .map(CompletableFuture::join)
+            .collect(Collectors.joining());
+
     }  
+
+    private String summariseChunks(String pdfText, String s3Key) {
+        List<String> chunks = splitIntoChunks(pdfText, 50000);
+        StringBuilder summary = new StringBuilder();
+
+        for (int i = 0; i < chunks.size(); i++) {
+            try {
+                String chunkSummary = queryAssistant(
+                    "You are summarising chunk (" + (i+1) + " of " + chunks.size() + ") of a document.\n" +
+                    "IMPORTANT: In your summary you MUST include this exact line at the top. DO NOT CHANGE FILE_KEY:\n" +
+                    "FILE_KEY: " + s3Key + "\n" +
+                    "FILE_NAME: derive the FILE_NAME from the FILE_KEY \n\n" +
+                    "Summarise the following content, keeping the FILE_KEY and FILE_NAME at the top of your response:\n\n" +
+                    chunks.get(i)
+                );
+                
+                summary.append(chunkSummary).append("\n\n");
+            } catch (Exception e) {
+                log.error("Failed to summarise a chunk");
+            }
+
+        }
+        return summary.toString();
+    }
+
 
     /**
      * Summarise all the reflections provided.

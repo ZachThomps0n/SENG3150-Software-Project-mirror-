@@ -154,11 +154,11 @@ function editDraft() {
     </header>
 
     <section class="card panel">
-      <form @submit.prevent="generate">
+      <form @submit.prevent="generate" style="color: white">
         <div class="controls">
           <label class="field">
             <span>Duration (minutes)</span>
-            <input type="number" v-model="localDuration" min="10" max="180" />
+            <input type="number" v-model="localDuration" min="10" max="3200" />
           </label>
 
           <label class="field">
@@ -186,15 +186,20 @@ function editDraft() {
               placeholder="e.g. Exam prep, Notes, Assignment"
             />
           </label>
-
-          <button class="btn-primary" type="submit">Generate suggestion</button>
-          <div v-if="loading" class="p-2">
-            <h4>This may take some, please do not change pages</h4>
-          </div>
+          <label class="field grow">
+            <button class="btn-primary" type="submit">
+              Generate suggestion
+            </button>
+          </label>
         </div>
       </form>
+      <div v-if="loading" class="p-2">
+        <h4 style="color: white">
+          This may take some, please do not change pages
+        </h4>
+      </div>
     </section>
-    <section v-if="generated" class="card panel">
+    <section v-if="generated" class="card panel" style="color: white">
       <div class="topRow">
         <h2>Suggested plan</h2>
         <div class="meta">
