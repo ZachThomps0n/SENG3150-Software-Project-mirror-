@@ -64,9 +64,6 @@ async function loadFocusLandingData() {
     );
 
     const sessions = await res.data;
-    var activeSession = sessions.find(
-      (session: any) => session.status === "ACTIVE",
-    );
 
     recentSessions.value = sessions.slice(0, 4);
 
@@ -163,7 +160,11 @@ onMounted(() => {
             </p>
           </div>
 
-          <button class="btn-ghost hero-action" type="button" @click="startNewSession">
+          <button
+            class="btn-ghost hero-action"
+            type="button"
+            @click="startNewSession"
+          >
             New Session
           </button>
         </div>
@@ -220,7 +221,11 @@ onMounted(() => {
       </section>
 
       <section class="focus-card compact-card">
-        <button class="section-toggle" type="button" @click="toggleRecentSessions">
+        <button
+          class="section-toggle"
+          type="button"
+          @click="toggleRecentSessions"
+        >
           <span>Recent Sessions</span>
           <span>{{ showRecentSessions ? "−" : "+" }}</span>
         </button>

@@ -9,10 +9,7 @@ import { useSubjectsStore } from "../store/subjectsStore";
 import AIFloatingChat from "../components/AIFloatingChat.vue";
 import CourseFileView from "./CourseFileView.vue";
 import FileOverview from "./FileOverview.vue";
-<<<<<<< HEAD
-import { useStore } from "../store/store";
 import type { Course } from "../types/General.types";
-=======
 
 type StudySession = {
   sessionId: number;
@@ -42,13 +39,11 @@ type Cell = {
   isSelected: boolean;
   key: string;
 };
->>>>>>> b31cd7d (extra css)
 
 const router = useRouter();
 const store = useStore();
 const filesStore = useFilesStore();
 const subjectsStore = useSubjectsStore();
-const store = useStore();
 
 // shows only a few items on dashboard
 const dashboardFiles = computed(() => filesStore.recentFiles.slice(0, 3));
@@ -167,6 +162,8 @@ function selectDay(d: Date) {
   selectedDate.value = new Date(d);
 }
 
+const userId = computed(() => store.userId);
+
 /* ---------- Data loading ---------- */
 async function loadDashboardData() {
   try {
@@ -174,8 +171,8 @@ async function loadDashboardData() {
     error.value = null;
 
     const [sessionsRes, plansRes] = await Promise.all([
-      fetch(`http://localhost:8080/api/study-sessions?userId=${userId}`),
-      fetch(`http://localhost:8080/api/plans?userId=${userId}`),
+      fetch(`http://localhost:8080/api/study-sessions?userId=${userId.value}`),
+      fetch(`http://localhost:8080/api/plans?userId=${userId.value}`),
     ]);
 
     if (!sessionsRes.ok) {
@@ -272,7 +269,6 @@ function openPlan(planId: number) {
   router.push(`/plans/${planId}`);
 }
 
-<<<<<<< HEAD
 const selectedCourse = ref<Course | null>();
 const showCourseContent = ref<boolean>(false);
 
@@ -284,14 +280,14 @@ function openCourseContent(course: Course) {
 function backToDashboard() {
   selectedCourse.value = null;
   showCourseContent.value = false;
-=======
+}
+
 function goToFiles() {
   router.push("/files");
 }
 
 function goToUploadFile() {
   router.push("/files");
->>>>>>> b31cd7d (extra css)
 }
 </script>
 
@@ -299,7 +295,7 @@ function goToUploadFile() {
   <main v-if="!showCourseContent" class="page dashboard-page">
     <h1 class="title">Dashboard</h1>
     <!-- Notification toast  -->
-    <div
+    <!-- <div
       v-if="notice"
       style="
         margin: 14px 0 20px;
@@ -313,7 +309,7 @@ function goToUploadFile() {
       "
     >
       {{ notice.message }}
-    </div>
+    </div> -->
     <div class="dash-layout">
       <!-- LEFT column -->
       <div class="left-col">
@@ -348,9 +344,7 @@ function goToUploadFile() {
             </button>
           </div>
 
-          <div v-if="plans.length === 0" class="empty">
-            No saved plans yet.
-          </div>
+          <div v-if="plans.length === 0" class="empty">No saved plans yet.</div>
 
           <div v-else class="simple-list">
             <article
@@ -391,18 +385,21 @@ function goToUploadFile() {
         </section>
 
         <section class="card dash-card">
-  <div class="card-head">
-    <h2 class="card-title">My Files</h2>
-    <div class="files-actions">
-      <button class="btn-ghost small" type="button" @click="goToFiles">
-        Go to Files
-      </button>
-      <button class="btn-primary small-primary" type="button" @click="goToUploadFile">
-        Upload File
-      </button>
-    </div>
-  </div>
-
+          <div class="card-head">
+            <h2 class="card-title">My Files</h2>
+            <div class="files-actions">
+              <button class="btn-ghost small" type="button" @click="goToFiles">
+                Go to Files
+              </button>
+              <button
+                class="btn-primary small-primary"
+                type="button"
+                @click="goToUploadFile"
+              >
+                Upload File
+              </button>
+            </div>
+          </div>
 
           <div class="files-overview-wrap">
             <FileOverview />

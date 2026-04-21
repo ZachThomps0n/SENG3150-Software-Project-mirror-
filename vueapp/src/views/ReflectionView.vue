@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import axios from "axios";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
-const route = useRoute();
+// const route = useRoute();
 
 const focusRating = ref(3);
 const energyLevel = ref("Medium");
@@ -16,7 +16,7 @@ const saving = ref(false);
 const success = ref<string | null>(null);
 const error = ref<string | null>(null);
 
-const sessionId = route.query.sessionId ? Number(route.query.sessionId) : null;
+// const sessionId = router.query.sessionId ? Number(router.query.sessionId) : null;
 
 function getStoredUserId(): number | null {
   const raw = localStorage.getItem("studybuddy_user");
@@ -117,7 +117,6 @@ async function saveReflection() {
 
             <span class="pill">{{ focusRating }}</span>
           </div>
-
 
           <div id="focusScale" class="focus-scale" aria-hidden="true">
             <span>1 = Very distracted</span>

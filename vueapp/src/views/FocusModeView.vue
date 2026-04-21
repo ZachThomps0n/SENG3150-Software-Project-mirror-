@@ -120,17 +120,17 @@ const mmss = computed(() => {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 });
 
-async function loadFocusStats() {
-  try {
-    const res = await axios.get(
-      `http://localhost:8080/api/focus/stats/${userID.value}`,
-    );
+// async function loadFocusStats() {
+//   try {
+//     const res = await axios.get(
+//       `http://localhost:8080/api/focus/stats/${userID.value}`,
+//     );
 
-    stats.value = await res.data;
-  } catch (err) {
-    console.error("Failed to load focus stats:", err);
-  }
-}
+//     stats.value = await res.data;
+//   } catch (err) {
+//     console.error("Failed to load focus stats:", err);
+//   }
+// }
 
 async function loadFocusSession() {
   try {
@@ -386,7 +386,7 @@ onBeforeUnmount(stopTimer);
           plan.
         </div>
 
-        <h3 class="upnext-title stats-title">Focus Stats</h3>
+        <!-- <h3 class="upnext-title stats-title">Focus Stats</h3>
         <div class="upnext">
           <div class="upnext-item">
             <div class="upnext-label">Sessions completed</div>
@@ -406,7 +406,7 @@ onBeforeUnmount(stopTimer);
               {{ Math.round(stats.averageFocusBlock) }} min
             </div>
           </div>
-        </div>
+        </div> -->
       </section>
 
       <aside class="focus-card session-card">
@@ -449,7 +449,7 @@ onBeforeUnmount(stopTimer);
             <div class="queue-status">
               <span v-if="activity.isCompleted">Completed</span>
               <span v-else-if="index === currentIndex">Current</span>
-              <span v-else>Upcoming</span>
+              <span v-else>Not Completed</span>
             </div>
           </li>
         </ul>
@@ -622,7 +622,9 @@ onBeforeUnmount(stopTimer);
   color: #0b3a8a;
   border: none;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -646,7 +648,9 @@ onBeforeUnmount(stopTimer);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.2);
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 .btn-ghost:hover:not(:disabled) {

@@ -49,6 +49,8 @@ const saving = ref(false);
 const error = ref<string | null>(null);
 const success = ref<string | null>(null);
 
+const session = ref<StudySession | null>(null);
+
 const title = ref("");
 const status = ref("ACTIVE");
 const activities = ref<SessionActivity[]>([]);
@@ -344,7 +346,12 @@ onMounted(async () => {
 
         <div class="field">
           <label>Total Time</label>
-          <input class="input" type="text" :value="`${totalMinutes} minutes`" readonly />
+          <input
+            class="input"
+            type="text"
+            :value="`${totalMinutes} minutes`"
+            readonly
+          />
           <p class="helper-text">
             This updates automatically as you add or remove activities.
           </p>
@@ -370,9 +377,7 @@ onMounted(async () => {
         <div class="step-badge">2</div>
 
         <h2 class="card-title">Add Activity</h2>
-        <p class="panel-subtitle">
-          Break your session into smaller tasks.
-        </p>
+        <p class="panel-subtitle">Break your session into smaller tasks.</p>
 
         <div class="field">
           <label>Activity Name</label>
@@ -426,7 +431,9 @@ onMounted(async () => {
             class="activity-item"
           >
             <div class="activity-main">
-              <div class="activity-name">{{ index + 1 }}. {{ block.activityName }}</div>
+              <div class="activity-name">
+                {{ index + 1 }}. {{ block.activityName }}
+              </div>
               <div class="activity-meta">{{ block.durationMinutes }} min</div>
               <div v-if="block.note" class="activity-note">
                 {{ block.note }}
@@ -434,8 +441,12 @@ onMounted(async () => {
             </div>
 
             <div class="activity-actions">
-              <button type="button" class="small-btn" @click="moveUp(index)">↑</button>
-              <button type="button" class="small-btn" @click="moveDown(index)">↓</button>
+              <button type="button" class="small-btn" @click="moveUp(index)">
+                ↑
+              </button>
+              <button type="button" class="small-btn" @click="moveDown(index)">
+                ↓
+              </button>
               <button
                 type="button"
                 class="small-btn danger"
@@ -726,7 +737,9 @@ label {
   padding: 8px 10px;
   cursor: pointer;
   font-weight: 800;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 .small-btn:hover {

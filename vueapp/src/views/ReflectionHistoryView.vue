@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import axios from "axios";
-import { ref, onMounted } from "vue";
+import { ref, onMounted, computed } from "vue";
 
 type ReflectionItem = {
   reflectionId: number;
@@ -114,6 +114,21 @@ async function loadReflections() {
     loading.value = false;
   }
 }
+
+const groupedReflections = computed(() => {
+  const groups: Record<string, ReflectionItem[]> = {};
+
+  reflections.value.forEach((item: ReflectionItem) => {
+    const key = formatMonthYear(item.createdAt);
+    if (!groups[key]) {
+      groups[key] = [];
+    }
+    groups[key].push(item);
+  });
+
+  return Object.entries(groups);
+});
+
 onMounted(loadReflections);
 </script>
 
@@ -135,7 +150,7 @@ onMounted(loadReflections);
       {{ error }}
     </section>
 
-    <section v-else-if="groupedReflections.length === 0" class="history-card">
+    <section v-else-if="reflections.length === 0" class="history-card">
       <p class="empty">No reflections saved yet.</p>
     </section>
 
@@ -152,17 +167,17 @@ onMounted(loadReflections);
           </span>
         </div>
 
-        <p><strong>Energy:</strong> {{ item.energyLevel }}</p>
+        <p><strong>Energy:</strong> {{ items.energyLevel }}</p>
         <p>
           <strong>What worked well:</strong>
-          {{ item.workedWell || "Not provided" }}
+          {{ items.workedWell || "Not provided" }}
         </p>
         <p>
           <strong>What to improve:</strong>
-          {{ item.improveNext || "Not provided" }}
+          {{ items.improveNext || "Not provided" }}
         </p>
-        <p><strong>Notes:</strong> {{ item.notes || "None" }}</p>
-      </article>
+        <p><strong>Notes:</strong> {{ items.notes || "None" }}</p>
+      </div>
     </section>
   </main>
 </template>

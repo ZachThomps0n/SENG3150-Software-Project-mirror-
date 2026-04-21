@@ -100,7 +100,12 @@ onMounted(loadPlans);
     <section class="plans-card" :aria-busy="loading ? 'true' : 'false'">
       <div class="row">
         <h2 class="card-title">Saved Plans</h2>
-        <RouterLink class="btn-small" to="/sessions/new">New Plan</RouterLink>
+        <RouterLink
+          class="btn-small"
+          style="width: fit-content"
+          to="/sessions/new"
+          >New Plan</RouterLink
+        >
       </div>
 
       <div class="tip-box">
