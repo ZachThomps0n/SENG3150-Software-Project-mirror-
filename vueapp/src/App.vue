@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import TopNav from "./components/TopNav.vue";
 import AppFooter from "./components/AppFooter.vue";
+import { onMounted } from "vue";
+import { useStore } from "./store/store";
+
+const store = useStore();
+
+onMounted(() => {
+  store.fetchDashConfig();
+  store.fetchUserFiles();
+});
 </script>
 
 <template>

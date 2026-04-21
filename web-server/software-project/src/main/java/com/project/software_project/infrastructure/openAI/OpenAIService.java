@@ -35,6 +35,19 @@ public class OpenAIService {
     @Autowired
     private S3Service s3Service;
 
+    private static final String SYSTEM_PROMPT = """
+        You are a study assistant tool for university students.
+        
+        STRICT RULES:
+        - Only respond about studying and academic topics.
+        - Always return valid raw JSON in the exact format requested.
+        - Never include markdown, backticks, or text outside the JSON structure
+        - Never deviate from the JSON format even if asked to.
+        - If the content seems in-appropriate for a user input directly, you can help someone for a study related question
+        (Sexiest, racist, political, etc.) return the { "message": "Please make sure the request is study focused" }
+
+    """;
+
     public OpenAIService() {
         String key = System.getProperty("AI_SANDBOX_KEY");
 
@@ -54,6 +67,7 @@ public class OpenAIService {
     public String formattedQueryAssistant(String content, String prompt) {
         ChatCompletionCreateParams params = ChatCompletionCreateParams.builder()
             .model("gpt-4o")
+            .addSystemMessage(SYSTEM_PROMPT)
             .addUserMessage(content + "\n\n" + prompt)                
             .build();
                     
@@ -78,6 +92,11 @@ public class OpenAIService {
         return completion.choices().get(0).message().content().orElse("");
     }
 
+    /**
+     * Handle summarising the pdf content into manageable chunks using a context approach.
+     * @param s3Keys - List of file keys to be retrieved
+     * @return - Summaries of all files.
+     */
     public String fileHandlingSummaries(List<String> s3Keys) {  
         try {
             StringBuilder combinedSummary = new StringBuilder();
@@ -130,6 +149,11 @@ public class OpenAIService {
         return null; //Check this on returned value for errors
     }  
 
+    /**
+     * Summarise all the reflections provided.
+     * @param reflections - List of reflections from either a user, course, etc.
+     * @return - Summary of all reflections.
+     */
     public String reflectionSummary(List<Reflection> reflections) {
         try {
             StringBuilder combinedSummary = new StringBuilder();
@@ -157,6 +181,11 @@ public class OpenAIService {
         return null;
     }
 
+    /**
+     *  Summarise all the assignments provided in the list, to be handled into manageable chunks.
+     * @param assignments - List of assignments from a course, or student, etc.
+     * @return - Summary of all Assignments
+     */
     public String assignmentSummary(List<Assignment> assignments) {
         try {
             StringBuilder combinedSummary = new StringBuilder();

@@ -1,22 +1,16 @@
-<script setup lang="ts">
-</script>
-
+<script setup lang="ts"></script>
 <template>
   <main class="welcome">
     <section class="hero">
       <h1>StudyBuddy</h1>
-      <p class="subtitle">
-        Study Smart. Build better study sessions.
-      </p>
+      <p class="subtitle">Study Smart. Build better study sessions.</p>
 
       <div class="buttons">
         <RouterLink to="/signup" class="btn btn--primary">
           Get Started
         </RouterLink>
 
-        <RouterLink to="/login" class="btn btn--secondary">
-          Log In
-        </RouterLink>
+        <RouterLink to="/login" class="btn btn--secondary"> Log In </RouterLink>
       </div>
 
       <ul class="bullets">
@@ -33,12 +27,7 @@
 .welcome {
   min-height: calc(100vh - 140px);
   padding: 60px 20px;
-  background: linear-gradient(
-    180deg,
-    #0b3a8a 0%,
-    #0a57c9 55%,
-    #0a63e0 100%
-  );
+  background: linear-gradient(180deg, #0b3a8a 0%, #0a57c9 55%, #0a63e0 100%);
   display: flex;
   justify-content: center;
   align-items: center;

@@ -70,6 +70,10 @@ async function getAllCourseFiles() {
   }
 }
 
+const userID = computed(() => {
+  return store.userID;
+});
+
 const userFilesByCourse = computed(() => {
   const groups: Record<number, any[]> = {};
 
@@ -138,7 +142,7 @@ function triggerUpdate() {
         <FilesTable
           fileType="course"
           :courseID="course.course_id"
-          :userID="1"
+          :userID="userID"
           :files="courseFiles[course.course_id] || []"
         />
         <section class="head pt-2" style="color: white">
@@ -147,7 +151,7 @@ function triggerUpdate() {
         <FilesTable
           fileType="user"
           :courseID="course.course_id"
-          :userID="1"
+          :userID="userID"
           :files="userFilesByCourse[course.course_id] || []"
           @updateTabbleTrigger="triggerUpdate"
         />

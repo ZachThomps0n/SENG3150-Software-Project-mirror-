@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { useRouter, useRoute } from "vue-router";
+import axios from "axios";
+import { ref } from "vue";
+import { useRouter } from "vue-router";
 
 const router = useRouter();
 const route = useRoute();
@@ -57,29 +58,19 @@ async function saveReflection() {
   }
 
   try {
-    saving.value = true;
-    error.value = null;
-    success.value = null;
+    const parameters = {
+      userId: userId,
+      focusRating: focusRating.value,
+      energyLevel: energyLevel.value,
+      workedWell: workedWell.value,
+      improveNext: improveNext.value,
+      notes: notes.value,
+    };
 
-    const res = await fetch("http://localhost:8080/api/reflections", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        userId,
-        sessionId,
-        focusRating: focusRating.value,
-        energyLevel: energyLevel.value,
-        workedWell: workedWell.value,
-        improveNext: improveNext.value,
-        notes: notes.value,
-      }),
-    });
-
-    if (!res.ok) {
-      throw new Error("Failed to save reflection.");
-    }
+    const res = await axios.post(
+      "http://localhost:8080/api/reflections",
+      parameters,
+    );
 
     success.value = "Reflection saved successfully.";
 
@@ -100,7 +91,8 @@ async function saveReflection() {
     <div class="page-header">
       <h1 class="page-title">Reflection</h1>
       <p class="page-subtitle">
-        Take a moment to reflect on your session. This helps improve future recommendations.
+        Take 1-2 minutes to reflect. This helps improve future session
+        suggestions.
       </p>
     </div>
 
@@ -195,7 +187,6 @@ async function saveReflection() {
         >
           View History
         </button>
-
         <button
           class="btn-ghost"
           type="button"

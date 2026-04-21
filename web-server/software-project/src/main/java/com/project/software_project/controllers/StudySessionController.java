@@ -2,7 +2,6 @@ package com.project.software_project.controllers;
 
 import java.util.List;
 
-import org.hibernate.annotations.Fetch;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -10,7 +9,6 @@ import org.springframework.web.bind.annotation.*;
 import com.project.software_project.dtos.StudySessionDto;
 import com.project.software_project.service.StudyPlanService;
 import com.project.software_project.service.StudySessionService;
-import com.project.software_project.service.StudyPlanService;
 
 import lombok.RequiredArgsConstructor;
 

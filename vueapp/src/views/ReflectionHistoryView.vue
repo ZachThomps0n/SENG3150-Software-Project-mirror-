@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import axios from "axios";
+import { ref, onMounted } from "vue";
 
 type ReflectionItem = {
   reflectionId: number;
@@ -101,21 +102,11 @@ async function loadReflections() {
   }
 
   try {
-    const res = await fetch(
+    const res = await axios.get(
       `http://localhost:8080/api/reflections/user/${userId}`,
     );
 
-    if (!res.ok) {
-      throw new Error("Failed to load reflections.");
-    }
-
-    const data: ReflectionItem[] = await res.json();
-
-    reflections.value = [...data].sort((a, b) => {
-      const dateA = parseSafeDate(a.createdAt)?.getTime() ?? 0;
-      const dateB = parseSafeDate(b.createdAt)?.getTime() ?? 0;
-      return dateB - dateA;
-    });
+    reflections.value = await res.data;
   } catch (err) {
     console.error(err);
     error.value = "Could not load reflection history.";
@@ -123,23 +114,6 @@ async function loadReflections() {
     loading.value = false;
   }
 }
-
-const groupedReflections = computed(() => {
-  const groups: Record<string, ReflectionItem[]> = {};
-
-  reflections.value.forEach((item) => {
-    const key = formatMonthYear(item.createdAt);
-
-    if (!groups[key]) {
-      groups[key] = [];
-    }
-
-    groups[key].push(item);
-  });
-
-  return Object.entries(groups);
-});
-
 onMounted(loadReflections);
 </script>
 
@@ -148,13 +122,14 @@ onMounted(loadReflections);
     <div class="page-header">
       <h1 class="page-title">Reflection History</h1>
       <p class="page-subtitle">
-        Review your past reflections and notice patterns in how you study best.
+        Review your previous reflections and identify patterns in your study
+        habits.
       </p>
     </div>
 
-    <section v-if="loading" class="history-card">
-      <p class="info">Loading reflections...</p>
-    </section>
+    <div v-if="loading" class="history-card">
+      <p>Loading reflections...</p>
+    </div>
 
     <section v-else-if="error" class="error">
       {{ error }}
@@ -177,54 +152,17 @@ onMounted(loadReflections);
           </span>
         </div>
 
-        <div class="history-list">
-          <article
-            v-for="item in items"
-            :key="item.reflectionId"
-            class="history-card"
-          >
-            <div class="reflection-top">
-              <div class="reflection-date-wrap">
-                <h3 class="reflection-date">
-                  {{ formatDate(item.createdAt) }}
-                  <span
-                    v-if="formatTime(item.createdAt)"
-                    class="reflection-time-inline"
-                  >
-                    · {{ formatTime(item.createdAt) }}
-                  </span>
-                </h3>
-              </div>
-
-              <span class="rating-pill">{{ item.focusRating }}/5</span>
-            </div>
-
-            <p class="focus-summary">{{ getFocusLabel(item.focusRating) }}</p>
-
-            <div class="reflection-grid">
-              <div class="detail-block">
-                <h4 class="detail-title">Energy</h4>
-                <p>{{ safeText(item.energyLevel, "Not provided") }}</p>
-              </div>
-
-              <div class="detail-block">
-                <h4 class="detail-title">What worked well</h4>
-                <p>{{ safeText(item.workedWell, "Not provided") }}</p>
-              </div>
-
-              <div class="detail-block">
-                <h4 class="detail-title">What to improve</h4>
-                <p>{{ safeText(item.improveNext, "Not provided") }}</p>
-              </div>
-
-              <div class="detail-block">
-                <h4 class="detail-title">Additional notes</h4>
-                <p>{{ safeText(item.notes, "None") }}</p>
-              </div>
-            </div>
-          </article>
-        </div>
-      </div>
+        <p><strong>Energy:</strong> {{ item.energyLevel }}</p>
+        <p>
+          <strong>What worked well:</strong>
+          {{ item.workedWell || "Not provided" }}
+        </p>
+        <p>
+          <strong>What to improve:</strong>
+          {{ item.improveNext || "Not provided" }}
+        </p>
+        <p><strong>Notes:</strong> {{ item.notes || "None" }}</p>
+      </article>
     </section>
   </main>
 </template>
@@ -324,47 +262,5 @@ onMounted(loadReflections);
   border: 1px solid rgba(255, 255, 255, 0.2);
   color: var(--white);
   font-weight: 900;
-}
-
-.focus-summary {
-  margin: 0 0 14px;
-  color: var(--text-on-blue);
-  font-weight: 700;
-}
-
-.reflection-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.detail-block {
-  padding: 14px;
-  border-radius: var(--radius-md);
-  background: rgba(0, 0, 0, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.detail-title {
-  margin: 0 0 6px;
-  font-size: 0.95rem;
-  font-weight: 800;
-  color: var(--white);
-}
-
-.detail-block p {
-  margin: 0;
-  color: var(--text-muted-on-blue);
-  line-height: 1.6;
-}
-
-@media (max-width: 800px) {
-  .reflection-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .month-title {
-    font-size: 1.6rem;
-  }
 }
 </style>

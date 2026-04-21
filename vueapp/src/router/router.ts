@@ -27,6 +27,7 @@ import FAQsView from "../views/FAQsView.vue";
 import CoursesView from "../views/CoursesView.vue";
 import SubjectsView from "../views/SubjectsView.vue";
 import SubjectDetailView from "../views/SubjectDetailView.vue";
+import { useStore } from "../store/store";
 
 const routes: Array<RouteRecordRaw> = [
   // public pages
@@ -162,18 +163,19 @@ function isAuthenticated() {
 }
 
 router.beforeEach((to, from, next) => {
-  const loggedIn = isAuthenticated();
+  const store = useStore();
+  const token = localStorage.getItem("token") as string | undefined;
+  const tokenExpired = store.isTokenExpired(token);
 
-  if (to.meta.requiresAuth && !loggedIn) {
-    localStorage.setItem(
-      "studybuddy_notice",
-      "Please log in to access this page.",
-    );
+  if (to.meta.requiresAuth && (!token || tokenExpired)) {
+    if (tokenExpired) {
+      store.logout();
+    }
     next("/login");
     return;
   }
-
-  if ((to.path === "/login" || to.path === "/signup") && loggedIn) {
+  const authPages = ["/login", "/signup", "welcome", "/"];
+  if (token && !tokenExpired && authPages.includes(to.path)) {
     next("/dashboard");
     return;
   }

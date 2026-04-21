@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import axios from "axios";
 import { useStore } from "../store/store";
 import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
@@ -29,7 +30,10 @@ type FocusStats = {
 const router = useRouter();
 const store = useStore();
 
-const userId = store.userID || 1;
+const server = store.server;
+const userId = computed(() => {
+  return store.userID;
+});
 
 const loading = ref(true);
 const error = ref<string | null>(null);
@@ -55,18 +59,14 @@ const hasResumeSession = computed(() => lastSessionId.value !== null);
 
 async function loadFocusLandingData() {
   try {
-    loading.value = true;
-    error.value = null;
-
-    const res = await fetch(
-      `http://localhost:8080/api/study-sessions?userId=${userId}`,
+    const res = await axios.get(
+      server + `/study-sessions?userId=${userId.value}`,
     );
 
-    if (!res.ok) {
-      throw new Error("Failed to load focus data.");
-    }
-
-    const sessions: StudySession[] = await res.json();
+    const sessions = await res.data;
+    var activeSession = sessions.find(
+      (session: any) => session.status === "ACTIVE",
+    );
 
     recentSessions.value = sessions.slice(0, 4);
 
@@ -83,17 +83,8 @@ async function loadFocusLandingData() {
       lastSessionTitle.value = "";
       lastSessionMinutes.value = 0;
     }
-
-    /*
-    const statsRes = await fetch(`http://localhost:8080/api/focus/stats/${userId}`);
-    if (statsRes.ok) {
-      stats.value = await statsRes.json();
-      statsLoaded.value = true;
-    }
-    */
-  } catch (err) {
-    console.error("Failed to load focus landing data:", err);
-    error.value = "Unable to load focus mode right now.";
+  } catch (error) {
+    console.error("Failed to load focus landing data:", error);
   } finally {
     loading.value = false;
   }

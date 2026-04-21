@@ -4,13 +4,16 @@ import { useRouter } from "vue-router";
 import { useStore } from "../store/store";
 import SuggestionsView from "./SuggestionsView.vue";
 import type { Course } from "../types/General.types";
+import axios from "axios";
 
 // This file handles the page where users can set up a new study session, either by generating AI suggestions or creating one manually.
 
 const router = useRouter();
 const store = useStore();
 
-const userId = ref<number>(store.userID);
+const userId = computed(() => {
+  return store.userID;
+});
 const course = ref<Course>();
 
 const generateSuggesstions = ref<boolean>(false);
@@ -30,27 +33,21 @@ async function createManualSession() {
   try {
     error.value = null;
 
-    const res = await fetch("http://localhost:8080/api/study-sessions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        userId: userId.value,
-        courseId: course.value?.course_id,
-        planId: null,
-        title: "New Session",
-        status: "ACTIVE",
-        totalMinutes: 60,
-      }),
-    });
+    const parameters = {
+      userId: userId.value,
+      courseId: course.value?.course_id,
+      planId: null,
+      title: "New Session",
+      status: "ACTIVE",
+      totalMinutes: 60,
+    };
 
-    if (!res.ok) {
-      const msg = await res.text();
-      throw new Error(msg || "Failed to create session.");
-    }
+    const res = await axios.post(
+      "http://localhost:8080/api/study-sessions",
+      parameters,
+    );
 
-    const created = await res.json();
+    const created = await res.data;
 
     router.push(`/sessions/${created.sessionId}/edit`);
   } catch (e: any) {

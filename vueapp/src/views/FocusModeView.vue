@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useStore } from "../store/store";
+import axios from "axios";
 
 /**
  * Focus Mode page
@@ -31,8 +33,11 @@ type SessionActivity = {
 
 const route = useRoute();
 const router = useRouter();
+const store = useStore();
 
-const userId = 1;
+const userID = computed(() => {
+  return store.userID;
+});
 const sessionId = Number(route.params.id);
 
 const loading = ref(true);
@@ -75,14 +80,20 @@ const totalActivities = computed(() => sortedActivities.value.length);
  * Total planned time for the whole session.
  */
 const totalMinutes = computed(() =>
-  sortedActivities.value.reduce((sum, activity) => sum + activity.durationMinutes, 0),
+  sortedActivities.value.reduce(
+    (sum, activity) => sum + activity.durationMinutes,
+    0,
+  ),
 );
 
 /**
  * Total time completed so far.
  */
 const completedMinutes = computed(() =>
-  completedActivities.value.reduce((sum, activity) => sum + activity.durationMinutes, 0),
+  completedActivities.value.reduce(
+    (sum, activity) => sum + activity.durationMinutes,
+    0,
+  ),
 );
 
 /**
@@ -109,43 +120,48 @@ const mmss = computed(() => {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 });
 
-/**
- * Loads the session and its activities.
- */
+async function loadFocusStats() {
+  try {
+    const res = await axios.get(
+      `http://localhost:8080/api/focus/stats/${userID.value}`,
+    );
+
+    stats.value = await res.data;
+  } catch (err) {
+    console.error("Failed to load focus stats:", err);
+  }
+}
+
 async function loadFocusSession() {
   try {
     loading.value = true;
     error.value = null;
 
-    const sessionRes = await fetch(
-      `http://localhost:8080/api/study-sessions/${sessionId}?userId=${userId}`,
+    const sessionRes = await axios.get(
+      `http://localhost:8080/api/study-sessions/${sessionId}?userId=${userID.value}`,
     );
 
-    if (!sessionRes.ok) {
-      throw new Error("Failed to load session.");
-    }
+    session.value = await sessionRes.data;
 
-    session.value = await sessionRes.json();
-
-    const activitiesRes = await fetch(
+    const activitiesRes = await axios.get(
       `http://localhost:8080/api/session-activities?sessionId=${sessionId}`,
     );
 
-    if (!activitiesRes.ok) {
-      throw new Error("Failed to load session activities.");
-    }
-
-    const activityData = await activitiesRes.json();
-
+    const activityData = await activitiesRes.data;
     activities.value = activityData
       .map((item: SessionActivity) => ({
         ...item,
         note: item.note ?? null,
       }))
-      .sort((a: SessionActivity, b: SessionActivity) => a.activityOrder - b.activityOrder);
+      .sort(
+        (a: SessionActivity, b: SessionActivity) =>
+          a.activityOrder - b.activityOrder,
+      );
 
     if (activities.value.length > 0) {
-      const firstIncompleteIndex = activities.value.findIndex((activity) => !activity.isCompleted);
+      const firstIncompleteIndex = activities.value.findIndex(
+        (activity) => !activity.isCompleted,
+      );
       currentIndex.value = firstIncompleteIndex >= 0 ? firstIncompleteIndex : 0;
       syncTimerToCurrentActivity();
     }
@@ -214,15 +230,12 @@ async function markCurrentActivityComplete() {
 
   const activityId = currentActivity.value.sessionActivityId;
 
-  const res = await fetch(
-    `http://localhost:8080/api/session-activities/${activityId}/complete`,
-    {
-      method: "POST",
-    },
-  );
-
-  if (!res.ok) {
-    throw new Error("Failed to mark activity complete.");
+  try {
+    const res = await axios.post(
+      `http://localhost:8080/api/session-activities/${activityId}/complete`,
+    );
+  } catch (err) {
+    error.value = "Failed to mark activity complete.";
   }
 
   currentActivity.value.isCompleted = true;
@@ -245,7 +258,9 @@ async function completeCurrentActivityAndContinue() {
   } catch (e: unknown) {
     stopTimer();
     error.value =
-      e instanceof Error ? e.message : "Failed to complete the current activity.";
+      e instanceof Error
+        ? e.message
+        : "Failed to complete the current activity.";
   }
 }
 
@@ -271,20 +286,18 @@ async function finishSession() {
     finishing.value = true;
     stopTimer();
 
-    const res = await fetch(
-      `http://localhost:8080/api/study-sessions/${sessionId}/complete?userId=${userId}`,
-      {
-        method: "POST",
-      },
-    );
-
-    if (!res.ok) {
-      throw new Error("Failed to complete session.");
+    try {
+      const res = await axios.post(
+        `http://localhost:8080/api/study-sessions/${sessionId}/complete?userId=${userID.value}`,
+      );
+    } catch (err) {
+      error.value = "Failed to complete session";
     }
 
     router.push(`/sessions/${sessionId}/summary`);
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : "Failed to complete session.";
+    error.value =
+      e instanceof Error ? e.message : "Failed to complete session.";
   } finally {
     finishing.value = false;
   }
@@ -321,7 +334,9 @@ onBeforeUnmount(stopTimer);
 
           <div class="cycle-box">
             <div class="subtle">Completed</div>
-            <div class="cycle-num">{{ completedCount }}/{{ totalActivities }}</div>
+            <div class="cycle-num">
+              {{ completedCount }}/{{ totalActivities }}
+            </div>
           </div>
         </div>
 
@@ -367,7 +382,30 @@ onBeforeUnmount(stopTimer);
 
         <div class="tip-box">
           <strong>Current block:</strong>
-          Complete this activity, then move to the next one in your session plan.
+          Complete this activity, then move to the next one in your session
+          plan.
+        </div>
+
+        <h3 class="upnext-title stats-title">Focus Stats</h3>
+        <div class="upnext">
+          <div class="upnext-item">
+            <div class="upnext-label">Sessions completed</div>
+            <div class="upnext-value">{{ stats.totalSessions }}</div>
+          </div>
+
+          <div class="upnext-item">
+            <div class="upnext-label">Total focus minutes</div>
+            <div class="upnext-value">
+              {{ Math.round(stats.totalFocusMinutes) }}
+            </div>
+          </div>
+
+          <div class="upnext-item">
+            <div class="upnext-label">Average focus block</div>
+            <div class="upnext-value">
+              {{ Math.round(stats.averageFocusBlock) }} min
+            </div>
+          </div>
         </div>
       </section>
 

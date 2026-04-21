@@ -7,48 +7,22 @@ import { useFilesStore } from "../store/filesStore";
 import { useSubjectsStore } from "../store/subjectsStore";
 
 import AIFloatingChat from "../components/AIFloatingChat.vue";
+import CourseFileView from "./CourseFileView.vue";
 import FileOverview from "./FileOverview.vue";
-
-/**
- * Dashboard page
- * Loads sessions and plans from the backend and shows a calendar-based overview of study activity.
- */
-
-type StudySession = {
-  sessionId: number;
-  planId?: number | null;
-  userId: number;
-  title: string;
-  status: string;
-  startedAt?: string | null;
-  completedAt?: string | null;
-  totalMinutes: number;
-};
-
-type StudyPlan = {
-  planId: number;
-  userId: number;
-  title: string;
-  goal?: string | null;
-  note?: string | null;
-  totalMinutes: number;
-  createdAt?: string | null;
-};
-
-type Cell = {
-  date: Date;
-  inMonth: boolean;
-  isToday: boolean;
-  isSelected: boolean;
-  key: string;
-};
+import { useStore } from "../store/store";
+import type { Course } from "../types/General.types";
 
 const router = useRouter();
 const store = useStore();
 const filesStore = useFilesStore();
 const subjectsStore = useSubjectsStore();
+const store = useStore();
 
-const userId = store.userID;
+// shows only a few items on dashboard
+const dashboardFiles = computed(() => filesStore.recentFiles.slice(0, 3));
+const dashboardCourses = computed(() => {
+  return store.dashConfig.courseList;
+});
 
 const loading = ref(true);
 const error = ref<string | null>(null);
@@ -267,21 +241,42 @@ function goToNewSession() {
 function openPlan(planId: number) {
   router.push(`/plans/${planId}`);
 }
+
+const selectedCourse = ref<Course | null>();
+const showCourseContent = ref<boolean>(false);
+
+function openCourseContent(course: Course) {
+  selectedCourse.value = course;
+  showCourseContent.value = true;
+}
+
+function backToDashboard() {
+  selectedCourse.value = null;
+  showCourseContent.value = false;
+}
 </script>
 
 <template>
-  <main class="page dashboard-page">
+  <main v-if="!showCourseContent" class="page dashboard-page">
     <h1 class="title">Dashboard</h1>
-
-    <div v-if="loading" class="info-box">
-      Loading dashboard...
+    <!-- Notification toast  -->
+    <div
+      v-if="notice"
+      style="
+        margin: 14px 0 20px;
+        padding: 14px 18px;
+        border-radius: 14px;
+        font-weight: 800;
+        max-width: 520px;
+        background: #22c55e;
+        color: white;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+      "
+    >
+      {{ notice.message }}
     </div>
-
-    <div v-else-if="error" class="error-box">
-      {{ error }}
-    </div>
-
-    <div v-else class="dash-layout">
+    <div class="dash-layout">
+      <!-- LEFT column -->
       <div class="left-col">
         <section class="card dash-card">
           <div class="card-head">
@@ -465,56 +460,40 @@ function openPlan(planId: number) {
           </div>
         </section>
 
+        <!-- My Courses (now shows subject names, links to dedicated pages) -->
         <section class="card dash-card">
           <div class="card-head">
-            <h2 class="card-title">Subjects</h2>
+            <h2 class="card-title">Courses</h2>
             <button
               class="link-pill"
               type="button"
-              @click="router.push('/subjects')"
+              @click="router.push('/files')"
             >
               View all
             </button>
           </div>
 
-          <div v-if="dashboardSubjects.length === 0" class="empty">
-            No subjects yet. Add your first subject in <strong>Subjects</strong>.
-            <div class="top-space">
-              <button
-                class="btn-ghost small"
-                type="button"
-                @click="router.push('/subjects')"
-              >
-                Go to Subjects
-              </button>
-            </div>
+          <div v-if="dashboardCourses.length === 0" class="empty">
+            No courses yet. Make sure you enrolled into course through Canvas
           </div>
 
           <div v-else class="subjects-grid">
             <div
-              v-for="s in dashboardSubjects"
-              :key="s.id"
+              v-for="s in dashboardCourses"
+              :key="s.course_id"
               class="subject-card"
             >
-              <h3>{{ s.name }}</h3>
               <div class="subject-actions">
+                <h5 class="pt-2" style="color: white">{{ s.course_code }}</h5>
                 <button
                   class="btn-ghost"
                   type="button"
-                  @click="router.push(`/subjects/${s.id}`)"
+                  @click="openCourseContent(s)"
                 >
-                  Open Subject
+                  Course Content
                 </button>
               </div>
             </div>
-
-            <button
-              class="btn-ghost small"
-              type="button"
-              @click="router.push('/subjects')"
-            >
-              Manage Subjects
-            </button>
           </div>
         </section>
       </div>
@@ -522,9 +501,33 @@ function openPlan(planId: number) {
 
     <AIFloatingChat />
   </main>
+  <div v-if="showCourseContent && selectedCourse != null">
+    <CourseFileView
+      :course="selectedCourse"
+      :update-table-trigger="true"
+      @back="backToDashboard()"
+    />
+  </div>
 </template>
 
 <style scoped>
+/* ---------- PAGE BACKGROUND ---------- */
+
+/* notification toast */
+.toast {
+  margin: 14px 0 20px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  font-weight: 800;
+  max-width: 520px;
+  width: fit-content;
+
+  background: #22c55e;
+  color: white;
+
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+}
+/* Title  */
 .title {
   margin: 0 0 22px;
   font-size: 40px;

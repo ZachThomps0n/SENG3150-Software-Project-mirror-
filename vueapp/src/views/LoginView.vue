@@ -1,14 +1,18 @@
 <
 <script setup lang="ts">
 import { useRouter } from "vue-router";
-import { ref, onMounted } from "vue";
+import { ref, onMounted, onBeforeMount } from "vue";
 import { useStore } from "../store/store";
+import axios from "axios";
+import type { User } from "../types/General.types";
 
 // This file handles the login page where users can sign in with Google to access their dashboard.
 
 const notice = ref("");
 const router = useRouter();
 const error = ref<string | null>(null);
+const store = useStore();
+const server = store.server;
 
 const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
 
@@ -75,46 +79,42 @@ onMounted(() => {
   waitForGoogleScript();
 });
 
-const store = useStore();
-
 async function handleGoogleCredentialResponse(response: any) {
   try {
     error.value = null;
-
-    const res = await fetch("http://localhost:8080/api/auth/google", {
-      method: "POST",
+    const payload = {
+      credential: response.credential,
+    };
+    const res = await axios.post(server + "/auth/google", payload, {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        credential: response.credential,
-      }),
     });
 
-    if (!res.ok) {
-      throw new Error("Google login failed.");
-    }
-
-    const data = await res.json();
-
-    localStorage.setItem(
-      "dashboard_notice",
-      JSON.stringify({
-        type: "success",
-        message: data.message,
-      }),
-    );
+    const data = await res.data;
 
     localStorage.setItem("studybuddy_user", JSON.stringify(data));
+    localStorage.setItem("token", data.token);
 
     window.dispatchEvent(new Event("storage"));
 
     store.setUserId(data.userId);
-    store.fetchUserFiles();
+    store.setUserToken(data.token);
+
+    await store.fetchDashConfig();
+    await store.fetchUserFiles();
+
     router.push("/dashboard");
-  } catch (err) {
-    error.value = "Unable to sign in with Google right now.";
-    console.error(err);
+  } catch (err: any) {
+    if (err.response?.status === 401 || err.response?.status === 403) {
+      localStorage.removeItem("studybuddy_user");
+      store.userToken = "";
+      error.value = "Session expired. Please sign in again.";
+    } else {
+      error.value =
+        "Failed to login, please try again. \n If this continues contact support.";
+      console.error(err);
+    }
   }
 }
 </script>

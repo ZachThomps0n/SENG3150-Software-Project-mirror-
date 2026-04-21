@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useStore } from "../store/store";
+import axios from "axios";
 
 // Session edit page
 // Lets users update session details, add activities, reorder them,
@@ -37,8 +38,11 @@ const route = useRoute();
 const router = useRouter();
 const store = useStore();
 
-const userId = store.userID || 1;
-const sessionId = ref<number | null>(null);
+const userId = computed(() => {
+  return store.userID;
+});
+
+const sessionId = ref<number>();
 
 const loading = ref(true);
 const saving = ref(false);
@@ -73,29 +77,22 @@ async function loadSession() {
     error.value = null;
     success.value = null;
 
-    const sessionRes = await fetch(
-      `http://localhost:8080/api/study-sessions/${sessionId.value}?userId=${userId}`,
+    const sessionRes = await axios.get(
+      `http://localhost:8080/api/study-sessions/${sessionId.value}?userId=${userId.value}`,
     );
 
-    if (!sessionRes.ok) {
-      throw new Error("Failed to load session.");
-    }
+    const sessionData: StudySession = await sessionRes.data;
+    session.value = sessionData;
 
-    const sessionData: StudySession = await sessionRes.json();
     title.value = sessionData.title;
     status.value = sessionData.status;
 
-    const activitiesRes = await fetch(
+    const activitiesRes = await axios.get(
       `http://localhost:8080/api/session-activities?sessionId=${sessionId.value}`,
     );
 
-    if (!activitiesRes.ok) {
-      throw new Error("Failed to load session activities.");
-    }
-
-    const activityData = await activitiesRes.json();
-
-    if (activities.value.length === 0) {
+    const activityData = await activitiesRes.data;
+    if (activities.value.length == 0) {
       activities.value = activityData.map((item: SessionActivity) => ({
         ...item,
         note: item.note ?? null,
@@ -116,26 +113,18 @@ async function saveSession() {
     error.value = null;
     success.value = null;
 
-    const res = await fetch(
-      `http://localhost:8080/api/study-sessions/${sessionId.value}`,
-      {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          sessionId: sessionId.value,
-          userId,
-          title: title.value.trim(),
-          status: status.value,
-          totalMinutes: totalMinutes.value,
-        }),
-      },
-    );
+    const parameters = {
+      sessionId: sessionId.value,
+      userId: userId.value,
+      title: title.value,
+      status: status.value,
+      totalMinutes: totalMinutes.value,
+    };
 
-    if (!res.ok) {
-      throw new Error("Failed to update session.");
-    }
+    const res = await axios.put(
+      `http://localhost:8080/api/study-sessions/${sessionId.value}`,
+      parameters,
+    );
 
     success.value = "Session saved.";
   } catch (e: unknown) {
@@ -152,16 +141,9 @@ async function saveAsPlan() {
     error.value = null;
     success.value = null;
 
-    const res = await fetch(
-      `http://localhost:8080/api/study-sessions/${sessionId.value}/save-as-plan?userId=${userId}`,
-      {
-        method: "POST",
-      },
+    const res = await axios.post(
+      `http://localhost:8080/api/study-sessions/${sessionId.value}/save-as-plan?userId=${userId.value}`,
     );
-
-    if (!res.ok) {
-      throw new Error("Failed to save as plan.");
-    }
 
     success.value = "Plan saved successfully.";
   } catch (e: unknown) {
@@ -190,27 +172,21 @@ async function addActivity() {
         ? Math.max(...activities.value.map((a) => a.activityOrder)) + 1
         : 1;
 
-    const res = await fetch("http://localhost:8080/api/session-activities", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        sessionId: sessionId.value,
-        activityName: newActivityName.value.trim(),
-        durationMinutes: newActivityMinutes.value,
-        activityOrder: nextOrder,
-        note: newActivityNote.value.trim() || null,
-        isCompleted: false,
-      }),
-    });
+    const parameters = {
+      sessionId: sessionId.value,
+      activityName: newActivityName.value.trim(),
+      durationMinutes: newActivityMinutes.value,
+      activityOrder: nextOrder,
+      note: newActivityNote.value || null,
+      isCompleted: false,
+    };
 
-    if (!res.ok) {
-      throw new Error("Failed to add activity.");
-    }
+    const res = await axios.post(
+      "http://localhost:8080/api/session-activities",
+      parameters,
+    );
 
-    const saved: SessionActivity = await res.json();
-
+    const saved: SessionActivity = await res.data;
     activities.value.push({
       ...saved,
       note: saved.note ?? null,
@@ -233,16 +209,9 @@ async function removeActivity(id: number) {
     error.value = null;
     success.value = null;
 
-    const res = await fetch(
+    const res = await axios.delete(
       `http://localhost:8080/api/session-activities/${id}`,
-      {
-        method: "DELETE",
-      },
     );
-
-    if (!res.ok) {
-      throw new Error("Failed to remove activity.");
-    }
 
     activities.value = activities.value.filter(
       (a) => a.sessionActivityId !== id,
@@ -255,21 +224,18 @@ async function removeActivity(id: number) {
 }
 
 async function saveSessionSilently() {
-  if (!sessionId.value) return;
+  const parameters = {
+    sessionId: sessionId.value,
+    userId: userId.value,
+    title: title.value,
+    status: status.value,
+    totalMinutes: totalMinutes.value,
+  };
 
-  await fetch(`http://localhost:8080/api/study-sessions/${sessionId.value}`, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      sessionId: sessionId.value,
-      userId,
-      title: title.value.trim(),
-      status: status.value,
-      totalMinutes: totalMinutes.value,
-    }),
-  });
+  axios.put(
+    `http://localhost:8080/api/study-sessions/${sessionId.value}`,
+    parameters,
+  );
 }
 
 function moveUp(index: number) {
@@ -320,7 +286,7 @@ onMounted(async () => {
     activities.value = props.sessionActivities;
   }
 
-  if (props.sessionId) {
+  if (props.sessionId != undefined) {
     sessionId.value = props.sessionId;
   } else if (route.params.id) {
     sessionId.value = Number(route.params.id);

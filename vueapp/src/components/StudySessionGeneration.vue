@@ -58,16 +58,6 @@ const userId = computed(() => {
   return store.userID;
 });
 
-// watch(
-//   userCourses,
-//   (courses) => {
-//     if (courses.length > 0 && !localCourse.value) {
-//       localCourse.value = props.localCourse;
-//     }
-//   },
-//   { immediate: true },
-// );
-
 const suggestion = ref<PlanItem[]>([]);
 const generated = ref<Boolean>(false);
 const loading = ref<Boolean>(false);

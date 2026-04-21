@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import axios from "axios";
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
+import { useStore } from "../store/store";
 
 // This file handles the profile page where users can view their account information, see some basic stats about their study sessions and reflections, and log out.
 
@@ -27,6 +29,7 @@ type StudySession = {
 
 const rawUser = localStorage.getItem("studybuddy_user");
 const storedUser: StoredUser = rawUser ? JSON.parse(rawUser) : {};
+const store = useStore();
 
 const reflectionsLogged = ref(0);
 const sessionsCompleted = ref(0);
@@ -55,15 +58,11 @@ async function loadReflectionCount() {
   if (!storedUser.userId) return;
 
   try {
-    const res = await fetch(
+    const res = await axios.get(
       `http://localhost:8080/api/reflections/user/${storedUser.userId}`,
     );
 
-    if (!res.ok) {
-      throw new Error("Failed to load reflections.");
-    }
-
-    const data = await res.json();
+    const data = await res.data;
     reflectionsLogged.value = Array.isArray(data) ? data.length : 0;
   } catch (err) {
     console.error("Could not load reflection count:", err);
@@ -75,15 +74,11 @@ async function loadSessionCount() {
   if (!storedUser.userId) return;
 
   try {
-    const res = await fetch(
+    const res = await axios.get(
       `http://localhost:8080/api/study-sessions?userId=${storedUser.userId}`,
     );
 
-    if (!res.ok) {
-      throw new Error("Failed to load sessions.");
-    }
-
-    const data: StudySession[] = await res.json();
+    const data: StudySession[] = await res.data;
 
     sessionsCompleted.value = Array.isArray(data)
       ? data.filter((session) => session.status === "COMPLETED").length
@@ -99,7 +94,7 @@ function goToSettings() {
 }
 
 function logout() {
-  localStorage.removeItem("studybuddy_user");
+  store.logout;
   localStorage.removeItem("studybuddy_notice");
   localStorage.removeItem("dashboard_notice");
   router.push("/");
@@ -141,9 +136,7 @@ onMounted(() => {
         <button class="secondary-btn" @click="goToSettings">
           Account Settings
         </button>
-        <button class="danger-btn" @click="logout">
-          Log Out
-        </button>
+        <button class="danger-btn" @click="logout">Log Out</button>
       </div>
     </section>
   </main>
@@ -156,7 +149,6 @@ onMounted(() => {
   padding: 60px 20px;
   color: white;
 }
-
 
 .profile-header {
   display: flex;

@@ -59,6 +59,10 @@ public class CanvasSyncing {
     @Autowired
     private S3Service s3Service;
 
+    /**
+     * Sync all the file information to do with this course.
+     * @param course - Targeted course to be synced
+     */
     @Async("fileSyncExecutor")
     public void syncCanvasFiles(Course course) {        
         List<CanvasFilesDto> incomingCourseContent = canvasService.ListCourseFiles(course.getCourse_id().toString());
@@ -130,6 +134,10 @@ public class CanvasSyncing {
         }
     }
 
+    /**
+     * Sync all the assignment information to do with this course.
+     * @param course - Targeted course to be synced
+     */
     @Async("fileSyncExecutor")
     public void syncCanvasAssignments(Course course) {
         List<CanvasAssessmentsDto> incomingAssignments = canvasService.ListCourseAssessments(course.getCourse_id().toString());
@@ -162,7 +170,10 @@ public class CanvasSyncing {
         }
     }
 
-    //To do: Sprint 4
+    /**
+     * Sync all the enrollment information to do with this course.
+     * @param course - Targeted course to be synced
+     */
     @Async("fileSyncExecutor")
     public void syncCanvasEnrollments(Course course) {
         List<CanvasEnrollmentDto> incomingEnrollments = canvasService.ListCourseEnrollments(course.getCourse_id().toString());
@@ -192,6 +203,8 @@ public class CanvasSyncing {
             a.setCourse(course);
             a.setType(incoming.getType());
             //Could potentially add a MVP Hack to automatically make everyone an active user.
+            //but this reflects what it should actually look like if no other enrollment options are 
+            //available.
             if(incoming.getEnrollment_state().equalsIgnoreCase("active")) {
                 a.setCurrentlyEnrolled(true);
             } else {
