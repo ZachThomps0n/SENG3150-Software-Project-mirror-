@@ -176,17 +176,20 @@ function triggerUpdate() {
   flex-wrap: wrap;
   margin-bottom: 16px;
 }
+
 .title {
   margin: 0;
   font-size: 28px;
   font-weight: 900;
   color: #fff;
 }
+
 .sub {
   margin: 6px 0 0;
-  color: #fff;
+  color: rgba(255, 255, 255, 0.85);
 }
 
+/* ---------- Actions ---------- */
 .actions {
   display: flex;
   gap: 10px;
@@ -194,91 +197,107 @@ function triggerUpdate() {
   align-items: center;
 }
 
+/* ---------- Select ---------- */
 .select {
   display: grid;
   gap: 6px;
   font-size: 12px;
   color: #fff;
 }
+
 select {
   height: 38px;
   border-radius: 12px;
-  border: 1px solid rgba(15, 23, 42, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   padding: 0 12px;
-  background: #fff;
-  color: #0f172a;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
   font-weight: 700;
 }
 
+/* ---------- Upload Button ---------- */
 .uploadBtn {
   height: 38px;
   display: inline-flex;
   align-items: center;
   padding: 0 14px;
   border-radius: 12px;
-  background: #1d4ed8;
-  color: #fff;
+  background: #ffffff;
+  color: #0b3a8a;
   font-weight: 800;
   cursor: pointer;
 }
+
 .uploadBtn input {
   display: none;
 }
 
+/* ---------- Card ---------- */
 .card {
-  background: rgba(255, 255, 255, 0.75);
-  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(10px);
   border-radius: 16px;
-  padding: 10px;
 }
 
+/* ---------- Empty ---------- */
 .empty {
   padding: 18px;
-  color: #475569;
+  color: rgba(255, 255, 255, 0.8);
   font-weight: 600;
 }
 
+/* ---------- List ---------- */
 .list {
   display: grid;
   gap: 8px;
 }
 
+/* ---------- File Row ---------- */
 .row {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 12px;
+  padding: 12px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   flex-wrap: wrap;
+  color: #fff;
 }
 
+/* ---------- Text ---------- */
 .meta {
   min-width: 280px;
 }
+
 .name {
   font-weight: 900;
-  color: #0f172a;
+  color: #fff;
 }
+
 .info {
   margin-top: 4px;
-  color: #64748b;
+  color: rgba(255, 255, 255, 0.75);
   font-size: 12px;
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
 }
 
+/* ---------- Input ---------- */
 .renameInput {
   width: min(520px, 70vw);
   height: 36px;
   border-radius: 12px;
-  border: 1px solid rgba(15, 23, 42, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   padding: 0 12px;
   font-weight: 800;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
 }
 
+/* ---------- Buttons ---------- */
 .btns {
   display: flex;
   gap: 8px;
@@ -290,23 +309,31 @@ select {
   height: 36px;
   padding: 0 12px;
   border-radius: 12px;
-  border: 1px solid rgba(15, 23, 42, 0.12);
-  background: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
   font-weight: 800;
   cursor: pointer;
 }
+
+.btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
 .btn.ghost {
   background: transparent;
 }
+
 .btn.danger {
-  border-color: rgba(185, 28, 28, 0.25);
-  color: #b91c1c;
-  background: rgba(185, 28, 28, 0.06);
+  border-color: rgba(185, 28, 28, 0.4);
+  color: #fecaca;
+  background: rgba(185, 28, 28, 0.2);
 }
 
+/* ---------- Footer note ---------- */
 .note {
   margin-top: 12px;
-  color: #fff;
+  color: rgba(255, 255, 255, 0.8);
   font-size: 13px;
 }
 </style>

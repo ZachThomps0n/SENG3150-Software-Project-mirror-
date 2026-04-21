@@ -9,8 +9,40 @@ import { useSubjectsStore } from "../store/subjectsStore";
 import AIFloatingChat from "../components/AIFloatingChat.vue";
 import CourseFileView from "./CourseFileView.vue";
 import FileOverview from "./FileOverview.vue";
+<<<<<<< HEAD
 import { useStore } from "../store/store";
 import type { Course } from "../types/General.types";
+=======
+
+type StudySession = {
+  sessionId: number;
+  planId?: number | null;
+  userId: number;
+  title: string;
+  status: string;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  totalMinutes: number;
+};
+
+type StudyPlan = {
+  planId: number;
+  userId: number;
+  title: string;
+  goal?: string | null;
+  note?: string | null;
+  totalMinutes: number;
+  createdAt?: string | null;
+};
+
+type Cell = {
+  date: Date;
+  inMonth: boolean;
+  isToday: boolean;
+  isSelected: boolean;
+  key: string;
+};
+>>>>>>> b31cd7d (extra css)
 
 const router = useRouter();
 const store = useStore();
@@ -30,7 +62,6 @@ const error = ref<string | null>(null);
 const sessions = ref<StudySession[]>([]);
 const plans = ref<StudyPlan[]>([]);
 
-const dashboardFiles = computed(() => filesStore.recentFiles.slice(0, 3));
 const dashboardSubjects = computed(() => subjectsStore.subjects.slice(0, 2));
 
 /* ---------- Calendar state ---------- */
@@ -66,10 +97,6 @@ function dateKey(d: Date) {
   return `${y}-${m}-${day}`;
 }
 
-/**
- * Converts a session timestamp into the same key format used by the calendar.
- * Uses startedAt first, then completedAt as a fallback.
- */
 function sessionDateKey(session: StudySession) {
   const raw = session.startedAt ?? session.completedAt;
   if (!raw) return null;
@@ -163,7 +190,8 @@ async function loadDashboardData() {
     plans.value = await plansRes.json();
   } catch (err) {
     console.error("Failed to load dashboard data:", err);
-    error.value = err instanceof Error ? err.message : "Failed to load dashboard.";
+    error.value =
+      err instanceof Error ? err.message : "Failed to load dashboard.";
   } finally {
     loading.value = false;
   }
@@ -177,7 +205,9 @@ onMounted(() => {
 const selectedKey = computed(() => dateKey(selectedDate.value));
 
 const selectedDaySessions = computed(() =>
-  sessions.value.filter((session) => sessionDateKey(session) === selectedKey.value),
+  sessions.value.filter(
+    (session) => sessionDateKey(session) === selectedKey.value,
+  ),
 );
 
 const selectedDayStats = computed(() => {
@@ -242,6 +272,7 @@ function openPlan(planId: number) {
   router.push(`/plans/${planId}`);
 }
 
+<<<<<<< HEAD
 const selectedCourse = ref<Course | null>();
 const showCourseContent = ref<boolean>(false);
 
@@ -253,6 +284,14 @@ function openCourseContent(course: Course) {
 function backToDashboard() {
   selectedCourse.value = null;
   showCourseContent.value = false;
+=======
+function goToFiles() {
+  router.push("/files");
+}
+
+function goToUploadFile() {
+  router.push("/files");
+>>>>>>> b31cd7d (extra css)
 }
 </script>
 
@@ -279,15 +318,19 @@ function backToDashboard() {
       <!-- LEFT column -->
       <div class="left-col">
         <section class="card dash-card">
-          <div class="card-head">
-            <div>
+          <div class="session-hero">
+            <div class="session-hero__content">
               <h2 class="card-title">Start a New Session</h2>
               <p class="card-subtitle">
                 Create a study session and launch Focus Mode when ready.
               </p>
             </div>
 
-            <button class="btn-primary hero-btn" type="button" @click="goToNewSession">
+            <button
+              class="btn-primary hero-btn"
+              type="button"
+              @click="goToNewSession"
+            >
               New Session
             </button>
           </div>
@@ -334,37 +377,34 @@ function backToDashboard() {
         <section class="card dash-card">
           <h2 class="card-title">Selected Day</h2>
           <p class="muted"><strong>Date:</strong> {{ selectedLabel }}</p>
-          <p class="muted"><strong>Sessions:</strong> {{ selectedDayStats.count }}</p>
           <p class="muted">
-            <strong>Total planned time:</strong> {{ selectedDayStats.totalMinutes }} min
+            <strong>Sessions:</strong> {{ selectedDayStats.count }}
           </p>
           <p class="muted">
-            <strong>Completed sessions:</strong> {{ selectedDayStats.completedCount }}
+            <strong>Total planned time:</strong>
+            {{ selectedDayStats.totalMinutes }} min
+          </p>
+          <p class="muted">
+            <strong>Completed sessions:</strong>
+            {{ selectedDayStats.completedCount }}
           </p>
         </section>
 
-        <section class="card dash-card files-card">
-          <div class="card-head">
-            <h2 class="card-title">My Files</h2>
-            <div class="files-actions">
-              <button
-                class="btn-ghost small"
-                type="button"
-                @click="router.push('/files')"
-              >
-                Go to Files
-              </button>
-              <button
-                class="btn-primary small-primary"
-                type="button"
-                @click="router.push('/files')"
-              >
-                Upload File
-              </button>
-            </div>
-          </div>
+        <section class="card dash-card">
+  <div class="card-head">
+    <h2 class="card-title">My Files</h2>
+    <div class="files-actions">
+      <button class="btn-ghost small" type="button" @click="goToFiles">
+        Go to Files
+      </button>
+      <button class="btn-primary small-primary" type="button" @click="goToUploadFile">
+        Upload File
+      </button>
+    </div>
+  </div>
 
-          <div class="files-shell">
+
+          <div class="files-overview-wrap">
             <FileOverview />
           </div>
         </section>
@@ -397,7 +437,11 @@ function backToDashboard() {
               </button>
             </div>
 
-            <button class="btn-primary addBtn" type="button" @click="goToNewSession">
+            <button
+              class="btn-primary addBtn"
+              type="button"
+              @click="goToNewSession"
+            >
               + New Session
             </button>
           </div>
@@ -562,6 +606,7 @@ function backToDashboard() {
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-radius: 18px;
   padding: 18px;
   color: #fff;
@@ -579,18 +624,31 @@ function backToDashboard() {
   color: rgba(255, 255, 255, 0.9);
 }
 
-.card-head {
+.session-hero {
   display: flex;
-  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+
+.session-hero__content {
+  flex: 1;
+  min-width: 0;
 }
 
 .hero-btn {
-  white-space: nowrap;
+  margin-left: auto;
+  flex: 0 0 auto;
   min-width: 170px;
+  white-space: nowrap;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
 }
 
 .btn-primary {
@@ -725,6 +783,7 @@ function backToDashboard() {
 .addBtn {
   white-space: nowrap;
   padding: 10px 14px;
+  flex: 0 0 auto;
 }
 
 .calendar-header {
@@ -848,42 +907,48 @@ function backToDashboard() {
   gap: 10px;
 }
 
-.files-card {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
 .files-actions {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
 }
 
-.files-shell {
-  padding: 14px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+.files-overview-wrap {
+  margin-top: 8px;
 }
 
-@media (max-width: 700px) {
+/* Makes the inside FileOverview use this card only, not another nested card look */
+.files-overview-wrap :deep(.files-card),
+.files-overview-wrap :deep(.card),
+.files-overview-wrap :deep(.files-shell) {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+@media (max-width: 900px) {
+  .session-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hero-btn {
+    margin-left: 0;
+    width: 100%;
+  }
+
   .calendar-top {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .card-head {
-    align-items: stretch;
-  }
-
-  .hero-btn,
   .addBtn {
     width: 100%;
   }
 
-  .files-actions {
-    width: 100%;
+  .card-head {
+    flex-wrap: wrap;
   }
 }
 </style>

@@ -162,36 +162,145 @@ async function deleteFile(file: Content) {
   cursor: pointer;
 }
 
-.table-striped {
-  --bs-table-striped-bg: #faf8f8;
-  --bs-table-bg: #ffffff;
+/* Outer wrapper */
+.card {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 16px !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  overflow: hidden;
+  box-shadow: none !important;
 }
 
+/* Table base */
 .table {
+  margin: 0;
   border-radius: 14px;
+  overflow: hidden;
+  --bs-table-bg: transparent;
+  --bs-table-color: #ffffff;
+  --bs-table-border-color: rgba(255, 255, 255, 0.12);
+  --bs-table-striped-bg: rgba(255, 255, 255, 0.04);
+  --bs-table-striped-color: #ffffff;
+  --bs-table-hover-bg: rgba(255, 255, 255, 0.08);
+  --bs-table-hover-color: #ffffff;
+  --bs-table-active-bg: rgba(255, 255, 255, 0.1);
+  --bs-table-active-color: #ffffff;
 }
 
+/* Header */
+thead,
+.bg-light {
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+thead th {
+  color: rgba(255, 255, 255, 0.72) !important;
+  font-size: 12px;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: none !important;
+  padding-top: 14px !important;
+  padding-bottom: 14px !important;
+}
+
+/* Body rows */
+tbody tr {
+  background: transparent !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background 0.2s ease;
+}
+
+tbody tr:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+tbody td {
+  background: transparent !important;
+  border: none !important;
+  color: rgba(255, 255, 255, 0.84) !important;
+  vertical-align: middle;
+}
+
+/* Text overrides for Bootstrap utility classes */
+.text-dark,
+.fw-semibold.text-dark {
+  color: #ffffff !important;
+}
+
+.text-muted,
+.text-secondary {
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+
+.small {
+  color: rgba(255, 255, 255, 0.76) !important;
+}
+
+/* File icon */
+.bi-file-earmark-text {
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
+/* Pagination row */
+.row {
+  margin: 0 !important;
+  padding: 12px 14px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: transparent;
+}
+
+.col,
+.col-6 {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* Pager buttons */
 .btn-primary {
   background: #ffffff;
   color: #1e3a8a;
   border: none;
-  border-radius: 10px;
+  border-radius: 999px;
   padding: 10px 14px;
   font-weight: 800;
   cursor: pointer;
+  min-width: 42px;
+  transition: background 0.2s ease, transform 0.2s ease;
 }
 
 .btn-primary:hover {
   background: #e5e7eb;
+  transform: translateY(-1px);
 }
 
+/* Action icons */
 .action-icon {
   width: 18px;
   height: 18px;
   cursor: pointer;
-  transition: opacity 0.2s;
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
+
 .action-icon:hover {
   opacity: 0.7;
+  transform: scale(1.05);
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+  thead th {
+    font-size: 11px;
+  }
+
+  tbody td {
+    font-size: 13px;
+  }
+
+  .btn-primary {
+    padding: 9px 13px;
+  }
 }
 </style>

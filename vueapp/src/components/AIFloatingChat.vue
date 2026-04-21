@@ -75,126 +75,120 @@ async function sendAiPrompt() {
 </script>
 
 <template>
-  <!-- FLOATING AI BUTTON -->
   <button class="ai-launcher" @click="toggleAi" aria-label="Open AI chat">
-    <span class="ai-avatar">AI</span>
-    <span class="ai-plus">{{ aiOpen ? "x" : "+" }}</span>
-  </button>
+  <span class="ai-avatar">AI</span>
+</button>
 
-  <!-- FLOATING CHAT -->
-  <section v-if="aiOpen" class="ai-chat-window">
-    <div class="ai-chat-header">
-      <div>
-        <h3>Buddy</h3>
-        <p>Guided study support</p>
-      </div>
-      <button class="close-btn" @click="toggleAi">x</button>
+<section v-if="aiOpen" class="ai-chat-window">
+  <div class="ai-chat-header">
+    <div>
+      <h3>Buddy</h3>
+      <p>Guided study support</p>
     </div>
+  </div>
 
-    <p class="ai-rule">
-      StudyBuddy AI helps with revision, planning, reflection, and hints. It
-      does not complete assessed work.
-    </p>
+  <p class="ai-rule">
+    StudyBuddy AI helps with revision, planning, reflection, and hints. It
+    does not complete assessed work.
+  </p>
 
-    <div class="mode-grid">
-      <button class="mode-btn" @click="chooseMode('Explain a topic')">
-        Explain
-      </button>
-      <!-- <button class="mode-btn" @click="chooseMode('Quiz me')">Quiz me</button> -->
-      <button class="mode-btn" @click="chooseMode('Help me revise')">
-        Revise
-      </button>
-      <button class="mode-btn" @click="chooseMode('Give me hints')">
-        Hints
-      </button>
-      <!-- <button class="mode-btn" @click="chooseMode('Reflect with me')">
-        Reflect
-      </button> -->
-      <button class="mode-btn" @click="chooseMode('Summarise notes')">
-        Summarise
-      </button>
+  <div class="mode-grid">
+    <button class="mode-btn" @click="chooseMode('Explain a topic')">
+      Explain
+    </button>
+    <button class="mode-btn" @click="chooseMode('Help me revise')">
+      Revise
+    </button>
+    <button class="mode-btn" @click="chooseMode('Give me hints')">
+      Hints
+    </button>
+    <button class="mode-btn" @click="chooseMode('Summarise notes')">
+      Summarise
+    </button>
+  </div>
+
+  <div class="chat-box">
+    <div
+      v-for="(msg, index) in aiMessages"
+      :key="index"
+      class="chat-msg"
+      :class="msg.role"
+    >
+      {{ msg.text }}
     </div>
+  </div>
 
-    <div class="chat-box">
-      <div
-        v-for="(msg, index) in aiMessages"
-        :key="index"
-        class="chat-msg"
-        :class="msg.role"
-      >
-        {{ msg.text }}
-      </div>
-    </div>
-
-    <div class="chat-input">
-      <input
-        v-model="aiInput"
-        type="text"
-        placeholder="Enter topic or study question..."
-        @keyup.enter="sendAiPrompt"
-      />
-      <button class="btn-primary" @click="sendAiPrompt">Send</button>
-    </div>
-  </section>
+  <div class="chat-input">
+    <input
+      v-model="aiInput"
+      type="text"
+      placeholder="Enter topic or study question..."
+      @keyup.enter="sendAiPrompt"
+    />
+    <button class="send-btn" @click="sendAiPrompt">Send</button>
+  </div>
+</section>
 </template>
 
 <style scoped>
-/* floating launcher */
 .ai-launcher {
   position: fixed;
-  right: 22px;
-  bottom: 22px;
-  width: 68px;
-  height: 68px;
+  right: 28px;
+  bottom: 28px;
+  width: 76px;
+  height: 76px;
   border: none;
   border-radius: 999px;
-  background: linear-gradient(180deg, #1d4ed8, #1e40af);
+
+  /* brighter + contrast */
+  background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+
   color: #fff;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+  font-weight: 900;
+  font-size: 18px;
+
+  box-shadow: 
+    0 18px 40px rgba(0, 0, 0, 0.35),
+    0 0 0 4px rgba(255, 255, 255, 0.15); /* glow ring */
+
   cursor: pointer;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
   z-index: 1200;
+
+  transition: all 0.2s ease;
+}
+
+.ai-launcher:hover {
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 
+    0 22px 50px rgba(0, 0, 0, 0.4),
+    0 0 0 6px rgba(255, 255, 255, 0.2);
 }
 
 .ai-avatar {
-  font-size: 14px;
-  font-weight: 900;
-  letter-spacing: 0.5px;
-}
-
-.ai-plus {
-  position: absolute;
-  right: 8px;
-  bottom: 6px;
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  background: #fff;
-  color: #1d4ed8;
   font-size: 18px;
   font-weight: 900;
-  display: grid;
-  place-items: center;
-  line-height: 1;
+  letter-spacing: 1px;
 }
-
-/* floating chat window */
 .ai-chat-window {
   position: fixed;
   right: 22px;
   bottom: 102px;
-  width: min(380px, calc(100vw - 32px));
+  width: min(400px, calc(100vw - 32px));
   max-height: 75vh;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 18px;
-  background: rgba(15, 23, 42, 0.94);
+  gap: 14px;
+  padding: 18px;
+  border-radius: 20px;
+  background: rgba(10, 25, 74, 0.96);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   z-index: 1199;
 }
 
@@ -208,27 +202,55 @@ async function sendAiPrompt() {
 .ai-chat-header h3 {
   margin: 0;
   color: #fff;
-  font-size: 20px;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
 }
 
 .ai-chat-header p {
   margin: 4px 0 0;
-  font-size: 12px;
-  opacity: 0.8;
-  color: #fff;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.78);
+  font-weight: 700;
 }
 
 .ai-rule {
   margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  opacity: 0.9;
+  font-size: 13px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .mode-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 10px;
+}
+
+.mode-btn {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.mode-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
+}
+
+.mode-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
 .chat-box {
@@ -240,35 +262,102 @@ async function sendAiPrompt() {
 }
 
 .chat-msg {
-  padding: 10px 12px;
-  border-radius: 12px;
-  line-height: 1.45;
+  padding: 12px 14px;
+  border-radius: 14px;
+  line-height: 1.5;
   font-size: 14px;
+  word-break: break-word;
 }
 
 .chat-msg.assistant {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
 }
 
 .chat-msg.user {
-  background: rgba(29, 78, 216, 0.35);
+  background: rgba(29, 78, 216, 0.45);
+  color: #fff;
 }
 
 .chat-input {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 8px;
+  gap: 10px;
+  align-items: center;
+}
+
+.chat-input input {
+  min-width: 0;
+  height: 48px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  padding: 0 14px;
+  font-size: 15px;
+  outline: none;
+}
+
+.chat-input input::placeholder {
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.chat-input input:focus {
+  border-color: rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.send-btn {
+  height: 48px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1d4ed8;
+  font-weight: 900;
+  font-size: 15px;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease;
+}
+
+.send-btn:hover {
+  background: rgba(255, 255, 255, 0.92);
+  transform: translateY(-1px);
+}
+
+.send-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
 @media (max-width: 640px) {
   .ai-launcher {
     right: 16px;
     bottom: 16px;
+    width: 62px;
+    height: 62px;
   }
 
   .ai-chat-window {
     right: 16px;
-    bottom: 94px;
+    bottom: 88px;
+    width: calc(100vw - 24px);
+    max-height: 72vh;
+    padding: 16px;
+  }
+
+  .mode-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .chat-input {
+    grid-template-columns: 1fr;
+  }
+
+  .send-btn {
+    width: 100%;
   }
 }
 </style>
