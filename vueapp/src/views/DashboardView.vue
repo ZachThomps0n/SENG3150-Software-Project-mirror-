@@ -505,7 +505,7 @@ function backToDashboard() {
               class="subject-card"
             >
               <div class="subject-actions">
-                <h3 class="pt-2">{{ s.course_code }}</h3>
+                <h5 class="pt-2" style="color: white">{{ s.course_code }}</h5>
                 <button
                   class="btn-ghost"
                   type="button"
