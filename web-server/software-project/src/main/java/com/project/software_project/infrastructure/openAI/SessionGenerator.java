@@ -1,6 +1,7 @@
 package com.project.software_project.infrastructure.openAI;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 import org.slf4j.Logger;
@@ -79,12 +80,16 @@ public class SessionGenerator {
             userContent.stream().map(UserContent::getS3Key)
         ).toList();
 
-        
-        //AI response cleaning preparing for JSON format through objectMapper
-        String fileSummaries = openAIService.fileHandlingSummaries(s3Keys);
-        String reflectionSummaries = openAIService.reflectionSummary(reflection);
+        //Apply CompletableFutures to resolve long generation time (Performance increase)
+        CompletableFuture<String> fileFuture = CompletableFuture.supplyAsync(() -> openAIService.fileHandlingSummaries(s3Keys));
+        CompletableFuture<String> reflectionFuture = CompletableFuture.supplyAsync(() -> openAIService.reflectionSummary(reflection));
+        CompletableFuture<String> assignmentFuture = CompletableFuture.supplyAsync(() -> openAIService.assignmentSummary(courseAssignments).replace("%", "%%"));
 
-        String assignmentSummaries = openAIService.assignmentSummary(courseAssignments).replace("%", "%%");
+
+        //AI response cleaning preparing for JSON format through objectMapper
+        String fileSummaries = fileFuture.join();
+        String reflectionSummaries = reflectionFuture.join();
+        String assignmentSummaries = assignmentFuture.join();
 
         String prompt = """
             You are a study assistant tool helping a student plan their study session.
