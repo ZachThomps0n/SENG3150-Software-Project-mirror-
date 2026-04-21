@@ -10,6 +10,7 @@ import AIFloatingChat from "../components/AIFloatingChat.vue";
 import CourseFileView from "./CourseFileView.vue";
 import FileOverview from "./FileOverview.vue";
 import type { Course } from "../types/General.types";
+import axios from "axios";
 
 type StudySession = {
   sessionId: number;
@@ -170,21 +171,15 @@ async function loadDashboardData() {
     loading.value = true;
     error.value = null;
 
-    const [sessionsRes, plansRes] = await Promise.all([
-      fetch(`http://localhost:8080/api/study-sessions?userId=${userId.value}`),
-      fetch(`http://localhost:8080/api/plans?userId=${userId.value}`),
-    ]);
+    const sessionsRes = await axios.get(
+      `http://localhost:8080/api/study-sessions?userId=${userId.value}`,
+    );
+    const plansRes = await axios.get(
+      `http://localhost:8080/api/plans?userId=${userId.value}`,
+    );
 
-    if (!sessionsRes.ok) {
-      throw new Error("Failed to load sessions.");
-    }
-
-    if (!plansRes.ok) {
-      throw new Error("Failed to load plans.");
-    }
-
-    sessions.value = await sessionsRes.json();
-    plans.value = await plansRes.json();
+    sessions.value = await sessionsRes.data;
+    plans.value = await plansRes.data;
   } catch (err) {
     console.error("Failed to load dashboard data:", err);
     error.value =

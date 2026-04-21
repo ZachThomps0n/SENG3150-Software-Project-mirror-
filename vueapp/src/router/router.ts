@@ -158,10 +158,6 @@ const routes: Array<RouteRecordRaw> = [
 
 const router = createRouter({ history: createWebHistory(), routes });
 
-function isAuthenticated() {
-  return !!localStorage.getItem("studybuddy_user");
-}
-
 router.beforeEach((to, from, next) => {
   const store = useStore();
   const token = localStorage.getItem("token") as string | undefined;

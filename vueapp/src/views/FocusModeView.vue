@@ -385,28 +385,6 @@ onBeforeUnmount(stopTimer);
           Complete this activity, then move to the next one in your session
           plan.
         </div>
-
-        <!-- <h3 class="upnext-title stats-title">Focus Stats</h3>
-        <div class="upnext">
-          <div class="upnext-item">
-            <div class="upnext-label">Sessions completed</div>
-            <div class="upnext-value">{{ stats.totalSessions }}</div>
-          </div>
-
-          <div class="upnext-item">
-            <div class="upnext-label">Total focus minutes</div>
-            <div class="upnext-value">
-              {{ Math.round(stats.totalFocusMinutes) }}
-            </div>
-          </div>
-
-          <div class="upnext-item">
-            <div class="upnext-label">Average focus block</div>
-            <div class="upnext-value">
-              {{ Math.round(stats.averageFocusBlock) }} min
-            </div>
-          </div>
-        </div> -->
       </section>
 
       <aside class="focus-card session-card">
