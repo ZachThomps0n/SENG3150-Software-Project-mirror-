@@ -25,6 +25,9 @@ const loading = ref(true);
 const error = ref<string | null>(null);
 const plans = ref<StudyPlan[]>([]);
 
+/**
+ * Loads all saved plans for the current user.
+ */
 async function loadPlans() {
   try {
     loading.value = true;
@@ -44,6 +47,9 @@ async function loadPlans() {
   }
 }
 
+/**
+ * Starts a new study session from the selected plan.
+ */
 async function startPlan(planId: number) {
   try {
     error.value = null;
@@ -62,6 +68,9 @@ async function startPlan(planId: number) {
   }
 }
 
+/**
+ * Deletes the selected plan from the user's saved plans.
+ */
 async function deletePlan(planId: number) {
   try {
     error.value = null;
@@ -83,10 +92,12 @@ onMounted(loadPlans);
   <main class="page plans-page">
     <div class="plans-header">
       <h1 class="page-title">Plans</h1>
-      <p class="page-subtitle">Saved plans you can reuse and edit anytime.</p>
+      <p class="page-subtitle">
+        Reusable plans for sessions you want to run again.
+      </p>
     </div>
 
-    <section class="plans-card">
+    <section class="plans-card" :aria-busy="loading ? 'true' : 'false'">
       <div class="row">
         <h2 class="card-title">Saved Plans</h2>
         <RouterLink class="btn-small" to="/sessions/new">New Plan</RouterLink>
@@ -99,7 +110,7 @@ onMounted(loadPlans);
 
       <div v-if="loading" class="info">Loading plans...</div>
 
-      <div v-else-if="error" class="error">
+      <div v-else-if="error" class="error" role="alert">
         {{ error }}
       </div>
 
@@ -114,7 +125,7 @@ onMounted(loadPlans);
             <RouterLink class="link" :to="`/plans/${plan.planId}`">
               {{ plan.title }}
             </RouterLink>
-            <span class="muted">{{ plan.totalMinutes }} mins</span>
+            <span class="muted">{{ plan.totalMinutes }} min</span>
           </div>
 
           <div class="plan-actions">
@@ -163,6 +174,7 @@ onMounted(loadPlans);
   margin: 0;
   color: rgba(255, 255, 255, 0.86);
   font-size: 16px;
+  max-width: 42rem;
 }
 
 .plans-card {
@@ -206,6 +218,7 @@ onMounted(loadPlans);
 .empty {
   color: #ffffff;
   font-weight: 700;
+  line-height: 1.5;
 }
 
 .error {
@@ -214,6 +227,7 @@ onMounted(loadPlans);
   border: 1px solid rgba(254, 202, 202, 0.35);
   padding: 12px 14px;
   border-radius: 12px;
+  line-height: 1.5;
 }
 
 .list {
@@ -239,6 +253,7 @@ onMounted(loadPlans);
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .plan-actions {
@@ -264,59 +279,35 @@ onMounted(loadPlans);
 }
 
 .btn-small,
-.btn-ghost,
 .btn-danger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
-  font-weight: 900;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.btn-small {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 9px 14px;
+  padding: 10px 14px;
   font-size: 14px;
   font-weight: 900;
   border-radius: 999px;
   text-decoration: none;
   cursor: pointer;
-  background: #ffffff;
-  color: #0b3a8a;
-  width: auto;
-  flex: 0 0 auto;
   white-space: nowrap;
-  border: none;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease,
+    border-color 0.15s ease;
 }
 
-@media (max-width: 700px) {
-  .row {
-    flex-wrap: wrap;
-    align-items: flex-start;
-  }
+.btn-small {
+  background: #ffffff;
+  color: #0b3a8a;
+  border: none;
 }
 
 .btn-small:hover {
   background: rgba(255, 255, 255, 0.92);
-}
-
-.btn-ghost {
-  padding: 10px 14px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
 }
 
 .btn-danger {
-  padding: 10px 14px;
   background: rgba(239, 68, 68, 0.18);
   color: #ffffff;
   border: 1px solid rgba(239, 68, 68, 0.32);
@@ -324,9 +315,20 @@ onMounted(loadPlans);
 
 .btn-danger:hover {
   background: rgba(239, 68, 68, 0.28);
+  transform: translateY(-1px);
 }
 
-.small {
-  font-size: 14px;
+.link:focus-visible,
+.btn-small:focus-visible,
+.btn-danger:focus-visible {
+  outline: 3px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  .row {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
 }
 </style>

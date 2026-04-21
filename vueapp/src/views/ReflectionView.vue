@@ -4,6 +4,7 @@ import { ref } from "vue";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
+const route = useRoute();
 
 const focusRating = ref(3);
 const energyLevel = ref("Medium");
@@ -11,19 +12,48 @@ const workedWell = ref("");
 const improveNext = ref("");
 const notes = ref("");
 
+const saving = ref(false);
+const success = ref<string | null>(null);
+const error = ref<string | null>(null);
+
+const sessionId = route.query.sessionId ? Number(route.query.sessionId) : null;
+
 function getStoredUserId(): number | null {
   const raw = localStorage.getItem("studybuddy_user");
   if (!raw) return null;
 
-  const user = JSON.parse(raw);
-  return user.userId ?? null;
+  try {
+    const user = JSON.parse(raw);
+    return user.userId ?? null;
+  } catch {
+    return null;
+  }
 }
+
+function getFocusLabel(value: number): string {
+  switch (value) {
+    case 1:
+      return "Very distracted";
+    case 2:
+      return "Mostly distracted";
+    case 3:
+      return "Moderately focused";
+    case 4:
+      return "Focused";
+    case 5:
+      return "Highly focused";
+    default:
+      return "";
+  }
+}
+
+const focusDescription = computed(() => getFocusLabel(focusRating.value));
 
 async function saveReflection() {
   const userId = getStoredUserId();
 
   if (!userId) {
-    alert("No logged-in user found.");
+    error.value = "No logged-in user found.";
     return;
   }
 
@@ -42,17 +72,23 @@ async function saveReflection() {
       parameters,
     );
 
-    alert("Reflection saved successfully.");
-  } catch (error) {
-    console.error(error);
-    alert("Could not save reflection.");
+    success.value = "Reflection saved successfully.";
+
+    setTimeout(() => {
+      router.push("/dashboard");
+    }, 1200);
+  } catch (err) {
+    console.error(err);
+    error.value = "Could not save reflection.";
+  } finally {
+    saving.value = false;
   }
 }
 </script>
 
 <template>
   <main class="page reflection-page">
-    <div class="reflection-header">
+    <div class="page-header">
       <h1 class="page-title">Reflection</h1>
       <p class="page-subtitle">
         Take 1-2 minutes to reflect. This helps improve future session
@@ -64,16 +100,38 @@ async function saveReflection() {
       <h2 class="card-title">How did your session go?</h2>
 
       <div class="field">
-        <label>Focus quality (1-5)</label>
-        <div class="range-row">
-          <input type="range" min="1" max="5" v-model="focusRating" />
-          <span class="pill">{{ focusRating }}</span>
+        <label for="focusRange">Focus quality (1–5)</label>
+
+        <div class="focus-box">
+          <div class="range-row">
+            <input
+              id="focusRange"
+              v-model="focusRating"
+              class="focus-range"
+              type="range"
+              min="1"
+              max="5"
+              step="1"
+              aria-describedby="focusHelp focusScale"
+            />
+
+            <span class="pill">{{ focusRating }}</span>
+          </div>
+
+
+          <div id="focusScale" class="focus-scale" aria-hidden="true">
+            <span>1 = Very distracted</span>
+            <span>2 = Mostly distracted</span>
+            <span>3 = Moderate</span>
+            <span>4 = Focused</span>
+            <span>5 = Highly focused</span>
+          </div>
         </div>
       </div>
 
       <div class="field">
-        <label>Energy level</label>
-        <select v-model="energyLevel" class="input">
+        <label for="energy">Energy level</label>
+        <select id="energy" v-model="energyLevel" class="input">
           <option>Low</option>
           <option>Medium</option>
           <option>High</option>
@@ -81,33 +139,44 @@ async function saveReflection() {
       </div>
 
       <div class="field">
-        <label>What worked well?</label>
+        <label for="workedWell">What worked well?</label>
         <textarea
+          id="workedWell"
           v-model="workedWell"
           class="textarea"
-          rows="3"
-          placeholder="e.g. Practice questions first helped me focus"
-        ></textarea>
+          rows="4"
+          placeholder="e.g. Starting with practice questions helped me focus"
+        />
       </div>
 
       <div class="field">
-        <label>What will you change next time?</label>
+        <label for="improveNext">What will you change next time?</label>
         <textarea
+          id="improveNext"
           v-model="improveNext"
           class="textarea"
-          rows="3"
-          placeholder="e.g. Shorter blocks and more breaks"
-        ></textarea>
+          rows="4"
+          placeholder="e.g. Use shorter focus blocks"
+        />
       </div>
 
       <div class="field">
-        <label>Notes (optional)</label>
+        <label for="notes">Additional notes (optional)</label>
         <textarea
+          id="notes"
           v-model="notes"
           class="textarea"
           rows="4"
           placeholder="Anything else you want to remember"
-        ></textarea>
+        />
+      </div>
+
+      <div v-if="error" class="error" role="alert">
+        {{ error }}
+      </div>
+
+      <div v-if="success" class="success" role="status">
+        {{ success }}
       </div>
 
       <div class="actions">
@@ -125,8 +194,14 @@ async function saveReflection() {
         >
           Cancel
         </button>
-        <button class="btn-primary" type="button" @click="saveReflection">
-          Save Reflection
+
+        <button
+          class="btn-primary"
+          type="button"
+          :disabled="saving"
+          @click="saveReflection"
+        >
+          {{ saving ? "Saving..." : "Save Reflection" }}
         </button>
       </div>
     </section>
@@ -135,127 +210,119 @@ async function saveReflection() {
 
 <style scoped>
 .reflection-page {
-  min-height: calc(100vh - 140px);
-  padding-top: 24px;
-  padding-bottom: 40px;
-  color: #ffffff;
+  color: var(--white);
 }
 
-.reflection-header {
-  margin-bottom: 20px;
-}
-
-.page-title {
-  margin: 0 0 8px;
-  color: #ffffff;
-  font-size: 44px;
-  font-weight: 900;
-  letter-spacing: -0.02em;
-}
-
-.page-subtitle {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.86);
-  font-size: 16px;
-}
-
+/* Card */
 .reflection-card {
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border-radius: 18px;
   padding: 24px;
 }
 
-.card-title {
-  margin: 0 0 16px;
-  color: #ffffff;
-  font-size: 24px;
-  font-weight: 900;
-}
-
+/* FIELD SPACING (MAIN FIX) */
 .field {
-  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 24px;
 }
 
-label {
-  display: block;
+.field label {
+  font-size: 15px;
   font-weight: 800;
-  margin-bottom: 8px;
-  color: #ffffff;
+  color: var(--white);
 }
 
+/* Inputs */
+.textarea,
 .input,
-.textarea {
-  width: 100%;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(0, 0, 0, 0.12);
-  color: #ffffff;
-  outline: none;
+select {
+  margin-top: 4px;
 }
 
-.input::placeholder,
-.textarea::placeholder {
-  color: rgba(255, 255, 255, 0.6);
+/* Focus section */
+.focus-box {
+  margin-top: 6px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .range-row {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-bottom: 14px;
 }
 
-.range-row input[type="range"] {
+.focus-range {
   width: 100%;
 }
 
+/* Number pill */
 .pill {
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  min-height: 36px;
   padding: 6px 10px;
   border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--white);
   font-weight: 900;
-  min-width: 40px;
+}
+
+/* Focus scale (key) */
+.focus-scale {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.focus-scale span {
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted-on-blue);
+  font-size: 0.8rem;
+  line-height: 1.4;
   text-align: center;
 }
 
+/* Messages */
+.success {
+  margin-top: 12px;
+  color: #bbf7d0;
+  font-weight: 700;
+}
+
+.error {
+  margin-top: 12px;
+  color: #fca5a5;
+  font-weight: 700;
+}
+
+/* Buttons */
 .actions {
   display: flex;
-  justify-content: flex-end;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
-  margin-top: 18px;
+  margin-top: 24px;
 }
 
-.btn-primary {
-  background: #ffffff;
-  color: #0b3a8a;
-  border: none;
-  padding: 12px 18px;
-  border-radius: 999px;
-  font-weight: 900;
-  cursor: pointer;
-}
-
-.btn-primary:hover {
-  background: rgba(255, 255, 255, 0.92);
-}
-
-.btn-ghost {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  padding: 12px 18px;
-  border-radius: 999px;
-  font-weight: 900;
-  cursor: pointer;
-}
-
-.btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.2);
+/* Responsive */
+@media (max-width: 800px) {
+  .focus-scale {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

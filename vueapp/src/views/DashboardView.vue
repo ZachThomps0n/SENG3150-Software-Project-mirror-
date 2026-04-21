@@ -2,17 +2,50 @@
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
-// File and store stuff:  stores for files + subjects are imported here to show recent items on dashboard. Later, we can move this logic to a separate "dashboardStore" if it gets too complex.
-
+import { useStore } from "../store/store";
 import { useFilesStore } from "../store/filesStore";
 import { useSubjectsStore } from "../store/subjectsStore";
+
 import AIFloatingChat from "../components/AIFloatingChat.vue";
 import CourseFileView from "./CourseFileView.vue";
 import FileOverview from "./FileOverview.vue";
+<<<<<<< HEAD
 import { useStore } from "../store/store";
 import type { Course } from "../types/General.types";
+=======
+
+type StudySession = {
+  sessionId: number;
+  planId?: number | null;
+  userId: number;
+  title: string;
+  status: string;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  totalMinutes: number;
+};
+
+type StudyPlan = {
+  planId: number;
+  userId: number;
+  title: string;
+  goal?: string | null;
+  note?: string | null;
+  totalMinutes: number;
+  createdAt?: string | null;
+};
+
+type Cell = {
+  date: Date;
+  inMonth: boolean;
+  isToday: boolean;
+  isSelected: boolean;
+  key: string;
+};
+>>>>>>> b31cd7d (extra css)
 
 const router = useRouter();
+const store = useStore();
 const filesStore = useFilesStore();
 const subjectsStore = useSubjectsStore();
 const store = useStore();
@@ -23,24 +56,17 @@ const dashboardCourses = computed(() => {
   return store.dashConfig.courseList;
 });
 
-const notice = ref<{ type: string; message: string } | null>(null);
+const loading = ref(true);
+const error = ref<string | null>(null);
 
-onMounted(() => {
-  const raw = localStorage.getItem("studybuddy_notice");
-  if (raw) {
-    notice.value = JSON.parse(raw);
-    localStorage.removeItem("studybuddy_notice");
+const sessions = ref<StudySession[]>([]);
+const plans = ref<StudyPlan[]>([]);
 
-    setTimeout(() => {
-      notice.value = null;
-    }, 900);
-  }
-});
+const dashboardSubjects = computed(() => subjectsStore.subjects.slice(0, 2));
 
-/* -------- Calendar state -------- */
+/* ---------- Calendar state ---------- */
 const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-// Month being viewed (first day of month)
 const currentMonth = ref(new Date());
 currentMonth.value = new Date(
   currentMonth.value.getFullYear(),
@@ -48,10 +74,8 @@ currentMonth.value = new Date(
   1,
 );
 
-// Selected date defaults to today
 const selectedDate = ref(new Date());
 
-// Helpers
 function isSameDay(a: Date, b: Date) {
   return (
     a.getFullYear() === b.getFullYear() &&
@@ -59,35 +83,36 @@ function isSameDay(a: Date, b: Date) {
     a.getDate() === b.getDate()
   );
 }
+
 function addDays(base: Date, days: number) {
   const d = new Date(base);
   d.setDate(d.getDate() + days);
   return d;
 }
+
 function dateKey(d: Date) {
-  // Stable key: YYYY-MM-DD in local time
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 }
 
-/* -------- Calendar labels -------- */
-const monthLabel = computed(() =>
-  new Intl.DateTimeFormat(undefined, { month: "long" }).format(
-    currentMonth.value,
-  ),
-);
-const yearLabel = computed(() => currentMonth.value.getFullYear());
+function sessionDateKey(session: StudySession) {
+  const raw = session.startedAt ?? session.completedAt;
+  if (!raw) return null;
 
-/* -------- Calendar grid -------- */
-type Cell = {
-  date: Date;
-  inMonth: boolean;
-  isToday: boolean;
-  isSelected: boolean;
-  key: string;
-};
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return null;
+
+  return dateKey(d);
+}
+
+const monthYearLabel = computed(() =>
+  new Intl.DateTimeFormat(undefined, {
+    month: "long",
+    year: "numeric",
+  }).format(currentMonth.value),
+);
 
 const calendarCells = computed<Cell[]>(() => {
   const firstOfMonth = new Date(
@@ -96,7 +121,6 @@ const calendarCells = computed<Cell[]>(() => {
     1,
   );
 
-  // JS getDay(): Sun=0..Sat=6 → convert to Mon=0..Sun=6
   const jsDay = firstOfMonth.getDay();
   const mondayIndex = (jsDay + 6) % 7;
 
@@ -104,6 +128,7 @@ const calendarCells = computed<Cell[]>(() => {
   const today = new Date();
 
   const cells: Cell[] = [];
+
   for (let i = 0; i < 42; i++) {
     const d = addDays(gridStart, i);
     const inMonth =
@@ -118,6 +143,7 @@ const calendarCells = computed<Cell[]>(() => {
       key: dateKey(d),
     });
   }
+
   return cells;
 });
 
@@ -128,6 +154,7 @@ function prevMonth() {
     1,
   );
 }
+
 function nextMonth() {
   currentMonth.value = new Date(
     currentMonth.value.getFullYear(),
@@ -135,63 +162,72 @@ function nextMonth() {
     1,
   );
 }
+
 function selectDay(d: Date) {
   selectedDate.value = new Date(d);
 }
 
-/* -------- Sessions (in-memory for now) -------- */
-type Session = {
-  id: string;
-  dateKey: string; // YYYY-MM-DD
-  title: string;
-  focusMinutes: number;
-  breakMinutes: number;
-  cycles: number;
-};
+/* ---------- Data loading ---------- */
+async function loadDashboardData() {
+  try {
+    loading.value = true;
+    error.value = null;
 
-const sessions = ref<Session[]>([
-  {
-    id: "s1",
-    dateKey: dateKey(new Date()),
-    title: "COMP2230 Practice Questions",
-    focusMinutes: 25,
-    breakMinutes: 5,
-    cycles: 4,
-  },
-  {
-    id: "s2",
-    dateKey: dateKey(new Date()),
-    title: "Assignment Prep",
-    focusMinutes: 50,
-    breakMinutes: 10,
-    cycles: 2,
-  },
-]);
+    const [sessionsRes, plansRes] = await Promise.all([
+      fetch(`http://localhost:8080/api/study-sessions?userId=${userId}`),
+      fetch(`http://localhost:8080/api/plans?userId=${userId}`),
+    ]);
 
-/* Selected day sessions + stats */
+    if (!sessionsRes.ok) {
+      throw new Error("Failed to load sessions.");
+    }
+
+    if (!plansRes.ok) {
+      throw new Error("Failed to load plans.");
+    }
+
+    sessions.value = await sessionsRes.json();
+    plans.value = await plansRes.json();
+  } catch (err) {
+    console.error("Failed to load dashboard data:", err);
+    error.value =
+      err instanceof Error ? err.message : "Failed to load dashboard.";
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(() => {
+  loadDashboardData();
+});
+
+/* ---------- Selected day ---------- */
 const selectedKey = computed(() => dateKey(selectedDate.value));
 
 const selectedDaySessions = computed(() =>
-  sessions.value.filter((s) => s.dateKey === selectedKey.value),
+  sessions.value.filter(
+    (session) => sessionDateKey(session) === selectedKey.value,
+  ),
 );
 
 const selectedDayStats = computed(() => {
   const list = selectedDaySessions.value;
   const count = list.length;
 
-  // total focus minutes = focusMinutes * cycles (per session)
-  const totalFocus = list.reduce(
-    (sum, s) => sum + s.focusMinutes * s.cycles,
+  const totalMinutes = list.reduce(
+    (sum, session) => sum + (session.totalMinutes ?? 0),
     0,
   );
 
-  // total planned time includes breaks too (optional, but useful)
-  const totalPlanned = list.reduce(
-    (sum, s) => sum + (s.focusMinutes + s.breakMinutes) * s.cycles,
-    0,
-  );
+  const completedCount = list.filter(
+    (session) => session.status === "COMPLETED",
+  ).length;
 
-  return { count, totalFocus, totalPlanned };
+  return {
+    count,
+    totalMinutes,
+    completedCount,
+  };
 });
 
 const selectedLabel = computed(() =>
@@ -203,48 +239,40 @@ const selectedLabel = computed(() =>
   }).format(selectedDate.value),
 );
 
-/* -------- Add session UI -------- */
-const showAdd = ref(false);
-const formTitle = ref("");
-const formFocus = ref(25);
-const formBreak = ref(5);
-const formCycles = ref(4);
-
-function openAdd() {
-  showAdd.value = true;
-  // sensible defaults for focus mode
-  formTitle.value = "";
-  formFocus.value = 25;
-  formBreak.value = 5;
-  formCycles.value = 4;
+/* ---------- Helpers ---------- */
+function hasSessionOnDay(key: string) {
+  return sessions.value.some((session) => sessionDateKey(session) === key);
 }
 
-function cancelAdd() {
-  showAdd.value = false;
+function getSessionActionLabel(session: StudySession) {
+  if (session.status === "ACTIVE") return "Resume";
+  if (session.status === "COMPLETED") return "Summary";
+  return "Edit";
 }
 
-function addSession() {
-  const title = formTitle.value.trim() || "New Study Session";
-  const focus = Math.max(5, Math.min(180, Number(formFocus.value) || 25));
-  const brk = Math.max(0, Math.min(60, Number(formBreak.value) || 5));
-  const cyc = Math.max(1, Math.min(12, Number(formCycles.value) || 1));
+function openSession(session: StudySession) {
+  if (session.status === "ACTIVE") {
+    router.push(`/focus/${session.sessionId}`);
+    return;
+  }
 
-  sessions.value.unshift({
-    id: crypto.randomUUID?.() ?? `s-${Date.now()}`,
-    dateKey: selectedKey.value,
-    title,
-    focusMinutes: focus,
-    breakMinutes: brk,
-    cycles: cyc,
-  });
+  if (session.status === "COMPLETED") {
+    router.push(`/sessions/${session.sessionId}/summary`);
+    return;
+  }
 
-  showAdd.value = false;
+  router.push(`/sessions/${session.sessionId}/edit`);
 }
 
-function deleteSession(id: string) {
-  sessions.value = sessions.value.filter((s) => s.id !== id);
+function goToNewSession() {
+  router.push("/sessions/new");
 }
 
+function openPlan(planId: number) {
+  router.push(`/plans/${planId}`);
+}
+
+<<<<<<< HEAD
 const selectedCourse = ref<Course | null>();
 const showCourseContent = ref<boolean>(false);
 
@@ -256,6 +284,14 @@ function openCourseContent(course: Course) {
 function backToDashboard() {
   selectedCourse.value = null;
   showCourseContent.value = false;
+=======
+function goToFiles() {
+  router.push("/files");
+}
+
+function goToUploadFile() {
+  router.push("/files");
+>>>>>>> b31cd7d (extra css)
 }
 </script>
 
@@ -282,51 +318,100 @@ function backToDashboard() {
       <!-- LEFT column -->
       <div class="left-col">
         <section class="card dash-card">
-          <h2 class="card-title">Start a new session</h2>
-          <p class="card-subtitle">
-            Create a structured study session using approved activities.
-          </p>
-          <button
-            class="btn-primary"
-            type="button"
-            @click="router.push('/sessions/new')"
-          >
-            New Session
-          </button>
+          <div class="session-hero">
+            <div class="session-hero__content">
+              <h2 class="card-title">Start a New Session</h2>
+              <p class="card-subtitle">
+                Create a study session and launch Focus Mode when ready.
+              </p>
+            </div>
+
+            <button
+              class="btn-primary hero-btn"
+              type="button"
+              @click="goToNewSession"
+            >
+              New Session
+            </button>
+          </div>
         </section>
 
         <section class="card dash-card">
-          <h2 class="card-title">Saved plans</h2>
-          <ul class="list">
-            <li>COMP2230 Revision (60 mins)</li>
-            <li>Assignment Prep (90 mins)</li>
-            <li>Exam Practice (45 mins)</li>
-          </ul>
+          <div class="card-head">
+            <h2 class="card-title">Saved Plans</h2>
+            <button
+              class="link-pill"
+              type="button"
+              @click="router.push('/plans')"
+            >
+              View all
+            </button>
+          </div>
+
+          <div v-if="plans.length === 0" class="empty">
+            No saved plans yet.
+          </div>
+
+          <div v-else class="simple-list">
+            <article
+              v-for="plan in plans.slice(0, 3)"
+              :key="plan.planId"
+              class="simple-item"
+            >
+              <div class="simple-main">
+                <div class="simple-name">{{ plan.title }}</div>
+                <div class="simple-meta">{{ plan.totalMinutes }} min</div>
+              </div>
+
+              <button
+                class="small-btn"
+                type="button"
+                @click="openPlan(plan.planId)"
+              >
+                Open
+              </button>
+            </article>
+          </div>
         </section>
 
-        <!-- Selected day stats (replaces "Today") -->
         <section class="card dash-card">
-          <h2 class="card-title">Selected day</h2>
+          <h2 class="card-title">Selected Day</h2>
           <p class="muted"><strong>Date:</strong> {{ selectedLabel }}</p>
           <p class="muted">
             <strong>Sessions:</strong> {{ selectedDayStats.count }}
           </p>
           <p class="muted">
-            <strong>Focus time:</strong> {{ selectedDayStats.totalFocus }} mins
+            <strong>Total planned time:</strong>
+            {{ selectedDayStats.totalMinutes }} min
           </p>
           <p class="muted">
-            <strong>Total planned:</strong>
-            {{ selectedDayStats.totalPlanned }} mins
+            <strong>Completed sessions:</strong>
+            {{ selectedDayStats.completedCount }}
           </p>
         </section>
 
-        <FileOverview />
+        <section class="card dash-card">
+  <div class="card-head">
+    <h2 class="card-title">My Files</h2>
+    <div class="files-actions">
+      <button class="btn-ghost small" type="button" @click="goToFiles">
+        Go to Files
+      </button>
+      <button class="btn-primary small-primary" type="button" @click="goToUploadFile">
+        Upload File
+      </button>
+    </div>
+  </div>
+
+
+          <div class="files-overview-wrap">
+            <FileOverview />
+          </div>
+        </section>
       </div>
 
-      <!-- RIGHT column -->
       <div class="right-col">
-        <!-- Calendar + session list -->
-        <section class="card dash-card calendar-card" style="color: white">
+        <section class="card dash-card calendar-card">
           <div class="calendar-top">
             <div class="calendar-header">
               <button
@@ -339,8 +424,7 @@ function backToDashboard() {
               </button>
 
               <div class="calendar-month">
-                <div class="calendar-month__name">{{ monthLabel }}</div>
-                <div class="calendar-month__year">{{ yearLabel }}</div>
+                {{ monthYearLabel }}
               </div>
 
               <button
@@ -353,8 +437,12 @@ function backToDashboard() {
               </button>
             </div>
 
-            <button class="btn-primary addBtn" type="button" @click="openAdd">
-              + Add session
+            <button
+              class="btn-primary addBtn"
+              type="button"
+              @click="goToNewSession"
+            >
+              + New Session
             </button>
           </div>
 
@@ -372,111 +460,46 @@ function backToDashboard() {
                 active: cell.isSelected,
                 today: cell.isToday,
                 outside: !cell.inMonth,
-                hasSession: sessions.some((s) => s.dateKey === cell.key),
+                hasSession: hasSessionOnDay(cell.key),
               }"
               @click="selectDay(cell.date)"
               :aria-label="cell.key"
             >
               <span class="dayNum">{{ cell.date.getDate() }}</span>
-              <span
-                v-if="sessions.some((s) => s.dateKey === cell.key)"
-                class="dot"
-              />
+              <span v-if="hasSessionOnDay(cell.key)" class="dot" />
             </button>
           </div>
 
           <p class="calendar-selected">Selected: {{ selectedLabel }}</p>
 
-          <!-- Sessions list for selected day -->
           <div class="sessionList">
-            <div class="sessionList__title">Sessions for this day</div>
+            <div class="sessionList__title">Sessions for This Day</div>
 
             <div v-if="selectedDaySessions.length === 0" class="empty">
-              No sessions yet. Click “+ Add session”.
+              No sessions for this day.
             </div>
 
             <div v-else class="sessionItems">
               <article
-                v-for="s in selectedDaySessions"
-                :key="s.id"
+                v-for="session in selectedDaySessions"
+                :key="session.sessionId"
                 class="sessionItem"
               >
                 <div class="sessionItem__main">
-                  <div class="sessionItem__name">{{ s.title }}</div>
+                  <div class="sessionItem__name">{{ session.title }}</div>
                   <div class="sessionItem__meta">
-                    Focus {{ s.focusMinutes }}m · Break {{ s.breakMinutes }}m ·
-                    Cycles {{ s.cycles }}
+                    {{ session.totalMinutes }} min · {{ session.status }}
                   </div>
                 </div>
 
                 <button
-                  class="deleteBtn"
+                  class="small-btn"
                   type="button"
-                  @click="deleteSession(s.id)"
+                  @click="openSession(session)"
                 >
-                  Remove
+                  {{ getSessionActionLabel(session) }}
                 </button>
               </article>
-            </div>
-          </div>
-
-          <!-- Add session inline modal -->
-          <div v-if="showAdd" class="modalOverlay" @click.self="cancelAdd">
-            <div class="modal">
-              <h3 class="modal__title">Add session ({{ selectedKey }})</h3>
-
-              <label class="field">
-                <span class="field__label">Title</span>
-                <input
-                  class="field__input"
-                  v-model="formTitle"
-                  placeholder="e.g. COMP2230 Revision"
-                />
-              </label>
-
-              <div class="fieldRow">
-                <label class="field">
-                  <span class="field__label">Focus (minutes)</span>
-                  <input
-                    class="field__input"
-                    type="number"
-                    v-model="formFocus"
-                    min="5"
-                    max="180"
-                  />
-                </label>
-
-                <label class="field">
-                  <span class="field__label">Break (minutes)</span>
-                  <input
-                    class="field__input"
-                    type="number"
-                    v-model="formBreak"
-                    min="0"
-                    max="60"
-                  />
-                </label>
-
-                <label class="field">
-                  <span class="field__label">Cycles</span>
-                  <input
-                    class="field__input"
-                    type="number"
-                    v-model="formCycles"
-                    min="1"
-                    max="12"
-                  />
-                </label>
-              </div>
-
-              <div class="modal__actions">
-                <button class="btn-ghost" type="button" @click="cancelAdd">
-                  Cancel
-                </button>
-                <button class="btn-primary" type="button" @click="addSession">
-                  Save
-                </button>
-              </div>
             </div>
           </div>
         </section>
@@ -519,6 +542,7 @@ function backToDashboard() {
         </section>
       </div>
     </div>
+
     <AIFloatingChat />
   </main>
   <div v-if="showCourseContent && selectedCourse != null">
@@ -556,7 +580,6 @@ function backToDashboard() {
   color: #fff;
 }
 
-/* ---------- LAYOUT ---------- */
 .dash-layout {
   display: grid;
   gap: 22px;
@@ -579,16 +602,16 @@ function backToDashboard() {
   gap: 18px;
 }
 
-/* ---------- CARDS  ---------- */
 .dash-card {
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-radius: 18px;
   padding: 18px;
+  color: #fff;
 }
 
-/* Headings in cards */
 .card-title {
   margin: 0 0 8px;
   color: #fff;
@@ -596,22 +619,38 @@ function backToDashboard() {
   letter-spacing: -0.01em;
 }
 
-.card-subtitle {
-  margin: 0 0 12px;
-  color: rgba(255, 255, 255, 0.9);
-}
-
+.card-subtitle,
 .muted {
   color: rgba(255, 255, 255, 0.9);
 }
 
-.list {
-  margin: 0;
-  padding-left: 18px;
-  color: rgba(255, 255, 255, 0.9);
+.session-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
 }
 
-/* ---------- BUTTONS  ---------- */
+.session-hero__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.hero-btn {
+  margin-left: auto;
+  flex: 0 0 auto;
+  min-width: 170px;
+  white-space: nowrap;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
 .btn-primary {
   padding: 12px 20px;
   border-radius: 999px;
@@ -627,7 +666,10 @@ function backToDashboard() {
   background: rgba(255, 255, 255, 0.9);
 }
 
-/* “ghost” like Home secondary */
+.small-primary {
+  padding: 10px 16px;
+}
+
 .btn-ghost {
   padding: 12px 20px;
   border-radius: 999px;
@@ -643,21 +685,12 @@ function backToDashboard() {
   background: rgba(255, 255, 255, 0.15);
 }
 
-/* smaller pill */
 .btn-ghost.small {
   padding: 10px 14px;
 }
 
-/* ---------- “view all” pill ---------- */
-.card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.link-pill {
+.link-pill,
+.small-btn {
   padding: 10px 14px;
   border-radius: 999px;
   font-weight: 800;
@@ -666,73 +699,79 @@ function backToDashboard() {
   background: rgba(255, 255, 255, 0.12);
   border: 2px solid rgba(255, 255, 255, 0.45);
   color: #fff;
-  white-space: nowrap;
 }
 
-.link-pill:hover {
+.link-pill:hover,
+.small-btn:hover {
   background: rgba(255, 255, 255, 0.15);
 }
 
-/* ---------- MY FILES BOX ---------- */
-.files-card {
-  padding-bottom: 22px;
-}
-
-.files-box {
-  margin-top: 10px;
-  border-radius: 16px;
-  padding: 22px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  min-height: 160px;
+.simple-list,
+.sessionItems,
+.subjects-grid {
   display: grid;
-  place-items: center;
   gap: 12px;
 }
 
-.files-text {
-  margin: 0;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.9);
-  line-height: 1.4;
-}
-
-/* mini list */
-.mini-list {
-  width: 100%;
-  margin: 0 0 6px;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 10px;
-}
-
-.mini-item {
+.simple-item,
+.sessionItem,
+.subject-card {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 14px;
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 16px;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
-.mini-name {
+.simple-main,
+.sessionItem__main {
+  min-width: 0;
+}
+
+.simple-name,
+.sessionItem__name,
+.subject-card h3 {
   font-weight: 900;
   color: #fff;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  margin: 0;
 }
 
-.mini-meta {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.8);
+.simple-meta,
+.sessionItem__meta {
+  margin-top: 4px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.empty {
+  color: rgba(255, 255, 255, 0.9);
+  padding: 10px 0;
+}
+
+.info-box,
+.error-box {
+  max-width: 1100px;
+  margin: 0 auto 18px;
+  padding: 14px 16px;
+  border-radius: 14px;
   font-weight: 800;
-  white-space: nowrap;
 }
 
-/* ---------- CALENDAR ---------- */
+.info-box {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.error-box {
+  background: rgba(127, 29, 29, 0.4);
+  color: #fecaca;
+  border: 1px solid rgba(254, 202, 202, 0.35);
+}
+
 .calendar-top {
   display: flex;
   align-items: center;
@@ -744,13 +783,22 @@ function backToDashboard() {
 .addBtn {
   white-space: nowrap;
   padding: 10px 14px;
+  flex: 0 0 auto;
 }
 
 .calendar-header {
   display: grid;
-  grid-template-columns: 40px 1fr 40px;
+  grid-template-columns: 40px auto 40px;
   align-items: center;
   gap: 10px;
+}
+
+.calendar-month {
+  text-align: center;
+  font-weight: 900;
+  color: #fff;
+  white-space: nowrap;
+  line-height: 1;
 }
 
 .cal-nav {
@@ -768,21 +816,6 @@ function backToDashboard() {
   background: rgba(255, 255, 255, 0.15);
 }
 
-.calendar-month {
-  text-align: center;
-}
-
-.calendar-month__name {
-  font-weight: 900;
-  color: #fff;
-}
-
-.calendar-month__year {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.85);
-}
-
-/* weekdays row */
 .calendar-weekdays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -797,7 +830,6 @@ function backToDashboard() {
   font-weight: 800;
 }
 
-/* grid */
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -822,7 +854,6 @@ function backToDashboard() {
   background: rgba(255, 255, 255, 0.15);
 }
 
-/* selected = like primary button */
 .day.active {
   background: #fff;
   color: #0b3a8a;
@@ -856,7 +887,6 @@ function backToDashboard() {
   color: rgba(255, 255, 255, 0.9);
 }
 
-/* ---------- SESSION LIST ---------- */
 .sessionList {
   margin-top: 14px;
   padding-top: 14px;
@@ -868,158 +898,57 @@ function backToDashboard() {
   margin-bottom: 10px;
 }
 
-.empty {
-  color: rgba(255, 255, 255, 0.9);
-  padding: 10px 0;
-}
-
-.sessionItems {
-  display: grid;
-  gap: 10px;
-}
-
-.sessionItem {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-}
-
-.sessionItem__name {
-  font-weight: 900;
-}
-
-.sessionItem__meta {
-  margin-top: 4px;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.85);
-  color: rgba(255, 255, 255, 0.86);
-}
-.deleteBtn {
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #fff;
-  border-radius: 12px;
-  padding: 8px 10px;
-  cursor: pointer;
-  font-weight: 800;
-  height: fit-content;
-}
-.deleteBtn:hover {
-  background: rgba(255, 255, 255, 0.24);
-}
-
-.deleteBtn {
-  padding: 10px 14px;
-  border-radius: 999px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: 0.2s ease;
-  background: rgba(255, 255, 255, 0.12);
-  border: 2px solid rgba(255, 255, 255, 0.45);
-  color: #fff;
-  height: fit-content;
-}
-
-.deleteBtn:hover {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-/* ---------- MODAL ---------- */
-.modalOverlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(2, 8, 23, 0.65);
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  z-index: 999;
-}
-
-.modal {
-  width: min(720px, 100%);
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 18px;
-  padding: 18px;
-  backdrop-filter: blur(12px);
-}
-
-.modal__title {
-  margin: 0 0 14px;
-  color: #fff;
-  font-weight: 900;
-}
-
-.field {
-  display: grid;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.field__label {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.9);
-  font-weight: 900;
-}
-
-.field__input {
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  padding: 12px 14px;
-  outline: none;
-}
-
-.field__input::placeholder {
-  color: rgba(255, 255, 255, 0.65);
-}
-
-.fieldRow {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-@media (max-width: 700px) {
-  .fieldRow {
-    grid-template-columns: 1fr;
-  }
-}
-
-.modal__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
+.top-space {
   margin-top: 10px;
 }
 
-/* ---------- SUBJECTS ---------- */
-.subjects-grid {
-  display: grid;
-  gap: 12px;
-}
-
-.subject-card {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 16px;
-  padding: 14px;
-}
-
-.subject-card h3 {
-  margin: 0 0 10px;
-  color: #fff;
-  font-weight: 900;
-}
-
 .subject-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
   gap: 10px;
+}
+
+.files-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.files-overview-wrap {
+  margin-top: 8px;
+}
+
+/* Makes the inside FileOverview use this card only, not another nested card look */
+.files-overview-wrap :deep(.files-card),
+.files-overview-wrap :deep(.card),
+.files-overview-wrap :deep(.files-shell) {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+@media (max-width: 900px) {
+  .session-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hero-btn {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .calendar-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .addBtn {
+    width: 100%;
+  }
+
+  .card-head {
+    flex-wrap: wrap;
+  }
 }
 </style>

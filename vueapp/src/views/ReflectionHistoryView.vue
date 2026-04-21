@@ -17,21 +17,79 @@ const reflections = ref<ReflectionItem[]>([]);
 const loading = ref(true);
 const error = ref("");
 
+const TIMEZONE = "Australia/Sydney";
+
 function getStoredUserId(): number | null {
   const raw = localStorage.getItem("studybuddy_user");
   if (!raw) return null;
 
-  const user = JSON.parse(raw);
-  return user.userId ?? null;
+  try {
+    return JSON.parse(raw).userId ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function parseSafeDate(dateString: string): Date | null {
+  if (!dateString || dateString === "1970-01-01T00:00:00Z") return null;
+
+  const parsed = new Date(dateString);
+
+  if (Number.isNaN(parsed.getTime())) return null;
+  if (parsed.getFullYear() <= 1970) return null;
+
+  return parsed;
 }
 
 function formatDate(dateString: string): string {
-  const date = new Date(dateString);
-  return date.toLocaleDateString("en-AU", {
+  const parsed = parseSafeDate(dateString);
+  if (!parsed) return "No date available";
+
+  return parsed.toLocaleDateString("en-AU", {
     year: "numeric",
     month: "long",
     day: "numeric",
+    timeZone: TIMEZONE,
   });
+}
+
+function formatTime(dateString: string): string {
+  const parsed = parseSafeDate(dateString);
+  if (!parsed) return "";
+
+  return parsed.toLocaleTimeString("en-AU", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: TIMEZONE,
+  });
+}
+
+function formatMonthYear(dateString: string): string {
+  const parsed = parseSafeDate(dateString);
+  if (!parsed) return "No valid date";
+
+  return parsed.toLocaleDateString("en-AU", {
+    year: "numeric",
+    month: "long",
+    timeZone: TIMEZONE,
+  });
+}
+
+function getFocusLabel(rating: number): string {
+  return (
+    [
+      "Very distracted",
+      "Struggled to focus",
+      "Moderately focused",
+      "Good focus",
+      "Fully focused",
+    ][rating - 1] || "Not rated"
+  );
+}
+
+function safeText(value: string | null | undefined, fallback: string): string {
+  return value && value.trim() ? value : fallback;
 }
 
 async function loadReflections() {
@@ -61,7 +119,7 @@ onMounted(loadReflections);
 
 <template>
   <main class="page history-page">
-    <div class="history-header">
+    <div class="page-header">
       <h1 class="page-title">Reflection History</h1>
       <p class="page-subtitle">
         Review your previous reflections and identify patterns in your study
@@ -73,23 +131,25 @@ onMounted(loadReflections);
       <p>Loading reflections...</p>
     </div>
 
-    <div v-else-if="error" class="history-card">
-      <p>{{ error }}</p>
-    </div>
+    <section v-else-if="error" class="error">
+      {{ error }}
+    </section>
 
-    <div v-else-if="reflections.length === 0" class="history-card">
-      <p>No reflections saved yet.</p>
-    </div>
+    <section v-else-if="groupedReflections.length === 0" class="history-card">
+      <p class="empty">No reflections saved yet.</p>
+    </section>
 
-    <section v-else class="history-list">
-      <article
-        v-for="item in reflections"
-        :key="item.reflectionId"
-        class="history-card"
+    <section v-else class="history-groups">
+      <div
+        v-for="[month, items] in groupedReflections"
+        :key="month"
+        class="month-group"
       >
-        <div class="history-top">
-          <h2>{{ formatDate(item.createdAt) }}</h2>
-          <span class="pill">Focus {{ item.focusRating }}/5</span>
+        <div class="month-header">
+          <h2 class="month-title">{{ month }}</h2>
+          <span class="month-count">
+            {{ items.length }} {{ items.length === 1 ? "entry" : "entries" }}
+          </span>
         </div>
 
         <p><strong>Energy:</strong> {{ item.energyLevel }}</p>
@@ -109,76 +169,98 @@ onMounted(loadReflections);
 
 <style scoped>
 .history-page {
-  min-height: calc(100vh - 140px);
-  padding-top: 24px;
-  padding-bottom: 40px;
-  color: #ffffff;
+  color: var(--white);
 }
 
-.history-header {
-  margin-bottom: 20px;
+.history-groups {
+  display: grid;
+  gap: 24px;
 }
 
-.page-title {
-  margin: 0 0 8px;
-  color: #ffffff;
-  font-size: 44px;
+.month-group {
+  display: grid;
+  gap: 12px;
+}
+
+.month-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.month-title {
+  font-size: 2rem;
   font-weight: 900;
   letter-spacing: -0.02em;
+  color: var(--white);
 }
 
-.page-subtitle {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.86);
-  font-size: 16px;
+.month-count {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-muted-on-blue);
 }
 
 .history-list {
   display: grid;
-  gap: 16px;
+  gap: 14px;
 }
 
 .history-card {
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border-radius: 18px;
-  padding: 22px;
+  padding: 20px;
 }
 
-.history-top {
+.reflection-top {
   display: flex;
   justify-content: space-between;
+  align-items: start;
   gap: 12px;
-  align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   flex-wrap: wrap;
 }
 
-.history-top h2 {
-  margin: 0;
-  font-size: 24px;
+.reflection-date-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reflection-date {
+  font-size: 1.25rem;
   font-weight: 900;
-  color: #ffffff;
+  color: var(--white);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.history-card p {
-  margin: 8px 0;
-  color: rgba(255, 255, 255, 0.9);
-  line-height: 1.6;
+.reflection-time-inline {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-muted-on-blue);
 }
 
-.history-card strong {
-  color: #ffffff;
-}
-
-.pill {
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  padding: 6px 10px;
+.rating-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  min-height: 38px;
+  padding: 6px 12px;
   border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--white);
   font-weight: 900;
 }
 </style>

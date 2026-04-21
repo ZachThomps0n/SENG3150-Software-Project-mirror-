@@ -4,6 +4,12 @@ import { useRoute, useRouter } from "vue-router";
 import { useStore } from "../store/store";
 import axios from "axios";
 
+/**
+ * Focus Mode page
+ * Runs a study session one activity at a time.
+ * Users can start, pause, reset, skip, and complete activities.
+ */
+
 type StudySession = {
   sessionId: number;
   planId?: number | null;
@@ -25,12 +31,6 @@ type SessionActivity = {
   isCompleted: boolean;
 };
 
-type FocusStats = {
-  totalSessions: number;
-  totalFocusMinutes: number;
-  averageFocusBlock: number;
-};
-
 const route = useRoute();
 const router = useRouter();
 const store = useStore();
@@ -50,30 +50,35 @@ const activities = ref<SessionActivity[]>([]);
 const currentIndex = ref(0);
 const secondsLeft = ref(0);
 
-const stats = ref<FocusStats>({
-  totalSessions: 0,
-  totalFocusMinutes: 0,
-  averageFocusBlock: 0,
-});
-
 let timer: number | null = null;
 
+/**
+ * Activities are always shown in activity order.
+ */
 const sortedActivities = computed(() =>
   [...activities.value].sort((a, b) => a.activityOrder - b.activityOrder),
 );
 
+/**
+ * Current active activity block.
+ */
 const currentActivity = computed(
   () => sortedActivities.value[currentIndex.value] ?? null,
 );
 
+/**
+ * Completed activity list.
+ */
 const completedActivities = computed(() =>
   sortedActivities.value.filter((activity) => activity.isCompleted),
 );
 
 const completedCount = computed(() => completedActivities.value.length);
-
 const totalActivities = computed(() => sortedActivities.value.length);
 
+/**
+ * Total planned time for the whole session.
+ */
 const totalMinutes = computed(() =>
   sortedActivities.value.reduce(
     (sum, activity) => sum + activity.durationMinutes,
@@ -81,6 +86,9 @@ const totalMinutes = computed(() =>
   ),
 );
 
+/**
+ * Total time completed so far.
+ */
 const completedMinutes = computed(() =>
   completedActivities.value.reduce(
     (sum, activity) => sum + activity.durationMinutes,
@@ -88,16 +96,24 @@ const completedMinutes = computed(() =>
   ),
 );
 
+/**
+ * Progress for the current activity only.
+ */
 const progressPct = computed(() => {
   if (!currentActivity.value) return 0;
+
   const total = currentActivity.value.durationMinutes * 60;
   if (total <= 0) return 0;
+
   return Math.min(
     100,
     Math.max(0, Math.round(((total - secondsLeft.value) / total) * 100)),
   );
 });
 
+/**
+ * Formats seconds into MM:SS display.
+ */
 const mmss = computed(() => {
   const mins = Math.floor(secondsLeft.value / 60);
   const secs = secondsLeft.value % 60;
@@ -149,8 +165,6 @@ async function loadFocusSession() {
       currentIndex.value = firstIncompleteIndex >= 0 ? firstIncompleteIndex : 0;
       syncTimerToCurrentActivity();
     }
-
-    await loadFocusStats();
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "Failed to load focus mode.";
   } finally {
@@ -158,14 +172,21 @@ async function loadFocusSession() {
   }
 }
 
+/**
+ * Sets the timer length to the current activity duration.
+ */
 function syncTimerToCurrentActivity() {
   if (!currentActivity.value) {
     secondsLeft.value = 0;
     return;
   }
+
   secondsLeft.value = currentActivity.value.durationMinutes * 60;
 }
 
+/**
+ * Starts the countdown timer.
+ */
 function startTimer() {
   if (running.value || !currentActivity.value || finishing.value) return;
 
@@ -181,19 +202,29 @@ function startTimer() {
   }, 1000);
 }
 
+/**
+ * Stops the countdown timer.
+ */
 function stopTimer() {
   running.value = false;
+
   if (timer !== null) {
     window.clearInterval(timer);
     timer = null;
   }
 }
 
+/**
+ * Resets the current activity timer.
+ */
 function resetTimer() {
   stopTimer();
   syncTimerToCurrentActivity();
 }
 
+/**
+ * Marks the current activity as completed in the backend.
+ */
 async function markCurrentActivityComplete() {
   if (!currentActivity.value) return;
 
@@ -210,6 +241,9 @@ async function markCurrentActivityComplete() {
   currentActivity.value.isCompleted = true;
 }
 
+/**
+ * Completes the current activity and moves to the next one.
+ */
 async function completeCurrentActivityAndContinue() {
   try {
     await markCurrentActivityComplete();
@@ -230,6 +264,9 @@ async function completeCurrentActivityAndContinue() {
   }
 }
 
+/**
+ * Skips to the next activity.
+ */
 async function skipActivity() {
   stopTimer();
 
@@ -241,6 +278,9 @@ async function skipActivity() {
   }
 }
 
+/**
+ * Marks the whole session as completed and goes to the summary page.
+ */
 async function finishSession() {
   try {
     finishing.value = true;
@@ -254,7 +294,6 @@ async function finishSession() {
       error.value = "Failed to complete session";
     }
 
-    await loadFocusStats();
     router.push(`/sessions/${sessionId}/summary`);
   } catch (e: unknown) {
     error.value =
@@ -447,10 +486,12 @@ onBeforeUnmount(stopTimer);
   margin: 0;
   color: rgba(255, 255, 255, 0.86);
   font-size: 16px;
+  max-width: 42rem;
 }
 
 .info {
   color: #ffffff;
+  font-weight: 700;
 }
 
 .error {
@@ -463,7 +504,7 @@ onBeforeUnmount(stopTimer);
 
 .focus-layout {
   display: grid;
-  grid-template-columns: 1.2fr 0.8fr;
+  grid-template-columns: 1.15fr 0.85fr;
   gap: 22px;
   align-items: start;
 }
@@ -530,10 +571,11 @@ onBeforeUnmount(stopTimer);
 .activity-note {
   margin-top: 8px;
   color: rgba(255, 255, 255, 0.82);
+  line-height: 1.5;
 }
 
 .time {
-  font-size: 88px;
+  font-size: clamp(64px, 10vw, 88px);
   font-weight: 900;
   letter-spacing: -0.04em;
   margin: 8px 0 14px;
@@ -580,6 +622,12 @@ onBeforeUnmount(stopTimer);
   color: #0b3a8a;
   border: none;
   cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.92);
+  transform: translateY(-1px);
 }
 
 .btn-primary:disabled {
@@ -598,6 +646,12 @@ onBeforeUnmount(stopTimer);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.2);
   cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
 }
 
 .btn-ghost:disabled {
@@ -645,6 +699,7 @@ onBeforeUnmount(stopTimer);
   font-weight: 900;
   font-size: 18px;
   color: #ffffff;
+  word-break: break-word;
 }
 
 .upnext-title {
@@ -652,10 +707,6 @@ onBeforeUnmount(stopTimer);
   font-size: 20px;
   font-weight: 900;
   color: #ffffff;
-}
-
-.stats-title {
-  margin-top: 20px;
 }
 
 .queue-list {

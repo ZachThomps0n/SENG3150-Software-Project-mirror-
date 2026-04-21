@@ -366,48 +366,23 @@ function removeActivity(id: number) {
   margin: 0;
   color: rgba(255, 255, 255, 0.86);
   font-size: 16px;
+  max-width: 46rem;
 }
 
 .layout {
   display: grid;
-  grid-template-columns: 1.5fr 1fr;
+  grid-template-columns: 1.2fr 0.9fr 1.1fr;
   gap: 20px;
+  align-items: start;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .layout {
     grid-template-columns: 1fr;
   }
 }
 
-.panel {
-  background: #fff;
-  border: 1px solid #ddd;
-  border-radius: 14px;
-  padding: 18px;
-  color: black;
-}
-
-.panel h2 {
-  margin-top: 0;
-}
-
-.panel-subtitle {
-  color: #666;
-  margin-bottom: 12px;
-}
-
-.info {
-  margin-top: 12px;
-  color: #2563eb;
-}
-
-@media (min-width: 960px) {
-  .layout {
-    grid-template-columns: 1.5fr 1fr;
-  }
-}
-
+.panel,
 .edit-card {
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -415,13 +390,214 @@ function removeActivity(id: number) {
   -webkit-backdrop-filter: blur(10px);
   border-radius: 18px;
   padding: 24px;
+  color: #ffffff;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.16);
 }
 
+.panel h2,
 .card-title {
-  margin: 0 0 16px;
+  margin: 0 0 14px;
   color: #ffffff;
   font-size: 24px;
   font-weight: 900;
+  letter-spacing: -0.01em;
+}
+
+.panel-subtitle {
+  margin: 0 0 16px;
+  color: rgba(255, 255, 255, 0.78);
+  line-height: 1.5;
+}
+
+.info {
+  margin-top: 12px;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.success {
+  margin-top: 12px;
+  color: #bbf7d0;
+  font-weight: 700;
+}
+
+.error {
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.4);
+  border: 1px solid rgba(254, 202, 202, 0.35);
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+
+.field {
+  margin-bottom: 16px;
+}
+
+label {
+  display: block;
+  font-weight: 800;
+  margin-bottom: 8px;
+  color: #ffffff;
+}
+
+.input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.12);
+  color: #ffffff;
+  outline: none;
+  appearance: none;
+}
+
+.input::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.input:focus {
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.06);
+}
+
+select.input option {
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.small-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-weight: 900;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-ghost {
+  padding: 12px 18px;
+  border: none;
+}
+
+.btn-primary {
+  background: #ffffff;
+  color: #0b3a8a;
+}
+
+.btn-primary:hover {
+  background: rgba(255, 255, 255, 0.92);
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: translateY(-1px);
+}
+
+.activity-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.activity-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.activity-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.activity-name {
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.activity-meta {
+  margin-top: 4px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.activity-note {
+  margin-top: 6px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.74);
+  line-height: 1.45;
+}
+
+.activity-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.small-btn {
+  min-width: 42px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.small-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: translateY(-1px);
+}
+
+.small-btn.danger {
+  color: #fecaca;
+  border-color: rgba(254, 202, 202, 0.28);
+  background: rgba(127, 29, 29, 0.24);
+}
+
+.small-btn.danger:hover {
+  background: rgba(127, 29, 29, 0.34);
 }
 
 .blocks {
@@ -449,86 +625,5 @@ function removeActivity(id: number) {
 .block-meta {
   color: rgba(255, 255, 255, 0.82);
   font-weight: 700;
-}
-
-.field {
-  margin-bottom: 14px;
-}
-
-label {
-  display: block;
-  font-weight: 800;
-  margin-bottom: 8px;
-  color: #ffffff;
-}
-
-.input {
-  width: 100%;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(0, 0, 0, 0.12);
-  color: #ffffff;
-  outline: none;
-}
-
-.input::placeholder {
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.input:focus {
-  border-color: rgba(255, 255, 255, 0.35);
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.06);
-}
-
-.actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 16px;
-}
-
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 18px;
-  border-radius: 999px;
-  font-weight: 900;
-  text-decoration: none;
-  background: #ffffff;
-  color: #0b3a8a;
-  border: none;
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    transform 0.15s ease;
-}
-
-.btn-primary:hover {
-  background: rgba(255, 255, 255, 0.92);
-  transform: translateY(-1px);
-}
-
-.btn-ghost {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 18px;
-  border-radius: 999px;
-  font-weight: 900;
-  text-decoration: none;
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    transform 0.15s ease;
-}
-
-.btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.2);
-  transform: translateY(-1px);
 }
 </style>

@@ -4,6 +4,10 @@ import { useRoute, useRouter } from "vue-router";
 import { useStore } from "../store/store";
 import axios from "axios";
 
+// Session edit page
+// Lets users update session details, add activities, reorder them,
+// save the session, save it as a reusable plan, and start Focus Mode.
+
 type StudySession = {
   sessionId: number;
   planId?: number | null;
@@ -45,11 +49,9 @@ const saving = ref(false);
 const error = ref<string | null>(null);
 const success = ref<string | null>(null);
 
-const session = ref<StudySession | null>(null);
-const activities = ref<SessionActivity[]>([]);
-
 const title = ref("");
 const status = ref("ACTIVE");
+const activities = ref<SessionActivity[]>([]);
 
 const newActivityName = ref("");
 const newActivityMinutes = ref<number | null>(10);
@@ -64,6 +66,12 @@ const totalMinutes = computed(() =>
 );
 
 async function loadSession() {
+  if (!sessionId.value) {
+    error.value = "Session ID is missing.";
+    loading.value = false;
+    return;
+  }
+
   try {
     loading.value = true;
     error.value = null;
@@ -98,6 +106,8 @@ async function loadSession() {
 }
 
 async function saveSession() {
+  if (!sessionId.value) return;
+
   try {
     saving.value = true;
     error.value = null;
@@ -125,6 +135,8 @@ async function saveSession() {
 }
 
 async function saveAsPlan() {
+  if (!sessionId.value) return;
+
   try {
     error.value = null;
     success.value = null;
@@ -140,11 +152,14 @@ async function saveAsPlan() {
 }
 
 async function addActivity() {
+  if (!sessionId.value) return;
+
   if (
     !newActivityName.value.trim() ||
     !newActivityMinutes.value ||
     newActivityMinutes.value <= 0
   ) {
+    error.value = "Please enter an activity name and a valid duration.";
     return;
   }
 
@@ -188,6 +203,8 @@ async function addActivity() {
 }
 
 async function removeActivity(id: number) {
+  if (!sessionId.value) return;
+
   try {
     error.value = null;
     success.value = null;
@@ -199,6 +216,7 @@ async function removeActivity(id: number) {
     activities.value = activities.value.filter(
       (a) => a.sessionActivityId !== id,
     );
+
     await saveSessionSilently();
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : "Failed to remove activity.";
@@ -220,7 +238,7 @@ async function saveSessionSilently() {
   );
 }
 
-async function moveUp(index: number) {
+function moveUp(index: number) {
   if (index <= 0) return;
 
   const reordered = [...sortedActivities.value];
@@ -232,16 +250,14 @@ async function moveUp(index: number) {
   reordered[index - 1] = current;
   reordered[index] = previous;
 
-  activities.value = reordered.map(
-    (item, idx): SessionActivity => ({
-      ...item,
-      note: item.note ?? null,
-      activityOrder: idx + 1,
-    }),
-  );
+  activities.value = reordered.map((item, idx) => ({
+    ...item,
+    note: item.note ?? null,
+    activityOrder: idx + 1,
+  }));
 }
 
-async function moveDown(index: number) {
+function moveDown(index: number) {
   if (index >= sortedActivities.value.length - 1) return;
 
   const reordered = [...sortedActivities.value];
@@ -253,32 +269,34 @@ async function moveDown(index: number) {
   reordered[index] = next;
   reordered[index + 1] = current;
 
-  activities.value = reordered.map(
-    (item, idx): SessionActivity => ({
-      ...item,
-      note: item.note ?? null,
-      activityOrder: idx + 1,
-    }),
-  );
+  activities.value = reordered.map((item, idx) => ({
+    ...item,
+    note: item.note ?? null,
+    activityOrder: idx + 1,
+  }));
 }
 
 function startFocusMode() {
+  if (!sessionId.value) return;
   router.push(`/focus/${sessionId.value}`);
 }
 
 onMounted(async () => {
-  if (props.sessionActivities != undefined) {
+  if (props.sessionActivities) {
     activities.value = props.sessionActivities;
   }
 
   if (props.sessionId != undefined) {
     sessionId.value = props.sessionId;
-  } else if (route.params.id != undefined) {
-    sessionId.value = +route.params.id;
+  } else if (route.params.id) {
+    sessionId.value = Number(route.params.id);
   }
 
-  if (sessionId.value != undefined) {
+  if (sessionId.value) {
     await loadSession();
+  } else {
+    loading.value = false;
+    error.value = "No session was selected.";
   }
 });
 </script>
@@ -288,8 +306,7 @@ onMounted(async () => {
     <div class="edit-session-header">
       <h1 class="page-title">Edit Session</h1>
       <p class="page-subtitle">
-        Update the session details, add activities, and reorder them before
-        starting focus mode.
+        Build your session, organise activities, then start Focus Mode.
       </p>
     </div>
 
@@ -300,8 +317,11 @@ onMounted(async () => {
     </div>
 
     <div v-else class="layout">
-      <section class="panel">
+      <section class="panel step-panel">
+        <div class="step-badge">1</div>
+
         <h2>Session Details</h2>
+        <p class="panel-subtitle">Set up your session before starting.</p>
 
         <div class="field">
           <label>Title</label>
@@ -316,22 +336,25 @@ onMounted(async () => {
         <div class="field">
           <label>Status</label>
           <select v-model="status" class="input">
-            <option value="ACTIVE">ACTIVE</option>
-            <option value="COMPLETED">COMPLETED</option>
-            <option value="DRAFT">DRAFT</option>
+            <option value="ACTIVE">Active</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="DRAFT">Draft</option>
           </select>
         </div>
 
         <div class="field">
-          <label>Total Minutes</label>
-          <input class="input" type="number" :value="totalMinutes" readonly />
+          <label>Total Time</label>
+          <input class="input" type="text" :value="`${totalMinutes} minutes`" readonly />
+          <p class="helper-text">
+            This updates automatically as you add or remove activities.
+          </p>
         </div>
 
         <div class="actions">
-          <button class="btn-primary" type="button" @click="saveSession">
+          <button class="btn-secondary" type="button" @click="saveSession">
             Save Session
           </button>
-          <button class="btn-secondary" type="button" @click="saveAsPlan">
+          <button class="btn-ghost-light" type="button" @click="saveAsPlan">
             Save as Plan
           </button>
           <button class="btn-primary" type="button" @click="startFocusMode">
@@ -339,20 +362,25 @@ onMounted(async () => {
           </button>
         </div>
 
-        <div v-if="saving" class="info">Saving changes...</div>
+        <div v-if="saving" class="info">Saving...</div>
         <div v-if="success" class="success">{{ success }}</div>
       </section>
 
-      <section class="edit-card">
+      <section class="edit-card step-panel">
+        <div class="step-badge">2</div>
+
         <h2 class="card-title">Add Activity</h2>
+        <p class="panel-subtitle">
+          Break your session into smaller tasks.
+        </p>
 
         <div class="field">
-          <label>Activity name</label>
+          <label>Activity Name</label>
           <input
             v-model="newActivityName"
-            class="input"
+            class="input input-dark"
             type="text"
-            placeholder="e.g. Flashcards"
+            placeholder="For example: Flashcards"
           />
         </div>
 
@@ -360,7 +388,7 @@ onMounted(async () => {
           <label>Minutes</label>
           <input
             v-model.number="newActivityMinutes"
-            class="input"
+            class="input input-dark"
             type="number"
             min="1"
           />
@@ -370,20 +398,26 @@ onMounted(async () => {
           <label>Note</label>
           <input
             v-model="newActivityNote"
-            class="input"
+            class="input input-dark"
             type="text"
             placeholder="Optional note"
           />
         </div>
 
-        <button type="button" class="btn-primary" @click="addActivity">
-          Add Activity
-        </button>
+        <div class="card-actions single-action">
+          <button type="button" class="btn-primary" @click="addActivity">
+            Add Activity
+          </button>
+        </div>
       </section>
 
-      <section class="panel">
+      <section class="panel step-panel">
+        <div class="step-badge">3</div>
+
         <h2>Activity Order</h2>
-        <p class="panel-subtitle">Reorder and manage the session activities.</p>
+        <p class="panel-subtitle">
+          Reorder your session so Focus Mode follows the right sequence.
+        </p>
 
         <ul class="activity-list">
           <li
@@ -392,7 +426,7 @@ onMounted(async () => {
             class="activity-item"
           >
             <div class="activity-main">
-              <div class="activity-name">{{ block.activityName }}</div>
+              <div class="activity-name">{{ index + 1 }}. {{ block.activityName }}</div>
               <div class="activity-meta">{{ block.durationMinutes }} min</div>
               <div v-if="block.note" class="activity-note">
                 {{ block.note }}
@@ -400,12 +434,8 @@ onMounted(async () => {
             </div>
 
             <div class="activity-actions">
-              <button type="button" class="small-btn" @click="moveUp(index)">
-                ↑
-              </button>
-              <button type="button" class="small-btn" @click="moveDown(index)">
-                ↓
-              </button>
+              <button type="button" class="small-btn" @click="moveUp(index)">↑</button>
+              <button type="button" class="small-btn" @click="moveDown(index)">↓</button>
               <button
                 type="button"
                 class="small-btn danger"
@@ -445,12 +475,15 @@ onMounted(async () => {
   margin: 0;
   color: rgba(255, 255, 255, 0.86);
   font-size: 16px;
+  max-width: 48rem;
+  line-height: 1.5;
 }
 
 .layout {
   display: grid;
-  grid-template-columns: 1.2fr 0.8fr 1fr;
+  grid-template-columns: 1.1fr 0.85fr 1fr;
   gap: 20px;
+  align-items: start;
 }
 
 @media (max-width: 1100px) {
@@ -459,41 +492,45 @@ onMounted(async () => {
   }
 }
 
+.step-panel {
+  position: relative;
+}
+
+.step-badge {
+  position: absolute;
+  top: -12px;
+  left: 18px;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 15px;
+  background: #0b3a8a;
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
+}
+
 .panel {
-  background: #fff;
-  border: 1px solid #ddd;
-  border-radius: 14px;
-  padding: 18px;
+  background: #ffffff;
+  border: 1px solid #dbe2ea;
+  border-radius: 18px;
+  padding: 24px;
   color: #0f172a;
 }
 
 .panel h2 {
-  margin-top: 0;
+  margin: 0 0 8px;
+  font-size: 24px;
+  font-weight: 900;
 }
 
 .panel-subtitle {
+  margin: 0 0 16px;
   color: #64748b;
-  margin-bottom: 12px;
-}
-
-.info {
-  margin-top: 12px;
-  color: #2563eb;
-  font-weight: 700;
-}
-
-.success {
-  margin-top: 12px;
-  color: #166534;
-  font-weight: 700;
-}
-
-.error {
-  color: #fecaca;
-  background: rgba(127, 29, 29, 0.4);
-  border: 1px solid rgba(254, 202, 202, 0.35);
-  padding: 12px 14px;
-  border-radius: 12px;
+  line-height: 1.5;
+  font-size: 14px;
 }
 
 .edit-card {
@@ -503,10 +540,11 @@ onMounted(async () => {
   -webkit-backdrop-filter: blur(10px);
   border-radius: 18px;
   padding: 24px;
+  color: #ffffff;
 }
 
 .card-title {
-  margin: 0 0 16px;
+  margin: 0 0 8px;
   color: #ffffff;
   font-size: 24px;
   font-weight: 900;
@@ -530,6 +568,113 @@ label {
   background: #ffffff;
   color: #0f172a;
   outline: none;
+}
+
+.input-dark {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.12);
+  color: #ffffff;
+}
+
+.input-dark::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.input:focus,
+.input-dark:focus {
+  border-color: rgba(11, 58, 138, 0.35);
+  box-shadow: 0 0 0 4px rgba(11, 58, 138, 0.08);
+}
+
+.helper-text {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #64748b;
+}
+
+.actions,
+.card-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.single-action {
+  padding-top: 6px;
+  border-top: none;
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-ghost-light {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-weight: 900;
+  text-decoration: none;
+  cursor: pointer;
+  border: none;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.btn-primary {
+  background: #0b3a8a;
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background: #0a3277;
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.btn-secondary:hover {
+  background: #c7ddff;
+  transform: translateY(-1px);
+}
+
+.btn-ghost-light {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+}
+
+.btn-ghost-light:hover {
+  background: #f8fafc;
+  transform: translateY(-1px);
+}
+
+.info {
+  margin-top: 12px;
+  color: #2563eb;
+  font-weight: 700;
+}
+
+.success {
+  margin-top: 12px;
+  color: #166534;
+  font-weight: 700;
+}
+
+.error {
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.4);
+  border: 1px solid rgba(254, 202, 202, 0.35);
+  padding: 12px 14px;
+  border-radius: 12px;
 }
 
 .activity-list {
@@ -564,12 +709,14 @@ label {
   font-size: 13px;
   color: #64748b;
   margin-top: 4px;
+  line-height: 1.4;
 }
 
 .activity-actions {
   display: flex;
   gap: 8px;
   align-items: flex-start;
+  flex-wrap: wrap;
 }
 
 .small-btn {
@@ -579,46 +726,15 @@ label {
   padding: 8px 10px;
   cursor: pointer;
   font-weight: 800;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.small-btn:hover {
+  background: #f1f5f9;
+  transform: translateY(-1px);
 }
 
 .small-btn.danger {
   color: #b91c1c;
-}
-
-.actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 16px;
-}
-
-.btn-primary,
-.btn-secondary,
-.btn-ghost {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 18px;
-  border-radius: 999px;
-  font-weight: 900;
-  text-decoration: none;
-  cursor: pointer;
-  border: none;
-}
-
-.btn-primary {
-  background: #ffffff;
-  color: #0b3a8a;
-}
-
-.btn-secondary {
-  background: #dbeafe;
-  color: #1d4ed8;
-}
-
-.btn-ghost {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 </style>

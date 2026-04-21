@@ -6,6 +6,8 @@ import { useStore } from "../store/store";
 import axios from "axios";
 import type { User } from "../types/General.types";
 
+// This file handles the login page where users can sign in with Google to access their dashboard.
+
 const notice = ref("");
 const router = useRouter();
 const error = ref<string | null>(null);

@@ -7,6 +7,8 @@ import SessionEditView from "./SessionEditView.vue";
 import type { Course } from "../types/General.types";
 import axios from "axios";
 
+// This file handles the page where users can set up a new study session, either by generating AI suggestions or creating one manually.
+
 type ActivityKey =
   | "Read/skim notes"
   | "Summarise notes"

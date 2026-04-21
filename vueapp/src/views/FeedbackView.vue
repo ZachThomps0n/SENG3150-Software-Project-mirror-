@@ -105,6 +105,7 @@ function submitFeedback() {
           <p class="privacy">
             We will only use this to improve the app.
           </p>
+          
         </div>
       </form>
     </section>

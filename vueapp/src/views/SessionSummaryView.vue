@@ -4,6 +4,10 @@ import { useRoute } from "vue-router";
 import { useStore } from "../store/store";
 import axios from "axios";
 
+// This file handles the session summary page that users see after
+// completing a focus session, showing a recap of their activities,
+// session results, and a next step into reflection.
+
 type StudySession = {
   sessionId: number;
   planId?: number | null;
@@ -39,26 +43,67 @@ const error = ref<string | null>(null);
 const session = ref<StudySession | null>(null);
 const activities = ref<SessionActivity[]>([]);
 
+/**
+ * Total planned session time based on all activities.
+ */
 const totalTime = computed(() =>
   activities.value.reduce((sum, activity) => sum + activity.durationMinutes, 0),
 );
 
+/**
+ * Number of completed activities.
+ */
 const completedActivities = computed(
   () => activities.value.filter((activity) => activity.isCompleted).length,
 );
 
+/**
+ * Total completed time.
+ */
 const completedTime = computed(() =>
   activities.value
     .filter((activity) => activity.isCompleted)
     .reduce((sum, activity) => sum + activity.durationMinutes, 0),
 );
 
+/**
+ * Number of break activities detected by name.
+ */
 const breaksTaken = computed(
   () =>
     activities.value.filter((activity) =>
       activity.activityName.toLowerCase().includes("break"),
     ).length,
 );
+
+/**
+ * Percentage of activities completed.
+ */
+const completionRate = computed(() => {
+  if (activities.value.length === 0) return 0;
+  return Math.round(
+    (completedActivities.value / activities.value.length) * 100,
+  );
+});
+
+/**
+ * Short feedback line based on completion percentage.
+ */
+const summaryMessage = computed(() => {
+  if (completionRate.value === 100) {
+    return "You completed everything in your session.";
+  }
+
+  if (completionRate.value >= 70) {
+    return "Strong progress made in this session.";
+  }
+
+  if (completionRate.value >= 40) {
+    return "Good progress. You can build on this next time.";
+  }
+
+  return "You made a start. Smaller activity blocks may help next time.";
+});
 
 async function loadSummary() {
   try {
@@ -102,21 +147,35 @@ onMounted(loadSummary);
 
     <div v-if="loading" class="info">Loading summary...</div>
 
-    <div v-else-if="error" class="error">
+    <div v-else-if="error" class="error" role="alert">
       {{ error }}
     </div>
 
-    <section v-else class="summary-card">
+    <section
+      v-else
+      class="summary-card"
+      role="region"
+      aria-label="Session summary results"
+    >
+      <div class="summary-highlight">
+        <div class="summary-percent">{{ completionRate }}%</div>
+        <div class="summary-text">{{ summaryMessage }}</div>
+      </div>
+
+      <div class="progress" aria-hidden="true">
+        <div class="progress-bar" :style="{ width: completionRate + '%' }"></div>
+      </div>
+
       <h2 class="card-title">Results</h2>
 
       <div class="stats">
         <div class="stat">
-          <div class="stat-label">Total planned time</div>
+          <div class="stat-label">Planned time</div>
           <div class="stat-value">{{ totalTime }} min</div>
         </div>
 
         <div class="stat">
-          <div class="stat-label">Activities completed</div>
+          <div class="stat-label">Tasks completed</div>
           <div class="stat-value">{{ completedActivities }}</div>
         </div>
 
@@ -128,7 +187,7 @@ onMounted(loadSummary);
 
       <div class="stats secondary-stats">
         <div class="stat">
-          <div class="stat-label">Completed time</div>
+          <div class="stat-label">Focus time completed</div>
           <div class="stat-value">{{ completedTime }} min</div>
         </div>
 
@@ -146,7 +205,7 @@ onMounted(loadSummary);
       </div>
 
       <div v-if="activities.length" class="activity-summary">
-        <h3 class="activity-summary-title">Activity recap</h3>
+        <h3 class="activity-summary-title">Activity Recap</h3>
 
         <ul class="activity-list">
           <li
@@ -178,7 +237,13 @@ onMounted(loadSummary);
       </div>
 
       <div class="actions">
-        <RouterLink class="btn-primary" to="/dashboard">
+        <RouterLink
+        class="btn-primary"
+        :to="`/reflection?sessionId=${sessionId}`"
+        > 
+  Reflect on Session
+</RouterLink>
+        <RouterLink class="btn-ghost" to="/dashboard">
           Back to Dashboard
         </RouterLink>
 
@@ -214,6 +279,8 @@ onMounted(loadSummary);
   margin: 0;
   color: rgba(255, 255, 255, 0.86);
   font-size: 16px;
+  max-width: 42rem;
+  line-height: 1.5;
 }
 
 .summary-card {
@@ -223,6 +290,39 @@ onMounted(loadSummary);
   -webkit-backdrop-filter: blur(10px);
   border-radius: 18px;
   padding: 24px;
+}
+
+.summary-highlight {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.summary-percent {
+  font-size: 56px;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1;
+}
+
+.summary-text {
+  margin-top: 8px;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.82);
+  line-height: 1.5;
+}
+
+.progress {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  margin: 12px 0 24px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: #ffffff;
 }
 
 .card-title {
@@ -266,6 +366,7 @@ onMounted(loadSummary);
   border-radius: 14px;
   background: rgba(0, 0, 0, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.14);
+  text-align: center;
 }
 
 .stat-label {
@@ -283,6 +384,7 @@ onMounted(loadSummary);
 
 .stat-value.small {
   font-size: 20px;
+  word-break: break-word;
 }
 
 .activity-summary {
@@ -329,6 +431,7 @@ onMounted(loadSummary);
   margin-top: 4px;
   font-size: 13px;
   color: rgba(255, 255, 255, 0.75);
+  line-height: 1.4;
 }
 
 .activity-status {

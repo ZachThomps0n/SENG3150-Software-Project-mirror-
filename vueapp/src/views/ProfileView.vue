@@ -4,6 +4,8 @@ import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useStore } from "../store/store";
 
+// This file handles the profile page where users can view their account information, see some basic stats about their study sessions and reflections, and log out.
+
 const router = useRouter();
 
 type StoredUser = {
@@ -114,7 +116,6 @@ onMounted(() => {
           <h1>{{ fullName }}</h1>
           <p class="email">{{ email }}</p>
           <span class="badge">{{ provider }} Account</span>
-          <p v-if="userId" class="meta">User ID: {{ userId }}</p>
         </div>
       </div>
 

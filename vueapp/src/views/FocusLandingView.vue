@@ -4,6 +4,12 @@ import { useStore } from "../store/store";
 import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 
+/**
+ * Focus landing page
+ * Lets users resume an active session, start a new one,
+ * and view recent sessions and focus information.
+ */
+
 type StudySession = {
   sessionId: number;
   planId?: number | null;
@@ -30,9 +36,11 @@ const userId = computed(() => {
 });
 
 const loading = ref(true);
+const error = ref<string | null>(null);
+
 const lastSessionId = ref<number | null>(null);
-const lastSessionTitle = ref<string>("");
-const lastSessionMinutes = ref<number>(0);
+const lastSessionTitle = ref("");
+const lastSessionMinutes = ref(0);
 
 const recentSessions = ref<StudySession[]>([]);
 const stats = ref<FocusStats>({
@@ -40,6 +48,12 @@ const stats = ref<FocusStats>({
   totalFocusMinutes: 0,
   averageFocusBlock: 0,
 });
+
+const statsLoaded = ref(false);
+
+const showStats = ref(false);
+const showRecentSessions = ref(true);
+const showTip = ref(false);
 
 const hasResumeSession = computed(() => lastSessionId.value !== null);
 
@@ -54,13 +68,20 @@ async function loadFocusLandingData() {
       (session: any) => session.status === "ACTIVE",
     );
 
-    activeSession = sessions.find(
+    recentSessions.value = sessions.slice(0, 4);
+
+    const activeSession = sessions.find(
       (session: StudySession) => session.status === "ACTIVE",
     );
+
     if (activeSession) {
       lastSessionId.value = activeSession.sessionId;
       lastSessionTitle.value = activeSession.title;
       lastSessionMinutes.value = activeSession.totalMinutes;
+    } else {
+      lastSessionId.value = null;
+      lastSessionTitle.value = "";
+      lastSessionMinutes.value = 0;
     }
   } catch (error) {
     console.error("Failed to load focus landing data:", error);
@@ -79,8 +100,36 @@ function startNewSession() {
   router.push("/sessions/new");
 }
 
-function openSession(sessionId: number) {
-  router.push(`/sessions/${sessionId}/edit`);
+function getSessionActionLabel(session: StudySession) {
+  if (session.status === "ACTIVE") return "Resume";
+  if (session.status === "COMPLETED") return "Summary";
+  return "Edit";
+}
+
+function openSession(session: StudySession) {
+  if (session.status === "ACTIVE") {
+    router.push(`/focus/${session.sessionId}`);
+    return;
+  }
+
+  if (session.status === "COMPLETED") {
+    router.push(`/sessions/${session.sessionId}/summary`);
+    return;
+  }
+
+  router.push(`/sessions/${session.sessionId}/edit`);
+}
+
+function toggleStats() {
+  showStats.value = !showStats.value;
+}
+
+function toggleRecentSessions() {
+  showRecentSessions.value = !showRecentSessions.value;
+}
+
+function toggleTip() {
+  showTip.value = !showTip.value;
 }
 
 onMounted(() => {
@@ -93,113 +142,131 @@ onMounted(() => {
     <div class="focus-landing-header">
       <h1 class="page-title">Focus Details</h1>
       <p class="page-subtitle">
-        Stay in flow, continue your study session, or start a new one.
+        Resume a session or start a new one when you're ready.
       </p>
     </div>
 
     <div v-if="loading" class="info">Loading focus mode...</div>
 
+    <div v-else-if="error" class="error">
+      {{ error }}
+    </div>
+
     <div v-else class="focus-layout">
       <section class="focus-hero-card">
-        <div class="hero-badge">Focus Hub</div>
-        <h2 class="hero-title">Ready to get started?</h2>
-        <p class="hero-text">
-          Pick up where you left off or begin a fresh session with your planned
-          activities.
-        </p>
+        <div class="hero-top">
+          <div>
+            <h2 class="hero-title">Ready to begin?</h2>
+            <p class="hero-text">
+              Jump back into your current session or create a new one with your
+              planned activities.
+            </p>
+          </div>
 
-        <div class="actions">
-          <button
-            v-if="hasResumeSession"
-            class="btn-primary"
-            type="button"
-            @click="resumeSession"
-          >
-            Resume Current Session
+          <button class="btn-ghost hero-action" type="button" @click="startNewSession">
+            New Session
           </button>
+        </div>
 
-          <button class="btn-ghost" type="button" @click="startNewSession">
-            Start New Session
+        <div v-if="hasResumeSession" class="hero-actions">
+          <button class="btn-primary" type="button" @click="resumeSession">
+            Resume Session
           </button>
         </div>
 
         <div v-if="hasResumeSession" class="resume-box">
-          <div class="resume-label">Current active session</div>
+          <div class="resume-label">Active session</div>
           <div class="resume-title">{{ lastSessionTitle }}</div>
           <div class="resume-meta">{{ lastSessionMinutes }} min planned</div>
         </div>
 
         <div v-else class="resume-box">
-          <div class="resume-label">No active session right now</div>
+          <div class="resume-label">No active session</div>
           <div class="resume-title">Create a new study session</div>
           <div class="resume-meta">
-            Set up activities, then launch Focus Mode
+            Add activities first, then start Focus Mode.
           </div>
         </div>
       </section>
 
-      <section class="focus-card">
-        <h2 class="card-title">Focus Stats</h2>
+      <section v-if="statsLoaded" class="focus-card compact-card">
+        <button class="section-toggle" type="button" @click="toggleStats">
+          <span>Focus Stats</span>
+          <span>{{ showStats ? "−" : "+" }}</span>
+        </button>
 
-        <div class="stats-grid">
-          <div class="stat-item">
-            <div class="stat-value">{{ stats.totalSessions }}</div>
-            <div class="stat-label">Sessions completed</div>
-          </div>
-
-          <div class="stat-item">
-            <div class="stat-value">
-              {{ Math.round(stats.totalFocusMinutes) }}
+        <div v-if="showStats" class="section-body">
+          <div class="stats-grid">
+            <div class="stat-item">
+              <div class="stat-value">{{ stats.totalSessions }}</div>
+              <div class="stat-label">Sessions completed</div>
             </div>
-            <div class="stat-label">Total focus minutes</div>
-          </div>
 
-          <div class="stat-item">
-            <div class="stat-value">
-              {{ Math.round(stats.averageFocusBlock) }}
-            </div>
-            <div class="stat-label">Average focus block</div>
-          </div>
-        </div>
-      </section>
-
-      <section class="focus-card">
-        <h2 class="card-title">Recent Sessions</h2>
-
-        <div v-if="recentSessions.length === 0" class="empty-state">
-          No sessions yet. Start your first session to build momentum.
-        </div>
-
-        <div v-else class="recent-list">
-          <article
-            v-for="session in recentSessions"
-            :key="session.sessionId"
-            class="recent-item"
-          >
-            <div class="recent-main">
-              <div class="recent-name">{{ session.title }}</div>
-              <div class="recent-meta">
-                {{ session.totalMinutes }} min · {{ session.status }}
+            <div class="stat-item">
+              <div class="stat-value">
+                {{ Math.round(stats.totalFocusMinutes) }}
               </div>
+              <div class="stat-label">Total focus minutes</div>
             </div>
 
-            <button
-              class="small-btn"
-              type="button"
-              @click="openSession(session.sessionId)"
-            >
-              Open
-            </button>
-          </article>
+            <div class="stat-item">
+              <div class="stat-value">
+                {{ Math.round(stats.averageFocusBlock) }}
+              </div>
+              <div class="stat-label">Average session length</div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section class="focus-card tip-card">
-        <h2 class="card-title">Quick Tip</h2>
-        <p class="tip-text">
-          Consistency matters more than intensity. Even one focused session can
-          make real progress.
-        </p>
+      <section class="focus-card compact-card">
+        <button class="section-toggle" type="button" @click="toggleRecentSessions">
+          <span>Recent Sessions</span>
+          <span>{{ showRecentSessions ? "−" : "+" }}</span>
+        </button>
+
+        <div v-if="showRecentSessions" class="section-body">
+          <div v-if="recentSessions.length === 0" class="empty-state">
+            No sessions yet. Start your first one to build momentum.
+          </div>
+
+          <div v-else class="recent-list">
+            <article
+              v-for="session in recentSessions"
+              :key="session.sessionId"
+              class="recent-item"
+            >
+              <div class="recent-main">
+                <div class="recent-name">{{ session.title }}</div>
+                <div class="recent-meta">
+                  {{ session.totalMinutes }} min · {{ session.status }}
+                </div>
+              </div>
+
+              <button
+                class="small-btn"
+                type="button"
+                @click="openSession(session)"
+              >
+                {{ getSessionActionLabel(session) }}
+              </button>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="focus-card compact-card">
+        <button class="section-toggle" type="button" @click="toggleTip">
+          <span>Quick Tip</span>
+          <span>{{ showTip ? "−" : "+" }}</span>
+        </button>
+
+        <div v-if="showTip" class="section-body">
+          <p class="tip-text">
+            Start small and stay consistent. One good session still counts as
+            progress.
+          </p>
+        </div>
       </section>
     </div>
   </main>
@@ -229,6 +296,7 @@ onMounted(() => {
   margin: 0;
   color: rgba(255, 255, 255, 0.86);
   font-size: 16px;
+  max-width: 42rem;
 }
 
 .info {
@@ -236,9 +304,17 @@ onMounted(() => {
   font-weight: 700;
 }
 
+.error {
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.4);
+  border: 1px solid rgba(254, 202, 202, 0.35);
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+
 .focus-layout {
   display: grid;
-  gap: 20px;
+  gap: 18px;
 }
 
 .focus-hero-card,
@@ -255,16 +331,16 @@ onMounted(() => {
   padding: 28px;
 }
 
-.hero-badge {
-  display: inline-block;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  font-size: 12px;
-  font-weight: 800;
-  color: #ffffff;
-  margin-bottom: 12px;
+.compact-card {
+  padding: 18px 20px;
+}
+
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
 }
 
 .hero-title {
@@ -281,14 +357,11 @@ onMounted(() => {
   line-height: 1.6;
 }
 
-.card-title {
-  margin: 0 0 16px;
-  color: #ffffff;
-  font-size: 24px;
-  font-weight: 900;
+.hero-action {
+  white-space: nowrap;
 }
 
-.actions {
+.hero-actions {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
@@ -362,6 +435,24 @@ onMounted(() => {
   margin-top: 4px;
   color: rgba(255, 255, 255, 0.82);
   font-size: 14px;
+}
+
+.section-toggle {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: transparent;
+  color: #ffffff;
+  border: none;
+  font-size: 22px;
+  font-weight: 900;
+  cursor: pointer;
+  padding: 0;
+}
+
+.section-body {
+  margin-top: 16px;
 }
 
 .stats-grid {
@@ -443,10 +534,6 @@ onMounted(() => {
 .empty-state {
   color: rgba(255, 255, 255, 0.82);
   line-height: 1.5;
-}
-
-.tip-card {
-  margin-top: 0;
 }
 
 .tip-text {

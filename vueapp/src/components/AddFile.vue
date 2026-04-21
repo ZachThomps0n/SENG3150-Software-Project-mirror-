@@ -29,7 +29,7 @@ const triggerFileInput = () => {
 const handleFileUpload = (event: Event) => {
   const target = event.target as HTMLInputElement;
   if (target.files && target.files.length > 0) {
-    selectedFile.value = target.files[0];
+  selectedFile.value = target.files[0];
 
     retrieveSignedURL();
   }
@@ -138,38 +138,147 @@ const userCourses = computed(() => {
 <style>
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(0, 0, 0, 0.7); /* Darker overlay */
+  inset: 0;
+  background: rgba(2, 8, 23, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: flex;
   justify-content: center;
   align-items: center;
+  padding: 20px;
   z-index: 9999;
 }
 
 .modal-box {
-  background: white;
-  padding: 30px;
+  width: min(460px, 92vw);
+  padding: 24px;
+  border-radius: 20px;
+  background: rgba(10, 25, 74, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #ffffff;
+}
+
+.modal-box h3 {
+  margin: 0 0 18px;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.form-group {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  font-size: 14px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.form-input {
+  width: 100%;
+  height: 46px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  padding: 0 14px;
+  font-size: 15px;
+  font-weight: 700;
+  outline: none;
+}
+
+.form-input:focus {
+  border-color: rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.form-input option {
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.upload-area {
+  min-height: 54px;
   border-radius: 16px;
-  width: 450px; /* Fixed width prevents collapse */
-  max-width: 90%;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
-  color: #1e293b; /* Dark text */
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.upload-area:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.42);
+  transform: translateY(-1px);
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 18px;
 }
 
 .btn-primary {
   background: #ffffff;
   color: #1e3a8a;
   border: none;
-  border-radius: 10px;
-  padding: 10px 14px;
-  font-weight: 800;
+  border-radius: 999px;
+  padding: 12px 18px;
+  font-weight: 900;
   cursor: pointer;
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease,
+    opacity 0.18s ease;
 }
 
 .btn-primary:hover {
-  background: #e5e7eb;
+  background: rgba(255, 255, 255, 0.92);
+  transform: translateY(-1px);
+}
+
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.form-group > .btn-primary {
+  margin-top: 10px;
+  margin-right: 10px;
+}
+
+@media (max-width: 640px) {
+  .modal-box {
+    padding: 20px;
+  }
+
+  .modal-box h3 {
+    font-size: 24px;
+  }
+
+  .form-group > .btn-primary {
+    width: 100%;
+    margin-right: 0;
+  }
 }
 </style>

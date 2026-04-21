@@ -1,4 +1,7 @@
 <script setup lang="ts">
+
+// This file handles the list of study sessions on the dashboard. 
+
 type SessionListItem = {
   id: number;
   title: string;
