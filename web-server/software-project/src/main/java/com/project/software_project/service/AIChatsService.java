@@ -29,9 +29,14 @@ public class AIChatsService {
     public ResponseEntity<AIChatsDto.AiGuidedChatResponse> guidedChats(@RequestBody AIChatsDto.AiGuidedChatRequest request) {
         
         String basicResponse = openAIService.guidedChats(request.getMode(), request.getMessage());
-        System.out.println(basicResponse);
-        String cleanedResponse = basicResponse.replace("```json", "").replace("```", "").trim();
 
+        String cleanedResponse;
+        if (basicResponse == null) {
+            cleanedResponse = "Please make sure the question is study focused.";
+        } else {
+            cleanedResponse = basicResponse.replace("```json", "").replace("```", "").trim();
+        }
+        
         try {
             AIChatsDto.AiGuidedChatResponse response = objectMapper.readValue(
                 cleanedResponse,
