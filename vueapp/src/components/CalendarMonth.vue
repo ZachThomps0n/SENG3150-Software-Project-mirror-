@@ -1,47 +1,3 @@
-<template>
-  <section class="cal">
-    <header class="cal__header">
-      <button class="cal__navBtn" type="button" @click="prevMonth" aria-label="Previous month">
-        ‹
-      </button>
-
-      <div class="cal__title">
-        <div class="cal__month">{{ monthLabel }}</div>
-        <div class="cal__year">{{ year }}</div>
-      </div>
-
-      <button class="cal__navBtn" type="button" @click="nextMonth" aria-label="Next month">
-        ›
-      </button>
-    </header>
-
-    <div class="cal__grid cal__dow">
-      <div v-for="d in daysOfWeek" :key="d" class="cal__dowCell">{{ d }}</div>
-    </div>
-
-    <div class="cal__grid cal__days">
-      <button
-        v-for="cell in cells"
-        :key="cell.key"
-        class="cal__day"
-        :class="{
-          'cal__day--muted': !cell.inMonth,
-          'cal__day--today': cell.isToday,
-          'cal__day--selected': cell.isSelected
-        }"
-        type="button"
-        @click="selectDate(cell.date)"
-      >
-        <div class="cal__dayNum">{{ cell.day }}</div>
-      </button>
-    </div>
-
-    <div class="cal__selected">
-      Selected: <strong>{{ selectedLabel }}</strong>
-    </div>
-  </section>
-</template>
-
 <script setup lang="ts">
 import { computed, ref } from "vue";
 
@@ -56,7 +12,9 @@ type Cell = {
 
 const today = new Date();
 const current = ref(new Date(today.getFullYear(), today.getMonth(), 1));
-const selected = ref(new Date(today.getFullYear(), today.getMonth(), today.getDate()));
+const selected = ref(
+  new Date(today.getFullYear(), today.getMonth(), today.getDate()),
+);
 
 const daysOfWeek = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -64,7 +22,7 @@ const year = computed(() => current.value.getFullYear());
 const month = computed(() => current.value.getMonth());
 
 const monthLabel = computed(() =>
-  current.value.toLocaleString(undefined, { month: "long" })
+  current.value.toLocaleString(undefined, { month: "long" }),
 );
 
 function startOfMonth(d: Date) {
@@ -172,15 +130,68 @@ const selectedLabel = computed(() =>
     year: "numeric",
     month: "long",
     day: "numeric",
-  })
+  }),
 );
 </script>
+<template>
+  <section class="cal">
+    <header class="cal__header">
+      <button
+        class="cal__navBtn"
+        type="button"
+        @click="prevMonth"
+        aria-label="Previous month"
+      >
+        ‹
+      </button>
+
+      <div class="cal__title">
+        <div class="cal__month">{{ monthLabel }}</div>
+        <div class="cal__year">{{ year }}</div>
+      </div>
+
+      <button
+        class="cal__navBtn"
+        type="button"
+        @click="nextMonth"
+        aria-label="Next month"
+      >
+        ›
+      </button>
+    </header>
+
+    <div class="cal__grid cal__dow">
+      <div v-for="d in daysOfWeek" :key="d" class="cal__dowCell">{{ d }}</div>
+    </div>
+
+    <div class="cal__grid cal__days">
+      <button
+        v-for="cell in cells"
+        :key="cell.key"
+        class="cal__day"
+        :class="{
+          'cal__day--muted': !cell.inMonth,
+          'cal__day--today': cell.isToday,
+          'cal__day--selected': cell.isSelected,
+        }"
+        type="button"
+        @click="selectDate(cell.date)"
+      >
+        <div class="cal__dayNum">{{ cell.day }}</div>
+      </button>
+    </div>
+
+    <div class="cal__selected">
+      Selected: <strong>{{ selectedLabel }}</strong>
+    </div>
+  </section>
+</template>
 
 <style scoped>
 /* Works with global theme; looks good on light backgrounds */
 .cal {
   background: #ffffff;
-  border: 1px solid rgba(15, 23, 42, 0.10);
+  border: 1px solid rgba(15, 23, 42, 0.1);
   border-radius: 16px;
   padding: 14px;
   box-shadow: 0 10px 30px rgba(2, 8, 23, 0.08);
@@ -255,7 +266,9 @@ const selectedLabel = computed(() =>
   cursor: pointer;
   padding: 8px;
   text-align: left;
-  transition: background 0.12s ease, transform 0.12s ease;
+  transition:
+    background 0.12s ease,
+    transform 0.12s ease;
 }
 
 .cal__day:hover {

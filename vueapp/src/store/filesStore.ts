@@ -30,7 +30,10 @@ function saveToStorage(files: StudyFile[]) {
 }
 
 function uid() {
-  return crypto?.randomUUID?.() ?? `file_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+  return (
+    crypto?.randomUUID?.() ??
+    `file_${Date.now()}_${Math.random().toString(16).slice(2)}`
+  );
 }
 
 export const useFilesStore = defineStore("files", {
@@ -41,11 +44,15 @@ export const useFilesStore = defineStore("files", {
   getters: {
     recentFiles: (state) =>
       [...state.files]
-        .sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime())
+        .sort(
+          (a, b) =>
+            new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime(),
+        )
         .slice(0, 5),
 
     filesForSubject: (state) => {
-      return (subjectId: string) => state.files.filter((f) => f.subjectId === subjectId);
+      return (subjectId: string) =>
+        state.files.filter((f) => f.subjectId === subjectId);
     },
   },
 

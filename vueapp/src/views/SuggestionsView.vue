@@ -1,7 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { ref } from "vue";
+import AIFloatingChat from "../components/AIFloatingChat.vue";
+import StudySessionGeneration from "../components/StudySessionGeneration.vue";
+import { useStore } from "../store/store";
+import SessionEditView from "./SessionEditView.vue";
+import type { Course } from "../types/General.types";
+import axios from "axios";
 
-type Energy = "Low" | "Medium" | "High";
+// This file handles the page where users can set up a new study session, either by generating AI suggestions or creating one manually.
 
 type ActivityKey =
   | "Read/skim notes"
@@ -13,168 +19,116 @@ type ActivityKey =
   | "Assignment tasks"
   | "Break/reset";
 
-type PlanItem = { activity: ActivityKey; minutes: number; note?: string };
+type PlanItem = {
+  activity: ActivityKey;
+  duration: number;
+  notes?: string;
+  key: string | null;
+  fileName: string | null;
+};
 
-const duration = ref(60);
-const energy = ref<Energy>("Medium");
-const goal = ref("Exam prep");
+type SessionActivity = {
+  sessionActivityId: number;
+  sessionId: number;
+  activityName: string;
+  durationMinutes: number;
+  activityOrder: number;
+  note: string | null;
+  isCompleted: boolean;
+};
 
-const suggestion = ref<PlanItem[]>([]);
-const generated = ref(false);
+const store = useStore();
 
-const totalMinutes = computed(() =>
-  suggestion.value.reduce((sum, i) => sum + i.minutes, 0)
-);
+const props = defineProps<{
+  course: Course;
+  energyLevel: string;
+  duration: number;
+  goal: string;
+}>();
 
-function clamp(n: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, n));
+const suggestion = ref<PlanItem[]>();
+
+const generateSession = ref<boolean>(true);
+const draftPlan = ref<boolean>(false);
+const courseId = ref<number>(-1);
+const sessionId = ref<number>(-1);
+
+async function addActivity(
+  name: string,
+  duration: number,
+  order: number,
+  notes?: string,
+) {
+  try {
+    const parameters = {
+      sessionId: sessionId.value,
+      activityName: name.trim(),
+      durationMinutes: duration,
+      activityOrder: order,
+      note: notes || null,
+      isCompleted: false,
+    };
+
+    const res = await axios.post(
+      "http://localhost:8080/api/session-activities",
+      parameters,
+    );
+
+    const saved: SessionActivity = await res.data;
+  } catch (e: unknown) {}
 }
 
-function buildSuggestion(): PlanItem[] {
-  const d = clamp(Number(duration.value) || 60, 10, 180);
+async function toggleViewToEditing(newSuggestion: PlanItem[], cId: number) {
+  suggestion.value = newSuggestion;
+  courseId.value = cId;
+  generateSession.value = false;
 
-  // Simple weights by energy/goal. (MVP: deterministic, explainable)
-  const isExam = goal.value.toLowerCase().includes("exam");
-  const isAssign = goal.value.toLowerCase().includes("assign");
+  await createAiSession();
 
-  // Base blocks
-  const blocks: PlanItem[] = [];
+  suggestion.value.forEach((s: PlanItem, index: number) => {
+    addActivity(s.activity, s.duration, index, s.notes);
+  });
 
-  // Always start with a short "setup" (mentally reduces friction)
-  blocks.push({ activity: "Read/skim notes", minutes: energy.value === "Low" ? 8 : 6 });
-
-  if (energy.value === "Low") {
-    blocks.push({ activity: "Flashcards", minutes: 10 });
-    blocks.push({ activity: "Break/reset", minutes: 5 });
-    blocks.push({ activity: "Summarise notes", minutes: 12 });
-    blocks.push({ activity: "Break/reset", minutes: 5 });
-    blocks.push({ activity: isAssign ? "Assignment tasks" : "Practice questions", minutes: 15 });
-  } else if (energy.value === "Medium") {
-    blocks.push({ activity: isExam ? "Practice questions" : "Summarise notes", minutes: 18 });
-    blocks.push({ activity: "Review mistakes", minutes: 10 });
-    blocks.push({ activity: "Break/reset", minutes: 5 });
-    blocks.push({ activity: "Flashcards", minutes: 12 });
-    blocks.push({ activity: isAssign ? "Assignment tasks" : "Practice questions", minutes: 15 });
-  } else {
-    // High energy = deeper work + more practice
-    blocks.push({ activity: "Practice questions", minutes: 22 });
-    blocks.push({ activity: "Review mistakes", minutes: 12 });
-    blocks.push({ activity: "Break/reset", minutes: 5 });
-    blocks.push({ activity: isAssign ? "Assignment tasks" : "Practice questions", minutes: 20 });
-    blocks.push({ activity: "Summarise notes", minutes: 10 });
-  }
-
-  // Adjust total to match duration (add/remove from the last work block)
-  const currentTotal = blocks.reduce((s, b) => s + b.minutes, 0);
-  const diff = d - currentTotal;
-
-  if (diff !== 0) {
-    // Find the last non-break block to adjust
-    for (let i = blocks.length - 1; i >= 0; i--) {
-      if (blocks[i].activity !== "Break/reset") {
-        blocks[i].minutes = clamp(blocks[i].minutes + diff, 5, 120);
-        break;
-      }
-    }
-  }
-
-  // Add quick notes (helps explainability)
-  return blocks.map((b) => ({
-    ...b,
-    note:
-      b.activity === "Practice questions"
-        ? "Aim for accuracy over speed."
-        : b.activity === "Review mistakes"
-        ? "Write 1–2 key fixes per mistake."
-        : b.activity === "Break/reset"
-        ? "Stand up + water."
-        : undefined,
-  }));
+  draftPlan.value = true;
 }
 
-function generate() {
-  suggestion.value = buildSuggestion();
-  generated.value = true;
-}
+async function createAiSession() {
+  try {
+    const parameters = {
+      userId: store.userID,
+      courseId: courseId.value,
+      planId: null,
+      title: "New Session",
+      status: "ACTIVE",
+      totalMinutes: 60,
+    };
 
-/**
- * Placeholder “Apply” action:
- * Later, we connect this to:
- * - a Pinia store (draft plan)
- * - or route to Session Builder with prefilled items
- */
-function applyToDraft() {
-  alert("Applied to draft (hook up to Session Builder next).");
+    const res = await axios.post(
+      "http://localhost:8080/api/study-sessions",
+      parameters,
+    );
+
+    const created = await res.data;
+    sessionId.value = created.sessionId;
+  } catch (e: any) {}
 }
 </script>
 
 <template>
-  <main class="page suggestions">
-    <header class="header">
-      <h1>AI Suggestions</h1>
-      <p class="sub">Generate a session structure — you can edit everything.</p>
-    </header>
+  <div v-if="generateSession">
+    <StudySessionGeneration
+      @edit-draft="toggleViewToEditing"
+      :course="course"
+      :energy="energyLevel"
+      :duration="duration"
+      :goal="goal"
+    />
+  </div>
+  <div v-if="draftPlan && sessionId != null">
+    <SessionEditView :sessionId="sessionId" />
+  </div>
 
-    <section class="card panel">
-      <div class="controls">
-        <label class="field">
-          <span>Duration (minutes)</span>
-          <input type="number" v-model="duration" min="10" max="180" />
-        </label>
-
-        <label class="field">
-          <span>Energy level</span>
-          <select v-model="energy">
-            <option>Low</option>
-            <option>Medium</option>
-            <option>High</option>
-          </select>
-        </label>
-
-        <label class="field grow">
-          <span>Goal / output</span>
-          <input v-model="goal" placeholder="e.g. Exam prep, Notes, Assignment" />
-        </label>
-
-        <button class="btn-primary" type="button" @click="generate">
-          Generate suggestion
-        </button>
-      </div>
-    </section>
-
-    <section v-if="generated" class="card panel">
-      <div class="topRow">
-        <h2>Suggested plan</h2>
-        <div class="meta">Total: <strong>{{ totalMinutes }}</strong> mins</div>
-      </div>
-
-      <ol class="list">
-        <li v-for="(item, idx) in suggestion" :key="idx" class="item">
-          <div class="left">
-            <div class="name">{{ item.activity }}</div>
-            <div v-if="item.note" class="note">{{ item.note }}</div>
-          </div>
-
-          <div class="right">
-            <span class="mins">{{ item.minutes }}m</span>
-          </div>
-        </li>
-      </ol>
-
-      <div class="actions">
-        <button class="btn-ghost" type="button" @click="generate">
-          Regenerate
-        </button>
-        <button class="btn-primary" type="button" @click="applyToDraft">
-          Apply to draft plan
-        </button>
-      </div>
-
-      <p class="hint">
-        You stay in control — apply this to your draft, then edit activities and times before Focus Mode.
-      </p>
-    </section>
-  </main>
+  <AIFloatingChat />
 </template>
 
 <style scoped>
@@ -201,7 +155,7 @@ function applyToDraft() {
 
 .controls {
   display: grid;
-  grid-template-columns: 170px 160px 1fr auto;
+  grid-template-columns: 170px 160px 160px 1fr auto;
   gap: 12px;
   align-items: end;
 }
@@ -224,7 +178,8 @@ function applyToDraft() {
 }
 
 .field input,
-.field select {
+.field select,
+.chat-input input {
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.22);
   background: rgba(0, 0, 0, 0.16);
@@ -233,7 +188,8 @@ function applyToDraft() {
   outline: none;
 }
 
-.field input::placeholder {
+.field input::placeholder,
+.chat-input input::placeholder {
   color: rgba(255, 255, 255, 0.6);
 }
 
@@ -255,7 +211,9 @@ function applyToDraft() {
   background: #e5e7eb;
 }
 
-.btn-ghost {
+.btn-ghost,
+.mode-btn,
+.close-btn {
   background: rgba(255, 255, 255, 0.18);
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.22);
@@ -265,7 +223,9 @@ function applyToDraft() {
   font-weight: 800;
 }
 
-.btn-ghost:hover {
+.btn-ghost:hover,
+.mode-btn:hover,
+.close-btn:hover {
   background: rgba(255, 255, 255, 0.28);
 }
 
@@ -326,5 +286,138 @@ function applyToDraft() {
   margin: 12px 0 0;
   font-size: 13px;
   opacity: 0.85;
+}
+
+/* floating launcher */
+.ai-launcher {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  width: 68px;
+  height: 68px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #1d4ed8, #1e40af);
+  color: #fff;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  z-index: 1200;
+}
+
+.ai-avatar {
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+}
+
+.ai-plus {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #fff;
+  color: #1d4ed8;
+  font-size: 18px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+
+/* floating chat window */
+.ai-chat-window {
+  position: fixed;
+  right: 22px;
+  bottom: 102px;
+  width: min(380px, calc(100vw - 32px));
+  max-height: 75vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(10px);
+  z-index: 1199;
+}
+
+.ai-chat-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: start;
+}
+
+.ai-chat-header h3 {
+  margin: 0;
+  color: #fff;
+  font-size: 20px;
+}
+
+.ai-chat-header p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  opacity: 0.8;
+  color: #fff;
+}
+
+.ai-rule {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  opacity: 0.9;
+}
+
+.mode-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.chat-box {
+  display: grid;
+  gap: 10px;
+  overflow-y: auto;
+  max-height: 280px;
+  padding-right: 4px;
+}
+
+.chat-msg {
+  padding: 10px 12px;
+  border-radius: 12px;
+  line-height: 1.45;
+  font-size: 14px;
+}
+
+.chat-msg.assistant {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.chat-msg.user {
+  background: rgba(29, 78, 216, 0.35);
+}
+
+.chat-input {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .ai-launcher {
+    right: 16px;
+    bottom: 16px;
+  }
+
+  .ai-chat-window {
+    right: 16px;
+    bottom: 94px;
+  }
 }
 </style>

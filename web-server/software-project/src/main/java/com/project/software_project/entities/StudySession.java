@@ -1,7 +1,8 @@
 package com.project.software_project.entities;
 
-import java.time.LocalDate;
-import java.time.LocalTime;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -12,45 +13,50 @@ import lombok.*;
 @NoArgsConstructor
 @Builder
 @Entity
-@Table(name = "study_sessions", catalog = "user_information")
+@Table(name = "study_sessions")
 public class StudySession {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "session_id")
-    private Long id;
+    private Long sessionId;
 
-    // Link to your existing User entity
+   // Optional plan association for session templates
+    @Column(name = "plan_id")
+    private Long planId;
+
     @ManyToOne
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(name = "name", nullable = false)
-    private String name;
+    @Column(name = "title", nullable = false)
+    private String title;
 
-    // Optional description / notes
-    @Column(name = "notes", columnDefinition = "TEXT")
-    private String notes;
+    @Column(name = "status", nullable = false)
+    private String status;
+    @ManyToOne
+    @JoinColumn(name = "course_id")
+    private Course course;
 
-    @Column(name = "session_date")
-    private LocalDate sessionDate;
+    @Column(name = "started_at")
+    private LocalDateTime startedAt;
 
-    @Column(name = "start_time")
-    private LocalTime startTime;
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
 
-    // Total planned duration in minutes
-    @Column(name = "duration_minutes")
-    private Integer durationMinutes;
+    @Column(name = "total_minutes", nullable = false)
+    private Integer totalMinutes;
 
-    // Simple comma-separated subjects/topics for now
-    @Column(name = "subjects")
-    private String subjects;
+    @OneToMany(mappedBy = "studySession", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<SessionActivity> activities;
 
-    // Reusability/template flags
-    @Column(name = "is_template")
-    private Boolean isTemplate = false;
-
-    // If this session was created from a template, store the template id
-    @Column(name = "template_source_id")
-    private Long templateSourceId;
+    @PrePersist
+    public void prePersist() {
+        if (status == null) {
+            status = "ACTIVE";
+        }
+        if (startedAt == null) {
+            startedAt = LocalDateTime.now();
+        }
+    }
 }

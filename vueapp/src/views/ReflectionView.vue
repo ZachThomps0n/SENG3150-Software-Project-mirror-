@@ -1,44 +1,136 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import axios from "axios";
+import { computed, ref } from "vue";
+import { useRouter } from "vue-router";
 
-const focusRating = ref(3);          // 1–5
-const energyLevel = ref("Medium");   // Low/Medium/High
+const router = useRouter();
+// const route = useRoute();
+
+const focusRating = ref(3);
+const energyLevel = ref("Medium");
 const workedWell = ref("");
 const improveNext = ref("");
 const notes = ref("");
 
-function saveReflection() {
-  // MVP: placeholder. Later connect to Pinia + DB.
-  alert("Reflection saved (connect to DB later).");
+const saving = ref(false);
+const success = ref<string | null>(null);
+const error = ref<string | null>(null);
 
-  // Optional: clear fields
-  // workedWell.value = "";
-  // improveNext.value = "";
-  // notes.value = "";
+// const sessionId = router.query.sessionId ? Number(router.query.sessionId) : null;
+
+function getStoredUserId(): number | null {
+  const raw = localStorage.getItem("studybuddy_user");
+  if (!raw) return null;
+
+  try {
+    const user = JSON.parse(raw);
+    return user.userId ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function getFocusLabel(value: number): string {
+  switch (value) {
+    case 1:
+      return "Very distracted";
+    case 2:
+      return "Mostly distracted";
+    case 3:
+      return "Moderately focused";
+    case 4:
+      return "Focused";
+    case 5:
+      return "Highly focused";
+    default:
+      return "";
+  }
+}
+
+const focusDescription = computed(() => getFocusLabel(focusRating.value));
+
+async function saveReflection() {
+  const userId = getStoredUserId();
+
+  if (!userId) {
+    error.value = "No logged-in user found.";
+    return;
+  }
+
+  try {
+    const parameters = {
+      userId: userId,
+      focusRating: focusRating.value,
+      energyLevel: energyLevel.value,
+      workedWell: workedWell.value,
+      improveNext: improveNext.value,
+      notes: notes.value,
+    };
+
+    const res = await axios.post(
+      "http://localhost:8080/api/reflections",
+      parameters,
+    );
+
+    success.value = "Reflection saved successfully.";
+
+    setTimeout(() => {
+      router.push("/dashboard");
+    }, 1200);
+  } catch (err) {
+    console.error(err);
+    error.value = "Could not save reflection.";
+  } finally {
+    saving.value = false;
+  }
 }
 </script>
 
 <template>
-  <main class="page reflection">
-    <h1 class="page-title">Reflection</h1>
-    <p class="page-subtitle">
-      Take 1-2 minutes to reflect. This helps improve future session suggestions.
-    </p>
+  <main class="page reflection-page">
+    <div class="page-header">
+      <h1 class="page-title">Reflection</h1>
+      <p class="page-subtitle">
+        Take 1-2 minutes to reflect. This helps improve future session
+        suggestions.
+      </p>
+    </div>
 
-    <section class="card">
+    <section class="reflection-card">
       <h2 class="card-title">How did your session go?</h2>
 
       <div class="field">
-        <label>Focus quality (1-5)</label>
-        <div class="range-row">
-          <input type="range" min="1" max="5" v-model="focusRating" />
-          <span class="pill">{{ focusRating }}</span>
+        <label for="focusRange">Focus quality (1–5)</label>
+
+        <div class="focus-box">
+          <div class="range-row">
+            <input
+              id="focusRange"
+              v-model="focusRating"
+              class="focus-range"
+              type="range"
+              min="1"
+              max="5"
+              step="1"
+              aria-describedby="focusHelp focusScale"
+            />
+
+            <span class="pill">{{ focusRating }}</span>
+          </div>
+
+          <div id="focusScale" class="focus-scale" aria-hidden="true">
+            <span>1 = Very distracted</span>
+            <span>2 = Mostly distracted</span>
+            <span>3 = Moderate</span>
+            <span>4 = Focused</span>
+            <span>5 = Highly focused</span>
+          </div>
         </div>
       </div>
 
       <div class="field">
-        <label>Energy level</label>
-        <select v-model="energyLevel" class="input">
+        <label for="energy">Energy level</label>
+        <select id="energy" v-model="energyLevel" class="input">
           <option>Low</option>
           <option>Medium</option>
           <option>High</option>
@@ -46,26 +138,69 @@ function saveReflection() {
       </div>
 
       <div class="field">
-        <label>What worked well?</label>
-        <textarea v-model="workedWell" class="textarea" rows="3" placeholder="e.g. Practice questions first helped me focus"></textarea>
+        <label for="workedWell">What worked well?</label>
+        <textarea
+          id="workedWell"
+          v-model="workedWell"
+          class="textarea"
+          rows="4"
+          placeholder="e.g. Starting with practice questions helped me focus"
+        />
       </div>
 
       <div class="field">
-        <label>What will you change next time?</label>
-        <textarea v-model="improveNext" class="textarea" rows="3" placeholder="e.g. Shorter blocks + more breaks"></textarea>
+        <label for="improveNext">What will you change next time?</label>
+        <textarea
+          id="improveNext"
+          v-model="improveNext"
+          class="textarea"
+          rows="4"
+          placeholder="e.g. Use shorter focus blocks"
+        />
       </div>
 
       <div class="field">
-        <label>Notes (optional)</label>
-        <textarea v-model="notes" class="textarea" rows="4" placeholder="Anything else you want to remember"></textarea>
+        <label for="notes">Additional notes (optional)</label>
+        <textarea
+          id="notes"
+          v-model="notes"
+          class="textarea"
+          rows="4"
+          placeholder="Anything else you want to remember"
+        />
+      </div>
+
+      <div v-if="error" class="error" role="alert">
+        {{ error }}
+      </div>
+
+      <div v-if="success" class="success" role="status">
+        {{ success }}
       </div>
 
       <div class="actions">
-        <button class="btn-ghost" type="button" @click="$router.push('/dashboard')">
+        <button
+          class="btn-ghost"
+          type="button"
+          @click="router.push('/reflection/history')"
+        >
+          View History
+        </button>
+        <button
+          class="btn-ghost"
+          type="button"
+          @click="router.push('/dashboard')"
+        >
           Cancel
         </button>
-        <button class="btn-primary" type="button" @click="saveReflection">
-          Save Reflection
+
+        <button
+          class="btn-primary"
+          type="button"
+          :disabled="saving"
+          @click="saveReflection"
+        >
+          {{ saving ? "Saving..." : "Save Reflection" }}
         </button>
       </div>
     </section>
@@ -73,97 +208,120 @@ function saveReflection() {
 </template>
 
 <style scoped>
-
-.reflection {
-  color: #fff;
+.reflection-page {
+  color: var(--white);
 }
 
-.page-title {
-  margin: 0 0 6px;
-  color: #fff;
+/* Card */
+.reflection-card {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  padding: 24px;
 }
 
-.page-subtitle {
-  margin: 0 0 18px;
-  color: rgba(255, 255, 255, 0.85);
-}
-
-.card-title {
-  margin: 0 0 14px;
-  color: #fff;
-}
-
-/* fields */
+/* FIELD SPACING (MAIN FIX) */
 .field {
-  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 24px;
 }
 
-label {
-  display: block;
+.field label {
+  font-size: 15px;
   font-weight: 800;
-  margin-bottom: 6px;
-  color: #fff;
+  color: var(--white);
 }
 
+/* Inputs */
+.textarea,
 .input,
-.textarea {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(0, 0, 0, 0.12);
+select {
+  margin-top: 4px;
+}
+
+/* Focus section */
+.focus-box {
+  margin-top: 6px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .range-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 
-.range-row input[type="range"] {
+.focus-range {
   width: 100%;
 }
 
+/* Number pill */
 .pill {
-  background: rgba(11, 59, 134, 0.10);
-  color: #0b3b86;
-  border: 1px solid rgba(11, 59, 134, 0.20);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  min-height: 36px;
   padding: 6px 10px;
   border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--white);
   font-weight: 900;
-  min-width: 40px;
+}
+
+/* Focus scale (key) */
+.focus-scale {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.focus-scale span {
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted-on-blue);
+  font-size: 0.8rem;
+  line-height: 1.4;
   text-align: center;
 }
 
-/* actions */
+/* Messages */
+.success {
+  margin-top: 12px;
+  color: #bbf7d0;
+  font-weight: 700;
+}
+
+.error {
+  margin-top: 12px;
+  color: #fca5a5;
+  font-weight: 700;
+}
+
+/* Buttons */
 .actions {
   display: flex;
-  justify-content: flex-end;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
-  margin-top: 10px;
+  margin-top: 24px;
 }
 
-.btn-primary {
-  background: #0b3b86;
-  color: #fff;
-  border: none;
-  padding: 10px 16px;
-  border-radius: 10px;
-  font-weight: 900;
-  cursor: pointer;
-}
-
-.btn-primary:hover {
-  opacity: 0.95;
-}
-
-.btn-ghost {
-  background: rgba(11, 59, 134, 0.10);
-  color: #0b3b86;
-  border: none;
-  padding: 10px 16px;
-  border-radius: 10px;
-  font-weight: 900;
-  cursor: pointer;
+/* Responsive */
+@media (max-width: 800px) {
+  .focus-scale {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

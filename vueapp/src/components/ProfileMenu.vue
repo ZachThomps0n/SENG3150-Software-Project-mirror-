@@ -1,5 +1,8 @@
-<script setup lang="ts">
+ <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from "vue";
+
+// This file handles the profile menu in the top right corner of the dashboard. 
+// It provides links to the profile, settings, help, and FAQs pages.  
 
 const open = ref(false);
 
@@ -13,7 +16,8 @@ function close() {
 
 function onDocClick(e: MouseEvent) {
   const target = e.target as HTMLElement;
-  // close if clicking outside the component
+
+
   if (!target.closest(".profile-menu")) close();
 }
 
@@ -32,8 +36,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+
   <div class="profile-menu">
-    <!-- Button stays the same vibe as your current Profile button -->
+
     <button class="profile-btn" type="button" @click.stop="toggle" :aria-expanded="open">
       Profile
       <span class="chev" :class="{ up: open }">▾</span>
@@ -57,8 +62,6 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
 }
-
-/* Matches your top-right pill button style */
 .profile-btn {
   border: none;
   cursor: pointer;
@@ -89,6 +92,7 @@ onBeforeUnmount(() => {
 }
 
 /* Dropdown */
+
 .menu {
   position: absolute;
   top: calc(100% + 10px);

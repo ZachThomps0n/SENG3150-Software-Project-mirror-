@@ -1,29 +1,73 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
+import { useStore } from "../store/store";
+import axios from "axios";
+
+// This file handles the signup page where users can sign up with Google to create an account and access the dashboard.
 
 const router = useRouter();
+const store = useStore();
 const error = ref<string | null>(null);
 const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
 
-declare global { interface Window { google?: any; } }
+declare global {
+  interface Window {
+    google?: any;
+  }
+}
 
-function handleGoogleCredentialResponse(response: any) {
-  // Send response.credential to backend:
-  // - verify ID token
-  // - create user if new
-  // - return session
-  // Google explains verifying tokens and using sub as stable user id.  [oai_citation:3‡Google for Developers](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
-  console.log("Google ID token:", response.credential);
-  router.push("/dashboard");
+async function handleGoogleCredentialResponse(response: any) {
+  try {
+    const payload = {
+      credential: response.credential,
+    };
+
+    const res = await axios.post(
+      "http://localhost:8080/api/auth/google",
+      payload,
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      },
+    );
+
+    const data = await res.data;
+
+    localStorage.setItem(
+      "dashboard_notice",
+      JSON.stringify({ type: "success", message: data.message }),
+    );
+
+    localStorage.setItem("studybuddy_user", JSON.stringify(data));
+
+    window.dispatchEvent(new Event("storage"));
+
+    store.setUserId(data.userId);
+    store.fetchUserFiles();
+    router.push("/dashboard");
+  } catch (err) {
+    error.value = "Unable to sign in with Google right now.";
+    console.error(err);
+  }
 }
 
 onMounted(() => {
-  if (!clientId) { error.value = "Missing VITE_GOOGLE_CLIENT_ID"; return; }
+  if (!clientId) {
+    error.value = "Missing VITE_GOOGLE_CLIENT_ID";
+    return;
+  }
   const g = window.google;
-  if (!g?.accounts?.id) { error.value = "Google Sign-In script not loaded."; return; }
+  if (!g?.accounts?.id) {
+    error.value = "Google Sign-In script not loaded.";
+    return;
+  }
 
-  g.accounts.id.initialize({ client_id: clientId, callback: handleGoogleCredentialResponse });
+  g.accounts.id.initialize({
+    client_id: clientId,
+    callback: handleGoogleCredentialResponse,
+  });
   g.accounts.id.renderButton(document.getElementById("googleBtn"), {
     theme: "outline",
     size: "large",
@@ -60,7 +104,11 @@ onMounted(() => {
 
         <RouterLink to="/login" class="link-btn">Log in</RouterLink>
 
-        <p class="legal">By continuing, you agree to our <RouterLink to="/terms">Terms</RouterLink> and acknowledge our privacy practices.</p>
+        <p class="legal">
+          By continuing, you agree to our
+          <RouterLink to="/terms">Terms</RouterLink> and acknowledge our
+          <RouterLink to="/privacy">Privacy</RouterLink> practices.
+        </p>
       </div>
     </section>
   </main>
@@ -80,17 +128,22 @@ onMounted(() => {
   grid-template-columns: 1.15fr 1fr;
   border-radius: 20px;
   overflow: hidden;
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.20);
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.12);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 /* LEFT */
 .auth-left {
   padding: 44px 38px;
   color: white;
-  background: radial-gradient(1200px 500px at 15% 20%, rgba(255,255,255,0.14), transparent 60%),
-              linear-gradient(180deg, #0b4aa6, #0a3f92);
+  background:
+    radial-gradient(
+      1200px 500px at 15% 20%,
+      rgba(255, 255, 255, 0.14),
+      transparent 60%
+    ),
+    linear-gradient(180deg, #0b4aa6, #0a3f92);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -119,7 +172,7 @@ onMounted(() => {
   place-items: center;
   font-weight: 900;
   font-size: 18px;
-  border: 1px solid rgba(255,255,255,0.18);
+  border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 .name {
@@ -204,7 +257,9 @@ onMounted(() => {
   color: #0f172a;
   font-weight: 900;
   text-decoration: none;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .link-btn:hover {
@@ -230,9 +285,17 @@ onMounted(() => {
 }
 
 @media (max-width: 900px) {
-  .auth-card { grid-template-columns: 1fr; }
-  .auth-left { padding: 28px 24px; }
-  .auth-right { padding: 28px 24px; }
-  .title { font-size: 26px; }
+  .auth-card {
+    grid-template-columns: 1fr;
+  }
+  .auth-left {
+    padding: 28px 24px;
+  }
+  .auth-right {
+    padding: 28px 24px;
+  }
+  .title {
+    font-size: 26px;
+  }
 }
 </style>

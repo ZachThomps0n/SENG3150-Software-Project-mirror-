@@ -1,15 +1,50 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from "vue";
+import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
+import { useStore } from "../store/store";
+
+// This file handles the top navigation bar that appears on all pages after logging in.
 
 const router = useRouter();
 
 const menuOpen = ref(false);
 const menuEl = ref<HTMLElement | null>(null);
 
+const user = ref<any>(null);
+
+const store = useStore();
+
+function loadUser() {
+  const raw = localStorage.getItem("studybuddy_user");
+  user.value = raw ? JSON.parse(raw) : null;
+}
+
+onMounted(() => {
+  loadUser();
+
+  // updates when login/logout happens
+  window.addEventListener("storage", loadUser);
+});
+
+const fullName = computed(() => {
+  if (!user.value) return "User";
+  return `${user.value.firstName ?? ""} ${user.value.lastName ?? ""}`.trim();
+});
+
+const initials = computed(() => {
+  if (!fullName.value) return "U";
+
+  return fullName.value
+    .split(" ")
+    .map((p) => p[0])
+    .join("")
+    .toUpperCase();
+});
+
 function toggleMenu() {
   menuOpen.value = !menuOpen.value;
 }
+
 function closeMenu() {
   menuOpen.value = false;
 }
@@ -25,10 +60,16 @@ function onKeyDown(e: KeyboardEvent) {
 }
 
 function logout() {
-  // Later: clear auth state / tokens
+  store.logout();
+  localStorage.removeItem("studybuddy_notice");
   closeMenu();
-  router.push("/welcome");
+  router.push("/");
 }
+
+const loggedIn = computed(() => {
+  const token = store.userToken;
+  return store.userID == -1 || store.isTokenExpired(token) ? false : true;
+});
 
 onMounted(() => {
   document.addEventListener("click", onDocClick);
@@ -38,31 +79,36 @@ onMounted(() => {
 onBeforeUnmount(() => {
   document.removeEventListener("click", onDocClick);
   document.removeEventListener("keydown", onKeyDown);
+
+  window.removeEventListener("storage", loadUser);
 });
 </script>
 
 <template>
   <header class="topnav">
     <div class="topnav__inner">
-      <!-- Logo Left -->
       <RouterLink to="/welcome" class="brand">
         <span class="brand__mark">S</span>
         <span class="brand__name">StudyBuddy</span>
       </RouterLink>
 
-      <!-- Tabs -->
       <nav class="tabs" aria-label="Main navigation">
-        <RouterLink to="/welcome" class="tab">Home</RouterLink>
-        <RouterLink to="/dashboard" class="tab">Dashboard</RouterLink>
-        <RouterLink to="/suggestions" class="tab">AI</RouterLink>
-        <RouterLink to="/focus" class="tab">Focus Mode</RouterLink>
-        <RouterLink to="/plans" class="tab">Plans</RouterLink>
-        <RouterLink to="/sessions/new" class="tab">Sessions</RouterLink>
-        <RouterLink to="/reflection" class="tab">Reflection</RouterLink>
+        <!-- <RouterLink v-if="loggedIn" to="/welcome" class="tab">Home</RouterLink> -->
+        <RouterLink v-if="loggedIn" to="/dashboard" class="tab"
+          >Dashboard</RouterLink
+        >
+        <!-- <RouterLink to="/suggestions" class="tab">AI</RouterLink> -->
+        <RouterLink v-if="loggedIn" to="/focus" class="tab">Focus</RouterLink>
+        <RouterLink v-if="loggedIn" to="/plans" class="tab">Plans</RouterLink>
+        <RouterLink v-if="loggedIn" to="/sessions/new" class="tab"
+          >Sessions</RouterLink
+        >
+        <RouterLink v-if="loggedIn" to="/reflection" class="tab"
+          >Reflection</RouterLink
+        >
       </nav>
 
-      <!-- Profile menu -->
-      <div class="menu" ref="menuEl">
+      <div v-if="loggedIn" class="menu" ref="menuEl">
         <button
           class="menuBtn"
           type="button"
@@ -70,29 +116,53 @@ onBeforeUnmount(() => {
           aria-haspopup="menu"
           @click="toggleMenu"
         >
-          <span class="menuAvatar">S</span>
+          <span class="menuAvatar">{{ initials }}</span>
           <span class="menuLabel">Menu</span>
           <span class="chev" aria-hidden="true">▾</span>
         </button>
 
         <div v-if="menuOpen" class="menuPanel" role="menu">
-          <RouterLink class="menuItem" role="menuitem" to="/profile" @click="closeMenu">
+          <RouterLink
+            class="menuItem"
+            role="menuitem"
+            to="/profile"
+            @click="closeMenu"
+          >
             Profile
           </RouterLink>
-          <RouterLink class="menuItem" role="menuitem" to="/settings" @click="closeMenu">
+          <RouterLink
+            class="menuItem"
+            role="menuitem"
+            to="/settings"
+            @click="closeMenu"
+          >
             Settings
           </RouterLink>
-          <RouterLink class="menuItem" role="menuitem" to="/help" @click="closeMenu">
+          <RouterLink
+            class="menuItem"
+            role="menuitem"
+            to="/help"
+            @click="closeMenu"
+          >
             Help
           </RouterLink>
-          <RouterLink class="menuItem" role="menuitem" to="/faqs" @click="closeMenu">
+          <RouterLink
+            class="menuItem"
+            role="menuitem"
+            to="/faqs"
+            @click="closeMenu"
+          >
             FAQs
           </RouterLink>
 
           <div class="menuDivider"></div>
 
-          <!-- UI-only logout for now -->
-          <button class="menuItem danger" role="menuitem" type="button" @click="logout">
+          <button
+            class="menuItem danger"
+            role="menuitem"
+            type="button"
+            @click="logout"
+          >
             Log out
           </button>
         </div>
@@ -104,7 +174,7 @@ onBeforeUnmount(() => {
 <style scoped lang="scss">
 .topnav {
   background: #ffffff;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.10);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.1);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -119,7 +189,6 @@ onBeforeUnmount(() => {
   gap: 18px;
 }
 
-/* Brand */
 .brand {
   display: inline-flex;
   align-items: center;
@@ -144,7 +213,6 @@ onBeforeUnmount(() => {
   letter-spacing: 0.2px;
 }
 
-/* Tabs right */
 .tabs {
   margin-left: auto;
   display: flex;
@@ -169,7 +237,6 @@ onBeforeUnmount(() => {
   color: #1d4ed8;
 }
 
-/* underline for active tab */
 .tab.router-link-active::after {
   content: "";
   position: absolute;
@@ -180,7 +247,6 @@ onBeforeUnmount(() => {
   background: #1d4ed8;
 }
 
-/* Login button */
 .loginBtn {
   margin-left: 14px;
   padding: 10px 14px;
@@ -192,7 +258,6 @@ onBeforeUnmount(() => {
   transition: background 0.15s ease;
 }
 
-/* Profile menu */
 .menu {
   margin-left: 14px;
   position: relative;
@@ -209,7 +274,9 @@ onBeforeUnmount(() => {
   cursor: pointer;
   font-weight: 800;
   color: #0f172a;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .menuBtn:hover {
@@ -244,7 +311,7 @@ onBeforeUnmount(() => {
   top: calc(100% + 10px);
   width: 210px;
   background: #ffffff;
-  border: 1px solid rgba(15, 23, 42, 0.10);
+  border: 1px solid rgba(15, 23, 42, 0.1);
   border-radius: 14px;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18);
   overflow: hidden;
@@ -279,14 +346,17 @@ onBeforeUnmount(() => {
 }
 
 .menuItem.danger:hover {
-  background: rgba(239, 68, 68, 0.10);
+  background: rgba(239, 68, 68, 0.1);
   color: #b91c1c;
 }
 
-/* small screens: reduce gap so menu doesn't push off screen */
 @media (max-width: 900px) {
-  .tabs { gap: 12px; }
-  .menuLabel { display: none; } /* keep button compact */
+  .tabs {
+    gap: 12px;
+  }
+  .menuLabel {
+    display: none;
+  }
 }
 
 .loginBtn:hover {

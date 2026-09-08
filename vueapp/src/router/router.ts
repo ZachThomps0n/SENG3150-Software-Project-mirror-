@@ -6,6 +6,7 @@ import LoginView from "../views/LoginView.vue";
 import SignupView from "../views/SignupView.vue";
 import DashboardView from "../views/DashboardView.vue";
 import FocusModeView from "../views/FocusModeView.vue";
+import FocusLandingView from "../views/FocusLandingView.vue";
 import FeedbackView from "../views/FeedbackView.vue";
 import TermsView from "../views/TermsView.vue";
 import SuggestionsView from "../views/SuggestionsView.vue";
@@ -15,6 +16,7 @@ import NewSessionView from "../views/NewSessionView.vue";
 import SessionEditView from "../views/SessionEditView.vue";
 import SessionSummaryView from "../views/SessionSummaryView.vue";
 import ReflectionView from "../views/ReflectionView.vue";
+import ReflectionHistoryView from "../views/ReflectionHistoryView.vue";
 import AboutView from "../views/AboutView.vue";
 import PrivacyView from "../views/PrivacyView.vue";
 import ContactView from "../views/ContactView.vue";
@@ -22,44 +24,128 @@ import ProfileView from "../views/ProfileView.vue";
 import SettingsView from "../views/SettingsView.vue";
 import HelpView from "../views/HelpView.vue";
 import FAQsView from "../views/FAQsView.vue";
-import FilesView from "../views/FilesView.vue";
+import CoursesView from "../views/CoursesView.vue";
 import SubjectsView from "../views/SubjectsView.vue";
 import SubjectDetailView from "../views/SubjectDetailView.vue";
-
-// routes:
+import { useStore } from "../store/store";
 
 const routes: Array<RouteRecordRaw> = [
-  // first landing page
+  // public pages
   { path: "/", name: "Home", component: WelcomeView },
-
-  // authentication
   { path: "/login", name: "Login", component: LoginView },
   { path: "/signup", name: "Signup", component: SignupView },
 
-  // main app pages
-  { path: "/dashboard", name: "Dashboard", component: DashboardView },
-  { path: "/focus", name: "FocusMode", component: FocusModeView },
-  { path: "/suggestions", name: "Suggestions", component: SuggestionsView },
+  // protected app pages
+  {
+    path: "/dashboard",
+    name: "Dashboard",
+    component: DashboardView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/focus/:id",
+    name: "FocusMode",
+    component: FocusModeView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/focus",
+    name: "FocusLanding",
+    component: FocusLandingView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/suggestions",
+    name: "Suggestions",
+    component: SuggestionsView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/plans",
+    name: "Plans",
+    component: PlansView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/plans/:id",
+    name: "PlanDetail",
+    component: PlanDetailView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/sessions/new",
+    name: "NewSession",
+    component: NewSessionView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/sessions/:id/edit",
+    name: "SessionEdit",
+    component: SessionEditView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/sessions/:id/summary",
+    name: "SessionSummary",
+    component: SessionSummaryView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/reflection",
+    name: "Reflection",
+    component: ReflectionView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/reflection/history",
+    name: "ReflectionHistory",
+    component: ReflectionHistoryView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/profile",
+    name: "Profile",
+    component: ProfileView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/settings",
+    name: "Settings",
+    component: SettingsView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/help",
+    name: "Help",
+    component: HelpView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/faqs",
+    name: "FAQs",
+    component: FAQsView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/files",
+    name: "Files",
+    component: CoursesView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/subjects",
+    name: "Subjects",
+    component: SubjectsView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/subjects/:id",
+    name: "SubjectDetail",
+    component: SubjectDetailView,
+    meta: { requiresAuth: true },
+  },
 
-  { path: "/plans", name: "Plans", component: PlansView },
-  { path: "/plans/:id", name: "PlanDetail", component: PlanDetailView },
-
-  { path: "/sessions/new", name: "NewSession", component: NewSessionView },
-  { path: "/sessions/:id/edit", name: "SessionEdit", component: SessionEditView },
-  { path: "/sessions/:id/summary", name: "SessionSummary", component: SessionSummaryView },
-
-  { path: "/reflection", name: "Reflection", component: ReflectionView },
-
-{ path: "/profile", name: "profile", component: ProfileView },
-{ path: "/settings", name: "settings", component: SettingsView },
-{ path: "/help", name: "help", component: HelpView},
-{ path: "/faqs", name: "faqs", component: FAQsView },
-
-{ path: "/files", name: "files", component: FilesView },
-{ path: "/subjects", name: "subjects", component: SubjectsView },
-{ path: "/subjects/:id", name: "subjectDetail", component: SubjectDetailView },
-
-  // footer pages
+  // footer / public info pages
   { path: "/feedback", name: "Feedback", component: FeedbackView },
   { path: "/terms", name: "Terms", component: TermsView },
   { path: "/contact", name: "Contact", component: ContactView },
@@ -70,9 +156,27 @@ const routes: Array<RouteRecordRaw> = [
   { path: "/:pathMatch(.*)*", redirect: "/" },
 ];
 
-const router = createRouter({
-  history: createWebHistory(),
-  routes,
+const router = createRouter({ history: createWebHistory(), routes });
+
+router.beforeEach((to, from, next) => {
+  const store = useStore();
+  const token = localStorage.getItem("token") as string | undefined;
+  const tokenExpired = store.isTokenExpired(token);
+
+  if (to.meta.requiresAuth && (!token || tokenExpired)) {
+    if (tokenExpired) {
+      store.logout();
+    }
+    next("/login");
+    return;
+  }
+  const authPages = ["/login", "/signup", "welcome", "/"];
+  if (token && !tokenExpired && authPages.includes(to.path)) {
+    next("/dashboard");
+    return;
+  }
+
+  next();
 });
 
 export default router;
