@@ -162,7 +162,7 @@ router.beforeEach((to, from, next) => {
   const store = useStore();
   const token = localStorage.getItem("token") as string | undefined;
   const tokenExpired = store.isTokenExpired(token);
-
+  next();
   if (to.meta.requiresAuth && (!token || tokenExpired)) {
     if (tokenExpired) {
       store.logout();

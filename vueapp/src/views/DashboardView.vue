@@ -46,6 +46,8 @@ const store = useStore();
 const filesStore = useFilesStore();
 const subjectsStore = useSubjectsStore();
 
+const server = store.server;
+
 // shows only a few items on dashboard
 const dashboardFiles = computed(() => filesStore.recentFiles.slice(0, 3));
 const dashboardCourses = computed(() => {
@@ -172,11 +174,9 @@ async function loadDashboardData() {
     error.value = null;
 
     const sessionsRes = await axios.get(
-      `http://localhost:8080/api/study-sessions?userId=${userId.value}`,
+      `${server}/study-sessions?userId=${userId.value}`,
     );
-    const plansRes = await axios.get(
-      `http://localhost:8080/api/plans?userId=${userId.value}`,
-    );
+    const plansRes = await axios.get(`${server}/plans?userId=${userId.value}`);
 
     sessions.value = await sessionsRes.data;
     plans.value = await plansRes.data;
@@ -198,7 +198,7 @@ const selectedKey = computed(() => dateKey(selectedDate.value));
 
 const selectedDaySessions = computed(() =>
   sessions.value.filter(
-    (session) => sessionDateKey(session) === selectedKey.value,
+    (session: any) => sessionDateKey(session) === selectedKey.value,
   ),
 );
 
@@ -207,12 +207,12 @@ const selectedDayStats = computed(() => {
   const count = list.length;
 
   const totalMinutes = list.reduce(
-    (sum, session) => sum + (session.totalMinutes ?? 0),
+    (sum: number, session: any) => sum + (session.totalMinutes ?? 0),
     0,
   );
 
   const completedCount = list.filter(
-    (session) => session.status === "COMPLETED",
+    (session: any) => session.status === "COMPLETED",
   ).length;
 
   return {
@@ -233,7 +233,7 @@ const selectedLabel = computed(() =>
 
 /* ---------- Helpers ---------- */
 function hasSessionOnDay(key: string) {
-  return sessions.value.some((session) => sessionDateKey(session) === key);
+  return sessions.value.some((session: any) => sessionDateKey(session) === key);
 }
 
 function getSessionActionLabel(session: StudySession) {

@@ -48,7 +48,7 @@ const newActivityNote = ref("");
 //Study session response
 watch(
   () => props.activityBlocks,
-  (newBlocks) => {
+  (newBlocks: any) => {
     filteredActivities.value = [...newBlocks];
   },
   { immediate: true },
@@ -79,7 +79,7 @@ async function saveSession() {
     };
 
     const res = await axios.put(
-      `http://localhost:8080/api/study-sessions/${sessionId}`,
+      `${server}/study-sessions/${sessionId}`,
       parameters,
     );
 
@@ -145,7 +145,9 @@ async function addActivity() {
 
     const nextOrder =
       filteredActivities.value.length > 0
-        ? Math.max(...filteredActivities.value.map((a) => a.activityOrder)) + 1
+        ? Math.max(
+            ...filteredActivities.value.map((a: any) => a.activityOrder),
+          ) + 1
         : 1;
 
     const parameters = {
@@ -157,10 +159,7 @@ async function addActivity() {
       isCompleted: false,
     };
 
-    const res = await axios.post(
-      "http://localhost:8080/api/session-activities",
-      parameters,
-    );
+    const res = await axios.post(server + "/session-activities", parameters);
 
     const saved: SessionActivity = await res.data;
     filteredActivities.value.push({
@@ -187,15 +186,12 @@ async function saveSessionSilently() {
     totalMinutes: sessionTotalDuration.value,
   };
 
-  axios.put(
-    `http://localhost:8080/api/study-sessions/${sessionId}`,
-    parameters,
-  );
+  axios.put(`${server}/study-sessions/${sessionId}`, parameters);
 }
 
 function removeActivity(id: number) {
   filteredActivities.value = props.activityBlocks.filter(
-    (block) => block.sessionActivityId !== id,
+    (block: any) => block.sessionActivityId !== id,
   );
 }
 </script>
