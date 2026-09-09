@@ -1,9 +1,12 @@
 package com.project.software_project.infrastructure.openAI;
 
+import org.springframework.stereotype.Service;
+
 import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
 import com.openai.models.chat.completions.*;
 
+@Service
 public class OpenAIExternalService {
 
     private final OpenAIClient client;
