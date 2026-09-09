@@ -47,7 +47,7 @@ public class SessionGenerator {
     private OpenAIService openAIService;
 
     @Autowired
-    private OpenAIExternalService openAIExternalService;
+    private OpenAIExternalAccessService openAIExternalService;
 
     @Autowired
     private CourseContentRepository courseContentRepository;

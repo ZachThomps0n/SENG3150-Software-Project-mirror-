@@ -17,7 +17,6 @@ import org.springframework.stereotype.Service;
 import com.project.software_project.entities.Assignment;
 import com.project.software_project.entities.Reflection;
 import com.project.software_project.infrastructure.storage.s3.S3Service;
-import com.project.software_project.infrastructure.openAI.OpenAIExternalService;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -32,7 +31,7 @@ public class OpenAIService {
     private S3Service s3Service;
 
     @Autowired
-    private OpenAIExternalService openAIExternalService;
+    private OpenAIExternalAccessService openAIExternalService;
 
     private static final String SYSTEM_PROMPT = """
                 You are a study assistant tool for university students.

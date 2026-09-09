@@ -7,7 +7,7 @@ import com.openai.client.okhttp.OpenAIOkHttpClient;
 import com.openai.models.chat.completions.*;
 
 @Service
-public class OpenAIExternalService {
+public class OpenAIExternalAccessService {
 
     private final OpenAIClient client;
 
@@ -24,7 +24,7 @@ public class OpenAIExternalService {
 
             """;
 
-    public OpenAIExternalService() {
+    public OpenAIExternalAccessService() {
         String key = System.getProperty("AI_SANDBOX_KEY");
 
         this.client = OpenAIOkHttpClient.builder()
