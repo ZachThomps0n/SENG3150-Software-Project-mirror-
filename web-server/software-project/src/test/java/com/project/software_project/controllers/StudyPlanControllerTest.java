@@ -41,8 +41,9 @@ public class StudyPlanControllerTest {
         // Send request to the controller
         StudyPlanDto.CreateRequest request = new StudyPlanDto.CreateRequest();
         request.setUserId(1L);
-        request.setTitle("Learn Java");
-        request.setGoal("Improve Java skills");
+        request.setTitle("Study Mock Tests");
+        request.setGoal("Improve testing");
+        request.setNote("Break the key tests up");
         request.setTotalMinutes(120);
 
         // Response returned by the mocked service
