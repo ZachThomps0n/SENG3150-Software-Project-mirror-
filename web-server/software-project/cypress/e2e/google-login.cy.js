@@ -9,7 +9,7 @@ describe('Google Login Performance', () => {
 
   // Test 1: Sends a fake/invalid credential to simulate an unauthorised login attempt. We expect the backend to reject this, but it should
   // still respond quickly.
-  
+
   it('Google login endpoint responds quickly with an invalid credential', () => {
     const start = Date.now();
 
@@ -53,5 +53,35 @@ describe('Google Login Performance', () => {
       expect(responseTime).to.be.lessThan(1000);
     });
   });
+// Test 3 (Positive Scenario): Simulates an already-authenticated user visiting the login page. Since Google's Sign-In button renders inside a cross-origin iframe (accounts.google.com), Cypress cannot click it
+// directly. Instead, this test constructs a fake JWT-shaped token with a future expiry date, sets it in localStorage before the app loads, and verifies the router correctly redirects an authenticated user
+// away from /login to /dashboard.
+it('redirects an authenticated user to the dashboard', () => {
+  const header = btoa(JSON.stringify({ alg: 'none', typ: 'JWT' }));
+  const payload = btoa(JSON.stringify({
+    exp: Math.floor(Date.now() / 1000) + 3600
+  }));
+  const fakeToken = `${header}.${payload}.fakesignature`;
+
+  // Stub the dashboard's data-fetching calls so the fake token
+  // isn't rejected by the real backend mid-flow
+  cy.intercept('GET', 'http://localhost:8080/api/dashconfig*', {
+    statusCode: 200,
+    body: { courseList: [] }
+  });
+  cy.intercept('GET', 'http://localhost:8080/api/allUserFiles*', {
+    statusCode: 200,
+    body: { usersContent: [] }
+  });
+
+  cy.visit('http://localhost:5173/login', {
+    onBeforeLoad(win) {
+      win.localStorage.setItem('token', fakeToken);
+      win.localStorage.setItem('studybuddy_user', JSON.stringify({ userId: 1 }));
+    }
+  });
+
+  cy.url().should('include', '/dashboard');
+});
 
 });
