@@ -27,11 +27,16 @@ public class OpenAIService {
 
     private static final Logger log = LoggerFactory.getLogger(OpenAIService.class);
 
-    @Autowired
-    private S3Service s3Service;
+    private final S3Service s3Service;
+    private final OpenAIExternalAccess openAIExternalAccess;
 
-    @Autowired
-    private OpenAIExternalAccessService openAIExternalService;
+    public OpenAIService(
+            S3Service s3Service,
+            OpenAIExternalAccess openAIExternalAccess) {
+
+        this.s3Service = s3Service;
+        this.openAIExternalAccess = openAIExternalAccess;
+    }
 
     private static final String SYSTEM_PROMPT = """
                 You are a study assistant tool for university students.
@@ -94,7 +99,7 @@ public class OpenAIService {
 
         for (int i = 0; i < chunks.size(); i++) {
             try {
-                String chunkSummary = openAIExternalService.queryAssistant(
+                String chunkSummary = openAIExternalAccess.queryAssistant(
                         "You are summarising chunk (" + (i + 1) + " of " + chunks.size() + ") of a document.\n" +
                                 "IMPORTANT: In your summary you MUST include this exact line at the top. DO NOT CHANGE FILE_KEY:\n"
                                 +
@@ -133,7 +138,7 @@ public class OpenAIService {
                         "Notes: " + reflection.getNotes() + "\n" +
                         "What Worked Well: " + reflection.getWorkedWell() + "\n" +
                         "Created At: " + reflection.getCreatedAt() + "\n";
-                String summary = openAIExternalService.queryAssistant(summaryContent);
+                String summary = openAIExternalAccess.queryAssistant(summaryContent);
 
                 combinedSummary.append("Section ").append(i + 1).append(":\n");
                 combinedSummary.append(summary).append("\n\n");
@@ -165,7 +170,7 @@ public class OpenAIService {
                         "Assignment Name: " + assignment.getAssessmentName() + "\n" +
                         "Due Date: " + assignment.getDue_date() + "\n" +
                         "Weighting: " + assignment.getWeighting() + "\n";
-                String summary = openAIExternalService.queryAssistant(summaryAssignment);
+                String summary = openAIExternalAccess.queryAssistant(summaryAssignment);
 
                 combinedSummary.append("Section ").append(i + 1).append(":\n");
                 combinedSummary.append(summary).append("\n\n");
@@ -223,7 +228,7 @@ public class OpenAIService {
                     """
                     .formatted(mode);
 
-            return openAIExternalService.formattedQueryAssistant(message, prompt);
+            return openAIExternalAccess.formattedQueryAssistant(message, prompt);
         } catch (Exception e) {
             log.error("Guided Chat AI Error: ", e);
         }
