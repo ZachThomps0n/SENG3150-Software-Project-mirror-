@@ -1,19 +1,16 @@
 package com.project.software_project;
 
-import com.project.software_project.infrastructure.canvas.CanvasAssessmentsDto;
-import com.project.software_project.infrastructure.canvas.CanvasEnrollmentDto;
-import com.project.software_project.infrastructure.canvas.CanvasFilesDto;
+import com.project.software_project.infrastructure.canvas.CanvasExternalAccessService;
 import com.project.software_project.infrastructure.canvas.CanvasService;
+import com.project.software_project.infrastructure.canvas.dtos.CanvasAssessmentsDto;
+import com.project.software_project.infrastructure.canvas.dtos.CanvasEnrollmentDto;
+import com.project.software_project.infrastructure.canvas.dtos.CanvasFilesDto;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
 
@@ -25,7 +22,7 @@ import static org.mockito.Mockito.*;
 class CanvasServiceTest {
 
     @Mock
-    private RestTemplate restTemplate;
+    private CanvasExternalAccessService canvasExternalAccessService;
 
     @InjectMocks
     private CanvasService canvasService;
@@ -37,17 +34,10 @@ class CanvasServiceTest {
         CanvasAssessmentsDto fake = new CanvasAssessmentsDto();
         fake.setId(1L);
         fake.setName("Assignment 1");
-        fake.setPointsPossible(100L); 
+        fake.setPointsPossible(100L);
 
-        CanvasAssessmentsDto[] fakeArray = new CanvasAssessmentsDto[] { fake };
-        ResponseEntity<CanvasAssessmentsDto[]> fakeResponse = ResponseEntity.ok(fakeArray);
-
-        when(restTemplate.exchange(
-                anyString(),
-                eq(HttpMethod.GET),
-                any(HttpEntity.class),
-                eq(CanvasAssessmentsDto[].class)
-        )).thenReturn(fakeResponse);
+        when(canvasExternalAccessService.fetchCourseAssessments("123"))
+                .thenReturn(new CanvasAssessmentsDto[] { fake });
 
         List<CanvasAssessmentsDto> result = canvasService.ListCourseAssessments("123");
 
@@ -58,13 +48,11 @@ class CanvasServiceTest {
     }
 
     @Test
-    void listCourseAssessments_returnsNull_whenApiThrows() {
-        when(restTemplate.exchange(
-                anyString(),
-                eq(HttpMethod.GET),
-                any(HttpEntity.class),
-                eq(CanvasAssessmentsDto[].class)
-        )).thenThrow(new RuntimeException("Canvas unreachable"));
+    void listCourseAssessments_returnsNull_whenApiReturnsNull() {
+        // CanvasExternalAccessService already catches API failures internally
+        // and returns null, so we simulate that directly rather than throwing.
+        when(canvasExternalAccessService.fetchCourseAssessments("123"))
+                .thenReturn(null);
 
         List<CanvasAssessmentsDto> result = canvasService.ListCourseAssessments("123");
 
@@ -80,15 +68,8 @@ class CanvasServiceTest {
         fake.setDisplayName("Lecture Notes.pdf");
         fake.setFilename("lecture-notes.pdf");
 
-        CanvasFilesDto[] fakeArray = new CanvasFilesDto[] { fake };
-        ResponseEntity<CanvasFilesDto[]> fakeResponse = ResponseEntity.ok(fakeArray);
-
-        when(restTemplate.exchange(
-                anyString(),
-                eq(HttpMethod.GET),
-                any(HttpEntity.class),
-                eq(CanvasFilesDto[].class)
-        )).thenReturn(fakeResponse);
+        when(canvasExternalAccessService.fetchCourseFiles("123"))
+                .thenReturn(new CanvasFilesDto[] { fake });
 
         List<CanvasFilesDto> result = canvasService.ListCourseFiles("123");
 
@@ -98,13 +79,9 @@ class CanvasServiceTest {
     }
 
     @Test
-    void listCourseFiles_returnsNull_whenApiThrows() {
-        when(restTemplate.exchange(
-                anyString(),
-                eq(HttpMethod.GET),
-                any(HttpEntity.class),
-                eq(CanvasFilesDto[].class)
-        )).thenThrow(new RuntimeException("Canvas unreachable"));
+    void listCourseFiles_returnsNull_whenApiReturnsNull() {
+        when(canvasExternalAccessService.fetchCourseFiles("123"))
+                .thenReturn(null);
 
         List<CanvasFilesDto> result = canvasService.ListCourseFiles("123");
 
@@ -121,15 +98,8 @@ class CanvasServiceTest {
         fake.setType("StudentEnrollment");
         fake.setEnrollment_state("active");
 
-        CanvasEnrollmentDto[] fakeArray = new CanvasEnrollmentDto[] { fake };
-        ResponseEntity<CanvasEnrollmentDto[]> fakeResponse = ResponseEntity.ok(fakeArray);
-
-        when(restTemplate.exchange(
-                anyString(),
-                eq(HttpMethod.GET),
-                any(HttpEntity.class),
-                eq(CanvasEnrollmentDto[].class)
-        )).thenReturn(fakeResponse);
+        when(canvasExternalAccessService.fetchCourseEnrollments("123"))
+                .thenReturn(new CanvasEnrollmentDto[] { fake });
 
         List<CanvasEnrollmentDto> result = canvasService.ListCourseEnrollments("123");
 
@@ -139,13 +109,9 @@ class CanvasServiceTest {
     }
 
     @Test
-    void listCourseEnrollments_returnsNull_whenApiThrows() {
-        when(restTemplate.exchange(
-                anyString(),
-                eq(HttpMethod.GET),
-                any(HttpEntity.class),
-                eq(CanvasEnrollmentDto[].class)
-        )).thenThrow(new RuntimeException("Canvas unreachable"));
+    void listCourseEnrollments_returnsNull_whenApiReturnsNull() {
+        when(canvasExternalAccessService.fetchCourseEnrollments("123"))
+                .thenReturn(null);
 
         List<CanvasEnrollmentDto> result = canvasService.ListCourseEnrollments("123");
 
@@ -159,7 +125,7 @@ class CanvasServiceTest {
         String fakeUrl = "http://canvas.docker/files/1/download";
         String expected = "file-bytes-content";
 
-        when(restTemplate.execute(eq(fakeUrl), eq(HttpMethod.GET), any(), any()))
+        when(canvasExternalAccessService.downloadCourseFile(eq(fakeUrl), any()))
                 .thenReturn(expected);
 
         String result = canvasService.downloadCourseFile(fakeUrl, response -> expected);
