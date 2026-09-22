@@ -2,6 +2,7 @@ package com.project.software_project.controllers;
 
 import java.util.List;
 
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,7 +23,7 @@ public class ReflectionController {
     }
 // Endpoint to save a new reflection. It receives a ReflectionRequest DTO containing the details of the reflection to be saved and returns a ReflectionResponse DTO with the saved reflection details.
     @PostMapping
-    public ResponseEntity<ReflectionResponse> saveReflection(@RequestBody ReflectionRequest request) {
+    public ResponseEntity<ReflectionResponse> saveReflection(@Valid @RequestBody ReflectionRequest request) {
         return ResponseEntity.ok(reflectionService.saveReflection(request));
     }
 // Endpoint to retrieve all reflections for a specific user. It takes the user ID as a path variable and returns a list of ReflectionResponse DTOs representing the user's past reflections.
@@ -30,4 +31,5 @@ public class ReflectionController {
     public ResponseEntity<List<ReflectionResponse>> getUserReflections(@PathVariable Long userId) {
         return ResponseEntity.ok(reflectionService.getUserReflections(userId));
     }
+
 }
