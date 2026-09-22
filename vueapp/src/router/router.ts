@@ -162,7 +162,7 @@ router.beforeEach((to, from, next) => {
   const store = useStore();
   const token = localStorage.getItem("token") as string | undefined;
   const tokenExpired = store.isTokenExpired(token);
-  
+  // removed next(); for debugging purposes, to prevent navigation to protected routes without authentication
   if (to.meta.requiresAuth && (!token || tokenExpired)) {
     if (tokenExpired) {
       store.logout();

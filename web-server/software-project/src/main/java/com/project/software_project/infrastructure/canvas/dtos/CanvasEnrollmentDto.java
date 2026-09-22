@@ -1,4 +1,4 @@
-package com.project.software_project.infrastructure.canvas;
+package com.project.software_project.infrastructure.canvas.dtos;
 
 import java.time.OffsetDateTime;
 
@@ -8,7 +8,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 
 @Data
-@JsonIgnoreProperties(ignoreUnknown =  true)
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class CanvasEnrollmentDto {
     private Long id;
 
@@ -17,7 +17,7 @@ public class CanvasEnrollmentDto {
 
     @JsonProperty("user_id")
     private Long userId;
-    
+
     @JsonProperty("type")
     private String type;
 
