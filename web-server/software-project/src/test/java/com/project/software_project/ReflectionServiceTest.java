@@ -15,6 +15,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -33,6 +34,7 @@ class ReflectionServiceTest {
     @InjectMocks
     private ReflectionService reflectionService;
 
+     // Unit test (mocked dependencies): valid input is saved and mapped to a ReflectionResponse correctly.
     @Test
     void saveReflection_withValidInput_savesAndReturnsResponse() {
         User user = new User();
@@ -66,6 +68,7 @@ class ReflectionServiceTest {
         assertEquals("Medium", result.getEnergyLevel());
     }
 
+    // Unit test (mocked dependencies): a userId that doesn't exist in the repository causes saveReflection to throw, rather than saving anyway.
     @Test
     void saveReflection_withUserNotFound_throwsException() {
         ReflectionRequest request = new ReflectionRequest();
@@ -75,6 +78,29 @@ class ReflectionServiceTest {
 
         assertThrows(RuntimeException.class, () -> reflectionService.saveReflection(request));
     }
+
+    // Unit test (mocked dependencies): getUserReflections returns a list of ReflectionResponse objects mapped from the repository's Reflection entities.
+    @Test
+    void getUserReflections_returnsReflectionsForUser() {
+    User user = new User();
+    user.setUserId(1L);
+
+    Reflection reflection = Reflection.builder()
+            .reflectionId(10L)
+            .user(user)
+            .focusRating(4)
+            .energyLevel("Medium")
+            .createdAt(LocalDateTime.now())
+            .build();
+
+    when(reflectionRepository.findByUserUserIdOrderByCreatedAtDesc(1L))
+            .thenReturn(List.of(reflection));
+
+    List<ReflectionResponse> result = reflectionService.getUserReflections(1L);
+
+    assertEquals(1, result.size());
+    assertEquals(10L, result.get(0).getReflectionId());
+}
 
     // NOTE: @Valid on the controller handles rejection before ReflectionService
     // is ever called, so out-of-range focusRating/energyLevel can't reach the
