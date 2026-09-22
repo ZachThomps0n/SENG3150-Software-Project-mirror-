@@ -47,7 +47,7 @@ class ReflectionControllerTest {
     when(jwtService.extractUserId(anyString())).thenReturn(1L);
     }
      
-    
+    // Acceptance test: valid request through the real controller + security filter chain returns 200 with the saved reflection.
     @Test
     void saveReflection_validRequest_returnsSavedReflection() throws Exception {
         stubValidToken();
@@ -76,6 +76,7 @@ class ReflectionControllerTest {
                 .andExpect(jsonPath("$.userId").value(1));
     }
 
+    // Acceptance test: an out-of-range focusRating is rejected by @Valid before reaching the service layer, returning 400.
     @Test
     void saveReflection_focusRatingOutOfRange_returns400() throws Exception {
         stubValidToken();
@@ -92,6 +93,7 @@ class ReflectionControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    // Acceptance test: a missing required field (energyLevel) is rejected by @Valid before reaching the service layer, returning 400.
     @Test
     void saveReflection_missingEnergyLevel_returns400() throws Exception {
         stubValidToken();
@@ -108,6 +110,7 @@ class ReflectionControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    // Acceptance test: a request with no Authorization header is rejected by the real Spring Security filter chain (anyRequest().authenticated()).
     @Test
     void saveReflection_noAuthHeader_returns401or403() throws Exception {
         // No Authorization header at all - anyRequest().authenticated() should reject this
@@ -122,6 +125,7 @@ class ReflectionControllerTest {
                 .andExpect(status().is4xxClientError());
     }
 
+    // Acceptance test: a valid authenticated request to retrieve a user's reflection history returns 200 with the list of reflections.
     @Test
     void getUserReflections_validRequest_returnsReflectionsList() throws Exception {
     stubValidToken();
