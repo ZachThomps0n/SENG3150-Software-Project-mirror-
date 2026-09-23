@@ -21,26 +21,41 @@ jobs:
           distribution: "temurin"
           cache: "maven"
 
-      - name: Create mock .env file
-        run: |
-          mkdir -p ./web-server/software-project
-          cat <<EOF > ./web-server/software-project/.env
-          DB_URL=jdbc:h2:mem:testdb
-          DB_USERNAME=sa
-          DB_PASSWORD=""
-          SYNC_ENABLED=false
-          AWS_ACCESS_KEY=IASUHKSHFKASKAAIFHSKFHAKSFKSAH
-          AWS_SECRET_ACCESS_KEY=ahsaksjhkashfksahfksahfksajfhkash
-          AWS_REGION=ap-souteast-2
-          AWS_BUCKET=software-project-3rd-file-stg
-          GOOGLE_CLIENT_ID=129912565118-auhsfiuashfasibfjasbcjlabc.apps.googleusercontent.com
-          CANVAS_ACCESS_TOKEN=akjfhiasbfkavahkbcsaknfkaahsbsjb
-          AI_SANDBOX_KEY=sk-ashaskhfkabaskcbsabcsakvbsahvbaskhbv
-          JWT_SECRET=my_super_secret_test_key_that_is_long_enough
-          EOF
+      # - name: Create mock .env file
+      #   run: |
+      #     mkdir -p ./web-server/software-project
+      #     cat <<EOF > ./web-server/software-project/.env
+      #     DB_URL=jdbc:h2:mem:testdb
+      #     DB_USERNAME=sa
+      #     DB_PASSWORD=""
+      #     SYNC_ENABLED=false
+      #     AWS_ACCESS_KEY=IASUHKSHFKASKAAIFHSKFHAKSFKSAH
+      #     AWS_SECRET_ACCESS_KEY=ahsaksjhkashfksahfksahfksajfhkash
+      #     AWS_REGION=ap-souteast-2
+      #     AWS_BUCKET=software-project-3rd-file-stg
+      #     GOOGLE_CLIENT_ID=129912565118-auhsfiuashfasibfjasbcjlabc.apps.googleusercontent.com
+      #     CANVAS_ACCESS_TOKEN=akjfhiasbfkavahkbcsaknfkaahsbsjb
+      #     AI_SANDBOX_KEY=sk-ashaskhfkabaskcbsabcsakvbsahvbaskhbv
+      #     JWT_SECRET=my_super_secret_test_key_that_is_long_enough
+      #     EOF
 
       - name: Run Tests & JaCoCo Report
         working-directory: ./web-server/software-project
+        env:
+          DB_URL: jdbc:h2:mem:testdb
+          DB_USERNAME: sa
+          DB_PASSWORD: ""
+          SYNC_ENABLED: "false"
+
+          AWS_ACCESS_KEY: ${{ secrets.AWS_ACCESS_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          CANVAS_ACCESS_TOKEN: ${{ secrets.CANVAS_ACCESS_TOKEN }}
+          AI_SANDBOX_KEY: ${{ secrets.AI_SANDBOX_KEY }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
         run: mvn clean test jacoco:report
 
       - name: Upload JaCoCo Report

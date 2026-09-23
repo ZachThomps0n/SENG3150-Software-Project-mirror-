@@ -190,7 +190,7 @@ public class SessionGenerator {
 
                         return new ResponseEntity<>(response, HttpStatus.OK);
                 } catch (Exception e) {
-                        log.error("Generate Session AI Error: ", e);
+                        log.error("Generate Session AI Error: ", e.getMessage());
                         return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
                 }
         }
