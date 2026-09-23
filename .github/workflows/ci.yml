@@ -45,6 +45,12 @@ jobs:
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
         run: mvn clean test jacoco:report
 
+      - name: Print failed test report
+        if: always()
+        working-directory: ./web-server/software-project
+        run: |
+          cat target/surefire-reports/com.project.software_project.controllers.StudyPlanControllerTest.txt || true
+
       - name: Upload JaCoCo Report
         uses: actions/upload-artifact@v4
         with:
