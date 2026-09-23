@@ -25,9 +25,6 @@ public class StudyPlanControllerTest extends BaseIntegrationTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockitoBean
-    private S3Service s3Service;
-
     @Test
     void createPlan_validRequest() throws Exception {
 

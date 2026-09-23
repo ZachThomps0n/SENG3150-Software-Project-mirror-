@@ -42,6 +42,18 @@ jobs:
           mkdir -p ./web-server/software-project
           cat <<EOF > ./web-server/software-project/.env
 
+      - name: Verify test environment
+        env:
+          AWS_ACCESS_KEY: ${{ secrets.AWS_ACCESS_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+        run: |
+          echo "AWS_ACCESS_KEY set: ${AWS_ACCESS_KEY:+yes}"
+          echo "AWS_SECRET_ACCESS_KEY set: ${AWS_SECRET_ACCESS_KEY:+yes}"
+          echo "AWS_REGION set: ${AWS_REGION:+yes}"
+          echo "AWS_BUCKET set: ${AWS_BUCKET:+yes}"
+
       - name: Run Tests & JaCoCo Report
         working-directory: ./web-server/software-project
         env:
@@ -59,6 +71,7 @@ jobs:
           CANVAS_ACCESS_TOKEN: ${{ secrets.CANVAS_ACCESS_TOKEN }}
           AI_SANDBOX_KEY: ${{ secrets.AI_SANDBOX_KEY }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
+
         run: mvn clean test jacoco:report
 
       - name: Print failed test report
