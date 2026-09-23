@@ -22,6 +22,7 @@ jobs:
           cache: "maven"
 
       - name: Run Tests & JaCoCo Report
+        working-directory: ./software_project
         run: mvn clean test jacoco:report
 
       - name: Upload JaCoCo Report
