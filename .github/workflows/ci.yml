@@ -1,0 +1,51 @@
+name: JaCoCo Report
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: "maven"
+
+      - name: Create mock .env file
+        run: |
+          mkdir -p ./web-server/software-project
+          cat <<EOF > ./web-server/software-project/.env
+          DB_URL=jdbc:h2:mem:testdb
+          DB_USERNAME=sa
+          DB_PASSWORD=""
+          SYNC_ENABLED=false
+          AWS_ACCESS_KEY=IASUHKSHFKASKAAIFHSKFHAKSFKSAH
+          AWS_SECRET_ACCESS_KEY=ahsaksjhkashfksahfksahfksajfhkash
+          AWS_REGION=ap-souteast-2
+          AWS_BUCKET=software-project-3rd-file-stg
+          GOOGLE_CLIENT_ID=129912565118-auhsfiuashfasibfjasbcjlabc.apps.googleusercontent.com
+          CANVAS_ACCESS_TOKEN=akjfhiasbfkavahkbcsaknfkaahsbsjb
+          AI_SANDBOX_KEY=sk-ashaskhfkabaskcbsabcsakvbsahvbaskhbv
+          JWT_SECRET=my_super_secret_test_key_that_is_long_enough
+          EOF
+
+      - name: Run Tests & JaCoCo Report
+        working-directory: ./web-server/software-project
+        run: mvn clean test jacoco:report
+
+      - name: Upload JaCoCo Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: ./web-server/software-project/target/site/jacoco/
+          retention-days: 7
