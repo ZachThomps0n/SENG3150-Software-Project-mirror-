@@ -45,9 +45,9 @@ jobs:
       - name: Run Tests & JaCoCo Report
         working-directory: ./web-server/software-project
         env:
-          DB_URL: jdbc:h2:mem:testdb
-          DB_USERNAME: sa
-          DB_PASSWORD: ""
+          DB_URL: jdbc:mysql://127.0.0.1:3306/software_project
+          DB_USERNAME: test
+          DB_PASSWORD: test
           SYNC_ENABLED: "false"
 
           AWS_ACCESS_KEY: ${{ secrets.AWS_ACCESS_KEY }}
