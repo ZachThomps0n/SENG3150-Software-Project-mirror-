@@ -53,6 +53,12 @@ jobs:
       #     echo "AWS_SECRET_ACCESS_KEY set: ${AWS_SECRET_ACCESS_KEY:+yes}"
       #     echo "AWS_REGION set: ${AWS_REGION:+yes}"
       #     echo "AWS_BUCKET set: ${AWS_BUCKET:+yes}"
+      - name: Initialise test database
+        run: |
+          mysql -h 127.0.0.1 -P 3306 -u test -ptest software_project <<'EOF'
+          INSERT INTO users (user_id, google_sub, password, provider)
+          VALUES (1, '109650393082633196155', '', 'GOOGLE');
+          EOF
 
       - name: Run Tests & JaCoCo Report
         working-directory: ./web-server/software-project
