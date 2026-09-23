@@ -22,12 +22,12 @@ jobs:
           cache: "maven"
 
       - name: Run Tests & JaCoCo Report
-        working-directory: ./software_project
+        working-directory: ./web-server/software-project
         run: mvn clean test jacoco:report
 
       - name: Upload JaCoCo Report
         uses: actions/upload-artifact@v4
         with:
           name: jacoco-report
-          path: target/site/jacoco/
+          path: ./web-server/software-project/target/site/jacoco/
           retention-days: 7
