@@ -23,6 +23,19 @@ jobs:
 
       - name: Run Tests & JaCoCo Report
         working-directory: ./web-server/software-project
+        env:
+          DB_URL: jdbc:h2:mem:testdb
+          DB_USERNAME: sa
+          DB_PASSWORD: ""
+          SYNC_ENABLED: false
+          AWS_ACCESS_KEY: IASUHKSHFKASKAAIFHSKFHAKSFKSAH
+          AWS_SECRET_ACCESS_KEY: ahsaksjhkashfksahfksahfksajfhkash
+          AWS_REGION: ap-souteast-2
+          AWS_BUCKET: software-project-3rd-file-stg
+          GOOGLE_CLIENT_ID: 129912565118-auhsfiuashfasibfjasbcjlabc.apps.googleusercontent.com
+          CANVAS_ACCESS_TOKEN: akjfhiasbfkavahkbcsaknfkaahsbsjb
+          AI_SANDBOX_KEY: sk-ashaskhfkabaskcbsabcsakvbsahvbaskhbv
+          JWT_SECRET: my_super_secret_test_key_that_is_long_enough
         run: mvn clean test jacoco:report
 
       - name: Upload JaCoCo Report
