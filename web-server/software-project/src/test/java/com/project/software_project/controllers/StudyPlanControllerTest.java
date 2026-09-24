@@ -42,7 +42,7 @@ public class StudyPlanControllerTest extends BaseIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andDo(print())
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isOk())
                 .andExpect(status().isOk()).andExpect(jsonPath("$.planId").exists())
                 .andExpect(jsonPath("$.userId").value(1)).andExpect(jsonPath("$.title").value("Study Mock Tests"))
                 .andExpect(jsonPath("$.goal").value("Improve testing"))
