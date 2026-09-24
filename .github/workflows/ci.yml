@@ -20,8 +20,6 @@ jobs:
           MYSQL_PASSWORD: test
         ports:
           - 3306:3306
-        volumes:
-          - ./.github/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
         options: >-
           --health-cmd="mysqladmin ping -h localhost -u test -ptest"
           --health-interval=10s
@@ -44,12 +42,22 @@ jobs:
           mkdir -p ./web-server/software-project
           cat <<EOF > ./web-server/software-project/.env
 
+      - name: Install MySQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mysql-client
+
       - name: Initialise test database
         run: |
-          mysql -h 127.0.0.1 -P 3306 -u test -ptest software_project <<'EOF'
-          INSERT INTO users (user_id, google_sub, password, provider)
-          VALUES (1, '109650393082633196155', '', 'GOOGLE');
-          EOF
+          mysql \
+           -h 127.0.0.1 \
+           -P 3306 \
+           -u test \
+           -ptest \
+           course_information < .github/mysql/init.sql <<'EOF'
+           INSERT INTO users (user_id, google_sub, password, provider)
+           VALUES (1, '109650393082633196155', '', 'GOOGLE');
+           EOF
 
       - name: Run Tests & JaCoCo Report
         working-directory: ./web-server/software-project
