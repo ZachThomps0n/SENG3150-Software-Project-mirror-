@@ -15,11 +15,13 @@ jobs:
         image: mysql:8.0
         env:
           MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: software_project
+          MYSQL_DATABASE: course_information
           MYSQL_USER: test
           MYSQL_PASSWORD: test
         ports:
           - 3306:3306
+        volumes:
+          - ./.github/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
         options: >-
           --health-cmd="mysqladmin ping -h localhost -u test -ptest"
           --health-interval=10s
@@ -42,17 +44,6 @@ jobs:
           mkdir -p ./web-server/software-project
           cat <<EOF > ./web-server/software-project/.env
 
-      # - name: Verify test environment
-      #   env:
-      #     AWS_ACCESS_KEY: ${{ secrets.AWS_ACCESS_KEY }}
-      #     AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      #     AWS_REGION: ${{ secrets.AWS_REGION }}
-      #     AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
-      #   run: |
-      #     echo "AWS_ACCESS_KEY set: ${AWS_ACCESS_KEY:+yes}"
-      #     echo "AWS_SECRET_ACCESS_KEY set: ${AWS_SECRET_ACCESS_KEY:+yes}"
-      #     echo "AWS_REGION set: ${AWS_REGION:+yes}"
-      #     echo "AWS_BUCKET set: ${AWS_BUCKET:+yes}"
       - name: Initialise test database
         run: |
           mysql -h 127.0.0.1 -P 3306 -u test -ptest software_project <<'EOF'
