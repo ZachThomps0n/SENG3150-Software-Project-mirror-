@@ -37,6 +37,20 @@ jobs:
           distribution: "temurin"
           cache: "maven"
 
+      - name: Install MySQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mysql-client
+
+      - name: Initialise test database
+        run: |
+          mysql \
+            -h 127.0.0.1 \
+            -P 3306 \
+            -u test \
+            -ptest \
+            course_information < .github/mysql/init.sql
+
       - name: Run Tests & JaCoCo Report
         working-directory: ./web-server/software-project
         env:
