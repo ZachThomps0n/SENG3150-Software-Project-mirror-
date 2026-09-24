@@ -51,6 +51,11 @@ jobs:
             -ptest \
             course_information < .github/mysql/init.sql
 
+      - name: Create mock .env file
+        run: |
+          mkdir -p ./web-server/software-project
+          cat <<EOF > ./web-server/software-project/.env
+
       - name: Run Tests & JaCoCo Report
         working-directory: ./web-server/software-project
         env:
