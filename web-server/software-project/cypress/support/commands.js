@@ -42,10 +42,13 @@ function stubGoogleIdentityServices(win) {
         // Replaces Google's real button with a plain clickable stand-in,
         // wired to invoke the captured real app callback on click.
         renderButton: (target) => {
-          target.innerHTML = '<button id="fake-google-btn">Sign in with Google (test)</button>';
-          target.querySelector('#fake-google-btn').addEventListener('click', () => {
-            capturedCallback({ credential: 'fake-google-credential-token' });
-          });
+          target.innerHTML =
+            '<button id="fake-google-btn">Sign in with Google (test)</button>';
+          target
+            .querySelector("#fake-google-btn")
+            .addEventListener("click", () => {
+              capturedCallback({ credential: "fake-google-credential-token" });
+            });
         },
       },
     },
@@ -57,22 +60,24 @@ function stubGoogleIdentityServices(win) {
 // accepts it as valid. Not a real signed token - only good enough
 // to satisfy the frontend's own client-side check.
 function buildFakeToken() {
-  const header = btoa(JSON.stringify({ alg: 'none', typ: 'JWT' }));
-  const payload = btoa(JSON.stringify({
-    exp: Math.floor(Date.now() / 1000) + 3600
-  }));
+  const header = btoa(JSON.stringify({ alg: "none", typ: "JWT" }));
+  const payload = btoa(
+    JSON.stringify({
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    }),
+  );
   return `${header}.${payload}.fakesignature`;
 }
 
-Cypress.Commands.add('visitWithGoogleStub', (url) => {
+Cypress.Commands.add("visitWithGoogleStub", (url) => {
   // Block the real Google Identity Services script. It's loaded async in
   // index.html and, if it wins the race against onBeforeLoad, overwrites
   // window.google with the real implementation - replacing our fake
   // button with the real one and making the test flaky depending on
   // network/cache timing.
-  cy.intercept('GET', 'https://accounts.google.com/gsi/client*', {
+  cy.intercept("GET", "https://accounts.google.com/gsi/client*", {
     statusCode: 200,
-    body: '',
+    body: "",
   });
 
   cy.visit(url, {
@@ -82,6 +87,18 @@ Cypress.Commands.add('visitWithGoogleStub', (url) => {
   });
 });
 
-Cypress.Commands.add('buildFakeToken', () => {
+Cypress.Commands.add("buildFakeToken", () => {
   return buildFakeToken();
+});
+
+// Resuable helper for visting with auth for all cypress tests
+Cypress.Commands.add("visitWithAuth", (url, userId = 1) => {
+  const fakeToken = buildFakeToken();
+
+  cy.visit(url, {
+    onBeforeLoad(win) {
+      win.localStorage.setItem("token", fakeToken);
+      win.localStorage.setItem("studybuddy_user", JSON.stringify({ userId }));
+    },
+  });
 });
