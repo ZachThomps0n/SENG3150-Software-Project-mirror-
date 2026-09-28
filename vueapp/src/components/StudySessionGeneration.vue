@@ -61,6 +61,7 @@ const userId = computed(() => {
 const suggestion = ref<PlanItem[]>([]);
 const generated = ref<Boolean>(false);
 const loading = ref<Boolean>(false);
+const errorMessage = ref<string>("");
 
 const server = store.server;
 const presignedURL = ref<string>();
@@ -117,23 +118,29 @@ async function downloadFile(fileName: string) {
 }
 
 async function aiBuildSuggestion() {
-  //Map with actual values
-  const parameters = {
-    courseId: localCourse.value.course_id,
-    userId: userId.value,
-    duration: localDuration.value,
-    energy: localEnergy.value,
-    goal: localGoal.value, //Add some data validation for SQL Injection, etc.
-  };
+  try {
+    //Map with actual values
+    const parameters = {
+      courseId: localCourse.value.course_id,
+      userId: userId.value,
+      duration: localDuration.value,
+      energy: localEnergy.value,
+      goal: localGoal.value, //Add some data validation for SQL Injection, etc.
+    };
 
-  const response = await axios.post(
-    store.server + "/generate-session-suggestion",
-    parameters,
-  );
+    const response = await axios.post(
+      store.server + "/generate-session-suggestion",
+      parameters,
+    );
 
-  suggestion.value = response.data.sessionItems;
-  generated.value = true;
-  loading.value = false;
+    suggestion.value = response.data.sessionItems;
+    generated.value = true;
+    loading.value = false;
+  } catch (error) {
+    errorMessage.value = "Failed to generate study session";
+  } finally {
+    loading.value = false;
+  }
 }
 
 function generate() {
@@ -242,6 +249,11 @@ function editDraft() {
         You stay in control — apply this to your draft, then edit activities and
         times before Focus Mode.
       </p>
+    </section>
+    <section v-else class="card panel" style="color: white">
+      <div class="topRow">
+        <h2>{{ errorMessage }}</h2>
+      </div>
     </section>
   </main>
 </template>
