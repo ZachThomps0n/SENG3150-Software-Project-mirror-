@@ -257,7 +257,7 @@ CREATE TABLE IF NOT EXISTS reflections (
 );
 
 -- =========================================================
--- Test User
+-- Test Data
 -- =========================================================
 
 INSERT INTO users (
@@ -276,3 +276,15 @@ ON DUPLICATE KEY UPDATE
     google_sub = VALUES(google_sub),
     password = VALUES(password),
     provider = VALUES(provider);
+
+INSERT INTO universities (university_id, country, name)
+VALUES (1, "au", "University of Newcastle");
+
+INSERT INTO courses (course_id, course_code, semester, year, university_id)
+VALUES (1, "SENG3150", 1, "2026-12-12", 1);
+
+INSERT INTO user_content (
+    user_content_id, content_type, created_at, file_name, file_size, s3_key, course_id, user_id
+) VALUES (
+    1, "application/pdf", NOW(), "week3.pdf", 426246, "aeb46d19-f98e-4484-a77a-5b4efe40ef12-week3.pdf", 1, 1
+);
