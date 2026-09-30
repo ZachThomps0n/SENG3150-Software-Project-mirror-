@@ -23,6 +23,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.project.software_project.dtos.FileDto;
 import com.project.software_project.entities.UserContent;
+import com.project.software_project.infrastructure.openAI.OpenAIExternalAccessService;
 import com.project.software_project.infrastructure.storage.s3.S3Service;
 import com.project.software_project.repositories.UserContentRepository;
 
@@ -35,6 +36,9 @@ public class FileServiceTest {
 
         @MockitoBean
         private UserContentRepository userContentRepository;
+
+        @MockitoBean
+        private OpenAIExternalAccessService openAIExternalAccessService;
 
         @Autowired
         private ObjectMapper objectMapper;
