@@ -216,10 +216,8 @@ public class FileService {
             return ResponseEntity.status(HttpStatus.OK).body("File is renamed");
         } catch (Exception e) {
             log.error("Rename user file error: ", e);
-            ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid request");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid request");
         }
-
-        return ResponseEntity.status(HttpStatus.OK).body("File is renamed");
     }
 
     public boolean checkDuplicateKey(String key) {
