@@ -2,6 +2,7 @@ package com.project.software_project.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -9,7 +10,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -167,5 +170,103 @@ class StudySessionServiceTest {
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertEquals("Course not found", response.getBody());
         verify(studySessionRepository, never()).save(any(StudySession.class));
+    }
+
+    @Test
+    void blankStatus_defaultsToActive() {
+        StudySessionDto.CreateRequest request = validRequest();
+        request.setStatus(" ");
+
+        User user = mock(User.class);
+        Course course = mock(Course.class);
+
+        when(user.getUserId()).thenReturn(1L);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(courseRepository.findById(2L)).thenReturn(Optional.of(course));
+
+        when(studySessionRepository.save(any(StudySession.class)))
+                .thenAnswer(invocation -> {
+                    StudySession session = invocation.getArgument(0);
+                    session.setSessionId(10L);
+                    return session;
+                });
+
+        ResponseEntity<?> response = service.createSession(request);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+
+        StudySessionDto.Response body =
+                (StudySessionDto.Response) response.getBody();
+
+        assertEquals("ACTIVE", body.getStatus());
+    }
+
+    @Test
+    void providedStatusAndDates_arePreserved() {
+        StudySessionDto.CreateRequest request = validRequest();
+
+        LocalDateTime startedAt =
+                LocalDateTime.of(2026, 10, 7, 9, 0);
+
+        LocalDateTime completedAt =
+                LocalDateTime.of(2026, 10, 7, 9, 30);
+
+        request.setStatus("PAUSED");
+        request.setStartedAt(startedAt);
+        request.setCompletedAt(completedAt);
+
+        User user = mock(User.class);
+        Course course = mock(Course.class);
+
+        when(user.getUserId()).thenReturn(1L);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(courseRepository.findById(2L)).thenReturn(Optional.of(course));
+
+        when(studySessionRepository.save(any(StudySession.class)))
+                .thenAnswer(invocation -> {
+                    StudySession session = invocation.getArgument(0);
+                    session.setSessionId(10L);
+                    return session;
+                });
+
+        ResponseEntity<?> response = service.createSession(request);
+
+        StudySessionDto.Response body =
+                (StudySessionDto.Response) response.getBody();
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("PAUSED", body.getStatus());
+        assertEquals(startedAt, body.getStartedAt());
+        assertEquals(completedAt, body.getCompletedAt());
+    }
+
+    @Test
+    void completedStatus_withoutCompletedAt_setsCompletionTime() {
+        StudySessionDto.CreateRequest request = validRequest();
+        request.setStatus("COMPLETED");
+        request.setCompletedAt(null);
+
+        User user = mock(User.class);
+        Course course = mock(Course.class);
+
+        when(user.getUserId()).thenReturn(1L);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(courseRepository.findById(2L)).thenReturn(Optional.of(course));
+
+        when(studySessionRepository.save(any(StudySession.class)))
+                .thenAnswer(invocation -> {
+                    StudySession session = invocation.getArgument(0);
+                    session.setSessionId(10L);
+                    return session;
+                });
+
+        ResponseEntity<?> response = service.createSession(request);
+
+        StudySessionDto.Response body =
+                (StudySessionDto.Response) response.getBody();
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("COMPLETED", body.getStatus());
+        assertNotNull(body.getCompletedAt());
     }
 }
