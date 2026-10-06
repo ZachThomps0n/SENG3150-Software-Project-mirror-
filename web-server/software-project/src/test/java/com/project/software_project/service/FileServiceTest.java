@@ -473,6 +473,7 @@ public class FileServiceTest {
         void renameUserFile_noKey() throws Exception {
                 FileDto.ModifyRequest request = new FileDto.ModifyRequest();
                 request.setFileName("week4.pdf");
+                request.setKey("week4.pdf");
 
                 mockMvc.perform(post("/api/renameUserFile")
                                 .contentType(MediaType.APPLICATION_JSON)

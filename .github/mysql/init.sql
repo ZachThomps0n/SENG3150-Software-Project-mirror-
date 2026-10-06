@@ -283,8 +283,69 @@ VALUES (1, "au", "University of Newcastle");
 INSERT INTO courses (course_id, course_code, semester, year, university_id)
 VALUES (1, "SENG3150", 1, "2026-12-12", 1);
 
+INSERT INTO user_courses (
+    user_id,
+    course_id,
+    currently_enrolled
+) VALUES (1, 1, TRUE)
+ON DUPLICATE KEY UPDATE
+    currently_enrolled = VALUES(currently_enrolled);
+
+    INSERT INTO user_enrollment (
+    user_id,
+    course_id,
+    canvas_id,
+    type,
+    currently_enrolled,
+    created_at,
+    updated_at
+)
+VALUES (
+    1,
+    1,
+    3150001,
+    'StudentEnrollment',
+    TRUE,
+    NOW(),
+    NOW()
+);
+
 INSERT INTO user_content (
     user_content_id, content_type, created_at, file_name, file_size, s3_key, course_id, user_id
 ) VALUES (
     1, "application/pdf", NOW(), "week3.pdf", 426246, "aeb46d19-f98e-4484-a77a-5b4efe40ef12-week3.pdf", 1, 1
 );
+
+INSERT INTO course_content (
+    course_content_id,
+    course_id,
+    canvas_id,
+    s3_key,
+    display_name,
+    file_name,
+    file_size,
+    content_type,
+    created_at,
+    updated_at
+)
+VALUES (
+    1,
+    1,
+    3150002,
+    '0d180c39-0a20-4c2f-98b8-5da7735beeca-1776485081_175__week3-lecture-2.pdf',
+    'Week 3 Lecture 2',
+    'week3-lecture-2.pdf',
+    524288,
+    'application/pdf',
+    NOW(),
+    NOW()
+)
+ON DUPLICATE KEY UPDATE
+    course_id = VALUES(course_id),
+    canvas_id = VALUES(canvas_id),
+    s3_key = VALUES(s3_key),
+    display_name = VALUES(display_name),
+    file_name = VALUES(file_name),
+    file_size = VALUES(file_size),
+    content_type = VALUES(content_type),
+    updated_at = VALUES(updated_at);
