@@ -7,7 +7,7 @@ import com.openai.client.okhttp.OpenAIOkHttpClient;
 import com.openai.models.chat.completions.*;
 
 @Service
-public class OpenAIExternalAccessService {
+public class OpenAIExternalAccessService implements OpenAIExternalAccess {
 
     private final OpenAIClient client;
 
@@ -42,6 +42,7 @@ public class OpenAIExternalAccessService {
      *                result is what is expected (JSON, etc.)
      * @return - String response from AI Model, requires cleaning of the response.
      */
+    @Override
     public String formattedQueryAssistant(String content, String prompt) {
         ChatCompletionCreateParams params = ChatCompletionCreateParams.builder()
                 .model("gpt-4o")
@@ -61,6 +62,7 @@ public class OpenAIExternalAccessService {
      *                combined.
      * @return - String summary response, or any other type requested.
      */
+    @Override
     public String queryAssistant(String content) {
         ChatCompletionCreateParams params = ChatCompletionCreateParams.builder()
                 .model("gpt-4o")

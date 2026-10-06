@@ -41,10 +41,12 @@ async function handleGoogleCredentialResponse(response: any) {
     );
 
     localStorage.setItem("studybuddy_user", JSON.stringify(data));
+    localStorage.setItem("token", data.token);
 
     window.dispatchEvent(new Event("storage"));
 
     store.setUserId(data.userId);
+    store.setUserToken(data.token);
     store.fetchUserFiles();
     router.push("/dashboard");
   } catch (err) {

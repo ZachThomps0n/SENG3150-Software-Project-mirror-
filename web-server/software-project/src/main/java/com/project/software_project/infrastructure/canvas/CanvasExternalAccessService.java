@@ -1,6 +1,5 @@
 package com.project.software_project.infrastructure.canvas;
 
-import java.util.Arrays;
 import java.util.List;
 
 import org.slf4j.Logger;
