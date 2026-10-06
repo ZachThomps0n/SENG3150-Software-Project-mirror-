@@ -33,7 +33,12 @@ import com.project.software_project.infrastructure.storage.s3.S3Service;
 import com.project.software_project.repositories.CourseContentRepository;
 import com.project.software_project.repositories.UserContentRepository;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+                "AWS_ACCESS_KEY=test-access-key",
+                "AWS_SECRET_ACCESS_KEY=test-secret-key",
+                "AWS_REGION=ap-southeast-2",
+                "AWS_BUCKET=software-project-test"
+})
 @AutoConfigureMockMvc(addFilters = false)
 public class FileServiceTest {
 
