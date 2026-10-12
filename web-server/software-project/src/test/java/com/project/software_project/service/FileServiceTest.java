@@ -501,4 +501,31 @@ public class FileServiceTest {
                 verifyNoInteractions(s3Service);
         }
 
+        @Test
+        void renameUserFile_caught_exception() throws Exception {
+                String key = "file1-week3.pdf";
+
+                FileDto.ModifyRequest request = new FileDto.ModifyRequest();
+                request.setKey(key);
+                request.setFileName("week4.pdf");
+
+                UserContent selectedFile = new UserContent();
+                selectedFile.setUser_content_id(1L);
+                selectedFile.setS3Key(key);
+                selectedFile.setFileName("week3.pdf");
+
+                when(userContentRepository.findByS3Key(key))
+                                .thenReturn(null);
+
+                mockMvc.perform(post("/api/renameUserFile")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(content().string("Invalid request"));
+
+                verify(userContentRepository).findByS3Key(key);
+
+                verifyNoInteractions(s3Service);
+        }
+
 }
