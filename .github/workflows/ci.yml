@@ -74,7 +74,10 @@ jobs:
           AI_SANDBOX_KEY: test-ai-key
           JWT_SECRET: my_super_secret_test_key_that_is_long_enough
 
-        run: mvn clean test jacoco:report
+        run: |
+          mvn clean test jacoco:report \
+            -DAWS_ACCESS_KEY=test-access-key \
+            -DAWS_SECRET_ACCESS_KEY=test-secret-key
 
       - name: Print failed test report
         if: always()

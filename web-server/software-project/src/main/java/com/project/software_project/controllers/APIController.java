@@ -1,6 +1,5 @@
 package com.project.software_project.controllers;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 
@@ -17,7 +16,6 @@ import com.project.software_project.service.FileService;
 import com.project.software_project.dtos.AIChatsDto;
 import com.project.software_project.dtos.DashconfigDto;
 import com.project.software_project.dtos.FileDto;
-
 
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,27 +37,28 @@ public class APIController {
     @Autowired
     private AIChatsService aiChatsService;
 
-
     @PostMapping("/uploadFile")
     public ResponseEntity<?> uploadFile(@RequestBody FileDto.UploadRequest request, HttpServletResponse response) {
         return fileService.uploadFile(request, response);
     }
 
     @GetMapping("/retrieveUserFile")
-    public ResponseEntity<?> retrieveUserFile(@ModelAttribute FileDto.RetrieveRequest request, HttpServletResponse response) {
+    public ResponseEntity<?> retrieveUserFile(@ModelAttribute FileDto.RetrieveRequest request,
+            HttpServletResponse response) {
         return fileService.retrieveUserFile(request, response);
     }
 
     @GetMapping("/retrieveCourseFile")
-    public ResponseEntity<?> retrieveCourseFile(@ModelAttribute FileDto.RetrieveRequest request, HttpServletResponse response) {
+    public ResponseEntity<?> retrieveCourseFile(@ModelAttribute FileDto.RetrieveRequest request,
+            HttpServletResponse response) {
         return fileService.retrieveCourseFile(request, response);
     }
 
     @GetMapping("/retrieveUnkownFileType")
-    public ResponseEntity<?> retrieveUnkownFileType(@ModelAttribute FileDto.RetrieveRequest request, HttpServletResponse response) {
+    public ResponseEntity<?> retrieveUnkownFileType(@ModelAttribute FileDto.RetrieveRequest request,
+            HttpServletResponse response) {
         return fileService.retrieveUnkownFile(request, response);
     }
-    
 
     @GetMapping("/allUserFiles")
     public ResponseEntity<?> allUserFiles(FileDto.RetrieveAllRequest request, HttpServletResponse response) {
@@ -72,9 +71,10 @@ public class APIController {
     }
 
     @GetMapping("/dashconfig")
-    public ResponseEntity<?> getDashConfig(@ModelAttribute DashconfigDto.DashconfigRequest request, HttpServletResponse response) {
+    public ResponseEntity<?> getDashConfig(@ModelAttribute DashconfigDto.DashconfigRequest request,
+            HttpServletResponse response) {
         return dashconfigService.dashconfig(request, response);
-    }   
+    }
 
     @PostMapping("/deleteUserFile")
     public ResponseEntity<?> deleteUserFiles(@RequestBody FileDto.ModifyRequest request, HttpServletResponse response) {
@@ -95,8 +95,5 @@ public class APIController {
     public ResponseEntity<?> aiGuidedChat(@RequestBody AIChatsDto.AiGuidedChatRequest request) {
         return aiChatsService.guidedChats(request);
     }
-    
-    
+
 }
-
-
