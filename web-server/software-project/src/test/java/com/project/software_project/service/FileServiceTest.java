@@ -57,17 +57,13 @@ public class FileServiceTest {
         @Autowired
         private MockMvc mockMvc;
 
-        @Autowired
-        private FileService fileService;
-
         @Test
         void uploadFile_generatePresignedUrl() throws Exception {
-
                 FileDto.UploadRequest request = new FileDto.UploadRequest();
 
                 request.setFileName("week3.pdf");
                 request.setContentType("application/pdf");
-                request.setCourseID(2L);
+                request.setCourseID(1L);
 
                 when(s3Service.generatePutURL(any(), any(), any()))
                                 .thenReturn("https://mock-s3-upload-url");
