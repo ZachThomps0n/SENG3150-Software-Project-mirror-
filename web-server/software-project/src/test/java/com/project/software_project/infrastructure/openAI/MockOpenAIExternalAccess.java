@@ -1,8 +1,14 @@
 package com.project.software_project.infrastructure.openAI;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class MockOpenAIExternalAccess implements OpenAIExternalAccess {
 
     private String formattedResponse;
+    private String lastContent;
+    private String lastPrompt;
+    private final List<String> queries = new ArrayList<>();
 
     public MockOpenAIExternalAccess() {
         this.formattedResponse = """
@@ -25,13 +31,26 @@ public class MockOpenAIExternalAccess implements OpenAIExternalAccess {
 
     @Override
     public String queryAssistant(String content) {
-        return """
-                This is a mock AI summary of the provided content.
-                """;
+        queries.add(content);
+        return "SUMMARY<" + content + ">";
     }
 
     @Override
     public String formattedQueryAssistant(String content, String prompt) {
+        this.lastContent = content;
+        this.lastPrompt = prompt;
         return formattedResponse;
+    }
+
+    public String getLastContent() {
+        return lastContent;
+    }
+
+    public String getLastPrompt() {
+        return lastPrompt;
+    }
+
+    public List<String> getQueries() {
+        return queries;
     }
 }
