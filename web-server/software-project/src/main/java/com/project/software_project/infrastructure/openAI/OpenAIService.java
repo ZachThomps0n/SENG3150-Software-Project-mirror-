@@ -146,9 +146,8 @@ public class OpenAIService {
             return combinedSummary.toString();
         } catch (Exception e) {
             log.error("Reflection AI summary error: ", e);
+            return null;
         }
-
-        return null;
     }
 
     /**
