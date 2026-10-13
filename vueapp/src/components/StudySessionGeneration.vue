@@ -61,6 +61,7 @@ const userId = computed(() => {
 const suggestion = ref<PlanItem[]>([]);
 const generated = ref<Boolean>(false);
 const loading = ref<Boolean>(false);
+const error = ref<string | null>(null);
 
 const server = store.server;
 const presignedURL = ref<string>();
@@ -117,23 +118,32 @@ async function downloadFile(fileName: string) {
 }
 
 async function aiBuildSuggestion() {
-  //Map with actual values
-  const parameters = {
-    courseId: localCourse.value.course_id,
-    userId: userId.value,
-    duration: localDuration.value,
-    energy: localEnergy.value,
-    goal: localGoal.value, //Add some data validation for SQL Injection, etc.
-  };
+  try {
+    error.value = null;
 
-  const response = await axios.post(
-    store.server + "/generate-session-suggestion",
-    parameters,
-  );
+    //Map with actual values
+    const parameters = {
+      courseId: localCourse.value.course_id,
+      userId: userId.value,
+      duration: localDuration.value,
+      energy: localEnergy.value,
+      goal: localGoal.value, //Add some data validation for SQL Injection, etc.
+    };
 
-  suggestion.value = response.data.sessionItems;
-  generated.value = true;
-  loading.value = false;
+    const response = await axios.post(
+      store.server + "/generate-session-suggestion",
+      parameters,
+    );
+
+    suggestion.value = response.data.sessionItems;
+    generated.value = true;
+  } catch (e: unknown) {
+    error.value =
+      "Could not generate a session suggestion. Please check your inputs and try again.";
+    console.error(e);
+  } finally {
+    loading.value = false;
+  }
 }
 
 function generate() {
@@ -197,6 +207,9 @@ function editDraft() {
         <h4 style="color: white">
           This may take some, please do not change pages
         </h4>
+      </div>
+      <div v-if="error" class="p-2" role="alert" style="color: #fecaca">
+        {{ error }}
       </div>
     </section>
     <section v-if="generated" class="card panel" style="color: white">

@@ -61,6 +61,21 @@ public class SessionGenerator {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    /**
+     * Validates the inputs to an AI session generation request before any
+     * database or AI service calls are made. Pure function — no injected
+     * dependencies, no DB access.
+     *
+     * @param duration - requested session duration in minutes; must be positive
+     * @param energy - the student's energy level; must not be null/blank
+     * @param goal - the student's goal for the session; must not be null/blank
+     * @return true if all inputs are valid, false otherwise
+     */
+    public static boolean isValidGenerationRequest(Long duration, String energy, String goal) {
+        return duration != null && duration > 0
+            && energy != null && !energy.isBlank()
+            && goal != null && !goal.isBlank();
+    }
 
     /**
      * Fetch all the course content, user content, user reflections and course assignments to be summarised ready to return a study
@@ -69,6 +84,10 @@ public class SessionGenerator {
      * @return - A study plan including what files are suggessted to view.
      */
     public ResponseEntity<StudySessionGenerationDto.AIGenerationResponse> generateSessionSuggestion(@RequestBody StudySessionDto.GenerateSessionRequest request) {
+
+        if (!isValidGenerationRequest(request.getDuration(), request.getEnergy(), request.getGoal())) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
 
         List<CourseContent> courseContent = courseContentRepository.findAllCourseById(request.getCourseId());
         List<UserContent> userContent = userContentRepository.findByUserIDAndCourseId(request.getUserId(), request.getCourseId());
