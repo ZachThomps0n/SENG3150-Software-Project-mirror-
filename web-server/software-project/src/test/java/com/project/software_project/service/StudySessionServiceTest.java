@@ -878,4 +878,81 @@ class StudySessionServiceTest {
                         .getStatus()
         );
     }
+
+    @Test
+    void completeSession_nonExistentSession_returnsNotFound() {
+        // Tests that completing an unknown session returns 404.
+
+        when(studySessionRepository.findById(999L))
+                .thenReturn(Optional.empty());
+
+        ResponseEntity<?> response =
+                service.completeSession(999L, 1L);
+
+        assertEquals(
+                HttpStatus.NOT_FOUND,
+                response.getStatusCode()
+        );
+
+        assertEquals(
+                "Session not found",
+                response.getBody()
+        );
+    }
+
+    @Test
+    void deleteSession_wrongUser_returnsForbidden() {
+        // Tests that a user cannot delete another user's session.
+
+        User owner = mock(User.class);
+
+        when(owner.getUserId())
+                .thenReturn(1L);
+
+        StudySession session =
+                StudySession.builder()
+                        .sessionId(10L)
+                        .user(owner)
+                        .title("Algorithms Study")
+                        .status("ACTIVE")
+                        .totalMinutes(30)
+                        .build();
+
+        when(studySessionRepository.findById(10L))
+                .thenReturn(Optional.of(session));
+
+        ResponseEntity<?> response =
+                service.deleteSession(10L, 999L);
+
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                response.getStatusCode()
+        );
+
+        assertEquals(
+                "Not your session",
+                response.getBody()
+        );
+
+        verify(
+                studySessionRepository,
+                never()
+        ).delete(any(StudySession.class));
+    }
+
+    @Test
+    void getSessionById_nonExistentSession_returnsNotFound() {
+        // Tests that retrieving an unknown session returns 404.
+
+        when(studySessionRepository.findById(999L))
+                .thenReturn(Optional.empty());
+
+        ResponseEntity<StudySessionDto.Response> response =
+                service.getSessionById(999L, 1L);
+
+        assertEquals(
+                HttpStatus.NOT_FOUND,
+                response.getStatusCode()
+        );
+    }
 }
