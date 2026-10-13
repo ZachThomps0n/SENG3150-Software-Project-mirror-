@@ -1,5 +1,6 @@
 package com.project.software_project.infrastructure.canvas;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -25,9 +26,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.web.client.ResponseExtractor;
 
+import com.project.software_project.entities.Assignment;
 import com.project.software_project.entities.Course;
 import com.project.software_project.entities.CourseContent;
 import com.project.software_project.entities.University;
+import com.project.software_project.infrastructure.canvas.dtos.CanvasAssessmentsDto;
 import com.project.software_project.infrastructure.canvas.dtos.CanvasFilesDto;
 import com.project.software_project.infrastructure.storage.s3.S3Service;
 import com.project.software_project.repositories.AssignmentRepository;
@@ -73,6 +76,7 @@ class CanvasSyncingTest {
     private static final OffsetDateTime T1 = OffsetDateTime.parse("2026-09-01T10:00:00Z");
     private static final OffsetDateTime T2 = OffsetDateTime.parse("2026-09-02T10:00:00Z");
 
+    // helper functions for stub data
     private CanvasFilesDto fileDto(long id, OffsetDateTime updated) {
         CanvasFilesDto dto = mock(CanvasFilesDto.class);
         lenient().when(dto.getId()).thenReturn(id);
@@ -81,6 +85,18 @@ class CanvasSyncingTest {
         lenient().when(dto.getUrl()).thenReturn("http://canvas/file/" + id);
         lenient().when(dto.getUpdatedAt()).thenReturn(updated);
         lenient().when(dto.getCreatedAt()).thenReturn(T1);
+        return dto;
+    }
+
+    private CanvasAssessmentsDto assessmentDto(long id, OffsetDateTime updated) {
+        CanvasAssessmentsDto dto = mock(CanvasAssessmentsDto.class);
+        lenient().when(dto.getId()).thenReturn(id);
+        lenient().when(dto.getName()).thenReturn("Assignment 1");
+        lenient().when(dto.getDueDate()).thenReturn(T2);
+        lenient().when(dto.getUnlockAt()).thenReturn(T1);
+        lenient().when(dto.getLockAt()).thenReturn(T2);
+        lenient().when(dto.getPointsPossible()).thenReturn(30L); // match your type
+        lenient().when(dto.getUpdatedAt()).thenReturn(updated);
         return dto;
     }
 
@@ -165,4 +181,65 @@ class CanvasSyncingTest {
 
         verify(courseContentRepository, never()).save(any());
     }
+
+    @Test
+    void syncCanvasAssignments_newAssignment_isSaved() {
+        CanvasAssessmentsDto dto = assessmentDto(100L, T1);
+        when(canvasService.ListCourseAssessments("1")).thenReturn(List.of(dto));
+        when(assignmentRepository.findAllByCourseId(1L)).thenReturn(List.of());
+
+        canvasSyncing.syncCanvasAssignments(course);
+
+        ArgumentCaptor<Assignment> saved = ArgumentCaptor.forClass(Assignment.class);
+        verify(assignmentRepository).save(saved.capture());
+        assertEquals("Assignment 1", saved.getValue().getAssessmentName());
+        assertEquals(100L, saved.getValue().getCanvasId());
+    }
+
+    @Test
+    void syncCanvasAssignments_unchangedAssignment_isNotSaved() {
+        Assignment existing = new Assignment();
+        existing.setAssignmentId(1L);
+        existing.setCanvasId(100L);
+        existing.setUpdatedAt(T1.toLocalDateTime());
+
+        CanvasAssessmentsDto dto = assessmentDto(100L, T1);
+        when(canvasService.ListCourseAssessments("1")).thenReturn(List.of(dto));
+        when(assignmentRepository.findAllByCourseId(1L)).thenReturn(List.of(existing));
+
+        canvasSyncing.syncCanvasAssignments(course);
+
+        verify(assignmentRepository, never()).save(any());
+    }
+
+    @Test
+    void syncCanvasAssignments_updatedAssignment_savesWithExistingId() {
+        Assignment existing = new Assignment();
+        existing.setAssignmentId(1L);
+        existing.setCanvasId(100L);
+        existing.setUpdatedAt(T1.toLocalDateTime());
+
+        CanvasAssessmentsDto dto = assessmentDto(100L, T2);
+        when(canvasService.ListCourseAssessments("1")).thenReturn(List.of(dto));
+        when(assignmentRepository.findAllByCourseId(1L)).thenReturn(List.of(existing));
+
+        canvasSyncing.syncCanvasAssignments(course);
+
+        ArgumentCaptor<Assignment> saved = ArgumentCaptor.forClass(Assignment.class);
+        verify(assignmentRepository).save(saved.capture());
+        assertEquals(1L, saved.getValue().getAssignmentId()); // Ensures it updates the same row
+    }
+
+    @Test
+    void syncCanvasAssignments_nullLockDates_doesNotThrow() {
+        CanvasAssessmentsDto dto = assessmentDto(100L, T1);
+        when(dto.getLockAt()).thenReturn(null);
+        when(dto.getUnlockAt()).thenReturn(null);
+        when(canvasService.ListCourseAssessments("1")).thenReturn(List.of(dto));
+        when(assignmentRepository.findAllByCourseId(1L)).thenReturn(List.of());
+
+        assertDoesNotThrow(() -> canvasSyncing.syncCanvasAssignments(course));
+        verify(assignmentRepository).save(any());
+    }
+
 }
