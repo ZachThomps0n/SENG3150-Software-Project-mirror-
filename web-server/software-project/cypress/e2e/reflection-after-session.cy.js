@@ -84,5 +84,4 @@ describe('Reflection After Session', () => {
   // shows whatever fallback state actually occurs.
   cy.get('body').should('not.contain', 'How did your session go?');
   });
-
   });

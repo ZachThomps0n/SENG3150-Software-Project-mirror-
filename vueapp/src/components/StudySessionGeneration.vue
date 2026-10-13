@@ -205,6 +205,9 @@ function editDraft() {
           This may take some, please do not change pages
         </h4>
       </div>
+      <div v-if="errorMessage" class="p-2" role="alert" style="color: #fecaca">
+        {{ errorMessage }}
+      </div>
     </section>
     <section v-if="generated" class="card panel" style="color: white">
       <div class="topRow">
