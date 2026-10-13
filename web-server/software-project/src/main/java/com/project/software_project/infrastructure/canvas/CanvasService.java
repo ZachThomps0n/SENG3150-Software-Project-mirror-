@@ -1,25 +1,20 @@
 package com.project.software_project.infrastructure.canvas;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.MediaType;
-import org.springframework.http.HttpMethod;
 
 import org.springframework.web.client.ResponseExtractor;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+
+import com.project.software_project.infrastructure.canvas.dtos.CanvasAssessmentsDto;
+import com.project.software_project.infrastructure.canvas.dtos.CanvasEnrollmentDto;
+import com.project.software_project.infrastructure.canvas.dtos.CanvasFilesDto;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -29,102 +24,81 @@ public class CanvasService {
     @Autowired
     private RestTemplate restTemplate;
 
+    @Autowired
+    private CanvasExternalAccessService canvasExternalAccessService;
 
     private static final Logger log = LoggerFactory.getLogger(CanvasService.class);
-    
+
     private String TOKEN = System.getProperty("CANVAS_ACCESS_TOKEN");
 
-    //Local hosted version of docker (TO BE CHANGED IF HOSTED ELSEWHERE) (Zach's machine only currently)
-    private String BASE_URL = "http://canvas.docker"; 
+    // Local hosted version of docker (TO BE CHANGED IF HOSTED ELSEWHERE) (Zach's
+    // machine only currently)
+    private String BASE_URL = "http://canvas.docker";
 
     /**
      * Fetch all the assessments from a course from Canvas API
+     * 
      * @param courseID - Course id to be targeted.
      * @return - List of Canvas Assessments Dto (based on API docs format)
      */
     public List<CanvasAssessmentsDto> ListCourseAssessments(String courseID) {
         try {
-            String url = BASE_URL + "/api/v1/courses/" + courseID + "/assignments";
+            CanvasAssessmentsDto[] response = canvasExternalAccessService.fetchCourseAssessments(courseID);
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(TOKEN);
-            headers.setAccept(List.of(MediaType.APPLICATION_JSON));
-            HttpEntity<String> entity = new HttpEntity<>(headers);
-            ResponseEntity<CanvasAssessmentsDto[]> response = restTemplate.exchange(
-                url, 
-                HttpMethod.GET,
-                entity,
-                CanvasAssessmentsDto[].class
-            );
-                        
-            return Arrays.stream(response.getBody())
-                .map(dto -> {
-                    CanvasAssessmentsDto ca = new CanvasAssessmentsDto();
+            return Arrays.stream(response)
+                    .map(dto -> {
+                        CanvasAssessmentsDto ca = new CanvasAssessmentsDto();
 
-                    ca.setId(dto.getId());
-                    ca.setAssignmentId(dto.getId());
-                    ca.setDueDate(dto.getDueDate());
-                    ca.setLockAt(dto.getLockAt());
-                    ca.setUnlockAt(dto.getUnlockAt());
-                    ca.setName(dto.getName());
-                    ca.setGradingType(dto.getGradingType());
-                    ca.setPointsPossible(dto.getPointsPossible());
-                    ca.setCreatedAt(dto.getCreatedAt());
-                    ca.setUpdatedAt(dto.getUpdatedAt());
+                        ca.setId(dto.getId());
+                        ca.setAssignmentId(dto.getId());
+                        ca.setDueDate(dto.getDueDate());
+                        ca.setLockAt(dto.getLockAt());
+                        ca.setUnlockAt(dto.getUnlockAt());
+                        ca.setName(dto.getName());
+                        ca.setGradingType(dto.getGradingType());
+                        ca.setPointsPossible(dto.getPointsPossible());
+                        ca.setCreatedAt(dto.getCreatedAt());
+                        ca.setUpdatedAt(dto.getUpdatedAt());
 
-
-                    return ca;
-                })
-                .collect(Collectors.toList());
-
+                        return ca;
+                    })
+                    .collect(Collectors.toList());
 
         } catch (Exception e) {
             log.error("Canvas API Error (Course Assessments): ", e);
         }
-        
-        
+
         return null;
     }
 
     /**
      * Fetch all the course files from a course from Canvas API
+     * 
      * @param courseID - Course id to be targeted.
      * @return - List of Canvas Files Dto (based on API docs format)
      */
     public List<CanvasFilesDto> ListCourseFiles(String courseID) {
         try {
-            String url = BASE_URL + "/api/v1/courses/" + courseID + "/files";
-            
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(TOKEN);
-            headers.setAccept(List.of(MediaType.APPLICATION_JSON));
-            HttpEntity<String> entity = new HttpEntity<>(headers);
+            CanvasFilesDto[] response = canvasExternalAccessService.fetchCourseFiles(courseID);
 
-            ResponseEntity<CanvasFilesDto[]> response = restTemplate.exchange(
-                url, 
-                HttpMethod.GET,
-                entity,
-                CanvasFilesDto[].class
-            );
+            return Arrays.stream(response)
+                    .map(dto -> {
+                        CanvasFilesDto cf = new CanvasFilesDto();
 
-            return Arrays.stream(response.getBody())
-                .map(dto -> {
-                    CanvasFilesDto cf = new CanvasFilesDto();
-
-                    cf.setId(dto.getId());
-                    cf.setContentType(dto.getContentType());
-                    cf.setDisplayName(dto.getDisplayName());
-                    cf.setFilename(dto.getFilename());
-                    cf.setCreatedAt(dto.getCreatedAt());
-                    cf.setSize(dto.getSize());
-                    cf.setFolderId(dto.getFolderId());
-                    cf.setUploadStatus(dto.getUploadStatus());
-                    cf.setUrl(dto.getUrl());
-                    cf.setUpdatedAt(dto.getUpdatedAt());
-                    cf.setMimeClass(dto.getMimeClass());
-                    return cf;
-                })
-                .collect(Collectors.toList());
+                        cf.setId(dto.getId());
+                        cf.setContentType(dto.getContentType());
+                        cf.setDisplayName(dto.getDisplayName());
+                        cf.setFilename(dto.getFilename());
+                        cf.setCreatedAt(dto.getCreatedAt());
+                        cf.setSize(dto.getSize());
+                        cf.setFolderId(dto.getFolderId());
+                        cf.setUploadStatus(dto.getUploadStatus());
+                        cf.setUrl(dto.getUrl());
+                        cf.setUpdatedAt(dto.getUpdatedAt());
+                        cf.setMimeClass(dto.getMimeClass());
+                        return cf;
+                    })
+                    .collect(Collectors.toList());
 
         } catch (Exception e) {
             log.error("Canvas API Error: ", e);
@@ -134,44 +108,34 @@ public class CanvasService {
     }
 
     /**
-     * PROTOTYPE - USE for MVP only, this should be altered if properly integrated using
+     * PROTOTYPE - USE for MVP only, this should be altered if properly integrated
+     * using
      * okta or another method that was spoken about with Dr. Mark Wallis.
      * 
      * Fetch all the current enrollments from Canvas API
+     * 
      * @param courseID - Course id to be targeted.
      * @return - List of Canvas Enrollment Dto (based on API docs format)
      */
     public List<CanvasEnrollmentDto> ListCourseEnrollments(String courseID) {
         try {
-            String url = BASE_URL + "/api/v1/courses/" + courseID + "/enrollments?include[]=email";
-            
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(TOKEN);
-            headers.setAccept(List.of(MediaType.APPLICATION_JSON));
-            HttpEntity<String> entity = new HttpEntity<>(headers);
+            CanvasEnrollmentDto[] response = canvasExternalAccessService.fetchCourseEnrollments(courseID);
 
-            ResponseEntity<CanvasEnrollmentDto[]> response = restTemplate.exchange(
-                url, 
-                HttpMethod.GET,
-                entity,
-                CanvasEnrollmentDto[].class
-            );
+            return Arrays.stream(response)
+                    .map(dto -> {
+                        CanvasEnrollmentDto ce = new CanvasEnrollmentDto();
+                        ce.setId(dto.getId());
+                        ce.setCourseId(dto.getCourseId());
+                        ce.setUserId(dto.getUserId());
+                        ce.setType(dto.getType());
+                        ce.setUser(dto.getUser());
+                        ce.setEnrollment_state(dto.getEnrollment_state());
+                        ce.setUpdatedAt(dto.getUpdatedAt());
+                        ce.setCreatedAt(dto.getCreatedAt());
 
-            return Arrays.stream(response.getBody())
-                .map(dto -> {
-                    CanvasEnrollmentDto ce = new CanvasEnrollmentDto();
-                    ce.setId(dto.getId());
-                    ce.setCourseId(dto.getCourseId());
-                    ce.setUserId(dto.getUserId());
-                    ce.setType(dto.getType());
-                    ce.setUser(dto.getUser());
-                    ce.setEnrollment_state(dto.getEnrollment_state());
-                    ce.setUpdatedAt(dto.getUpdatedAt());
-                    ce.setCreatedAt(dto.getCreatedAt());
-
-                    return ce;
-                })
-                .collect(Collectors.toList());
+                        return ce;
+                    })
+                    .collect(Collectors.toList());
 
         } catch (Exception e) {
             log.error("Canvas API Error: ", e);
@@ -180,16 +144,12 @@ public class CanvasService {
         return null;
     }
 
-
-    //This method has been written to suit a dev envrionment, we should later explain this if question
-    //The reason for the change is a DNS mismatch between the docker container and our local web_server
-    //In theory this would be simpliar in a live system.
+    // This method has been written to suit a dev envrionment, we should later
+    // explain this if question
+    // The reason for the change is a DNS mismatch between the docker container and
+    // our local web_server
+    // In theory this would be simpliar in a live system.
     public <T> T downloadCourseFile(String url, ResponseExtractor<T> responseExtractor) {
-        return restTemplate.execute(url, HttpMethod.GET, request -> {
-            request.getHeaders().setBearerAuth(TOKEN);
-            request.getHeaders().setAccept(List.of(MediaType.APPLICATION_OCTET_STREAM, MediaType.ALL));
-        }, response -> {
-            return responseExtractor.extractData(response);
-        });
+        return canvasExternalAccessService.downloadCourseFile(url, responseExtractor);
     }
 }

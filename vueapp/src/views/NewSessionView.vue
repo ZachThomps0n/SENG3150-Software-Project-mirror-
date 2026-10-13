@@ -96,7 +96,12 @@ function goToAiSuggestions() {
 
           <div class="field">
             <label>Course</label>
-            <select v-model="course" class="input" required>
+            <select
+              v-model="course"
+              class="input"
+              data-cy="course-select"
+              required
+            >
               <option v-for="course in userCourses" :value="course">
                 {{ course.course_code }}
               </option>
@@ -114,7 +119,12 @@ function goToAiSuggestions() {
         </div>
 
         <div class="actions">
-          <button class="btn-primary" type="button" @click="goToAiSuggestions">
+          <button
+            class="btn-primary"
+            type="button"
+            @click="goToAiSuggestions"
+            data-cy="use-ai-suggestions"
+          >
             Use AI Suggestions
           </button>
 

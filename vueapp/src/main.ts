@@ -31,9 +31,12 @@ axios.interceptors.request.use((config) => {
 axios.interceptors.response.use(
   (response) => response,
   (error) => {
+    const isAuthRequest = error.config?.url?.includes("/auth/google");
+
     if (
       error.response &&
-      (error.response.status === 401 || error.response.status === 403)
+      (error.response.status === 401 || error.response.status === 403) &&
+      !isAuthRequest
     ) {
       console.warn("Token expired or invalid. Logging out");
 
@@ -44,6 +47,8 @@ axios.interceptors.response.use(
 
       window.location.href = "/login";
     }
+
+    return Promise.reject(error);
   },
 );
 

@@ -61,7 +61,7 @@ const userId = computed(() => {
 const suggestion = ref<PlanItem[]>([]);
 const generated = ref<Boolean>(false);
 const loading = ref<Boolean>(false);
-const error = ref<string | null>(null);
+const errorMessage = ref<string>("");
 
 const server = store.server;
 const presignedURL = ref<string>();
@@ -119,8 +119,6 @@ async function downloadFile(fileName: string) {
 
 async function aiBuildSuggestion() {
   try {
-    error.value = null;
-
     //Map with actual values
     const parameters = {
       courseId: localCourse.value.course_id,
@@ -137,10 +135,9 @@ async function aiBuildSuggestion() {
 
     suggestion.value = response.data.sessionItems;
     generated.value = true;
-  } catch (e: unknown) {
-    error.value =
-      "Could not generate a session suggestion. Please check your inputs and try again.";
-    console.error(e);
+    loading.value = false;
+  } catch (error) {
+    errorMessage.value = "Failed to generate study session";
   } finally {
     loading.value = false;
   }
@@ -208,8 +205,8 @@ function editDraft() {
           This may take some, please do not change pages
         </h4>
       </div>
-      <div v-if="error" class="p-2" role="alert" style="color: #fecaca">
-        {{ error }}
+      <div v-if="errorMessage" class="p-2" role="alert" style="color: #fecaca">
+        {{ errorMessage }}
       </div>
     </section>
     <section v-if="generated" class="card panel" style="color: white">
@@ -255,6 +252,11 @@ function editDraft() {
         You stay in control — apply this to your draft, then edit activities and
         times before Focus Mode.
       </p>
+    </section>
+    <section v-else class="card panel" style="color: white">
+      <div class="topRow">
+        <h2>{{ errorMessage }}</h2>
+      </div>
     </section>
   </main>
 </template>

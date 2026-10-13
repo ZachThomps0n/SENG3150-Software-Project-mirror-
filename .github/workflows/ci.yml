@@ -1,0 +1,93 @@
+name: JaCoCo Report
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: course_information
+          MYSQL_USER: test
+          MYSQL_PASSWORD: test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -u test -ptest"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: "maven"
+
+      - name: Install MySQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mysql-client
+
+      - name: Initialise test database
+        run: |
+          mysql \
+            -h 127.0.0.1 \
+            -P 3306 \
+            -u test \
+            -ptest \
+            course_information < .github/mysql/init.sql
+
+      - name: Create mock .env file
+        run: |
+          mkdir -p ./web-server/software-project
+          cat <<EOF > ./web-server/software-project/.env
+
+      - name: Run Tests & JaCoCo Report
+        working-directory: ./web-server/software-project
+        env:
+          DB_URL: jdbc:mysql://127.0.0.1:3306/course_information
+          DB_USERNAME: test
+          DB_PASSWORD: test
+          SYNC_ENABLED: "false"
+
+          AWS_ACCESS_KEY: test-access-key
+          AWS_SECRET_ACCESS_KEY: test-secret-key
+          AWS_REGION: ap-southeast-2
+          AWS_BUCKET: software-project-test
+
+          GOOGLE_CLIENT_ID: test-client-id
+          CANVAS_ACCESS_TOKEN: test-canvas-token
+          AI_SANDBOX_KEY: test-ai-key
+          JWT_SECRET: my_super_secret_test_key_that_is_long_enough
+
+        run: |
+          mvn clean test jacoco:report \
+            -DAWS_ACCESS_KEY=test-access-key \
+            -DAWS_SECRET_ACCESS_KEY=test-secret-key
+
+      - name: Print failed test report
+        if: always()
+        working-directory: ./web-server/software-project
+        run: |
+          cat target/surefire-reports/com.project.software_project.controllers.StudyPlanControllerTest.txt || true
+
+      - name: Upload JaCoCo Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: ./web-server/software-project/target/site/jacoco/
+          retention-days: 7

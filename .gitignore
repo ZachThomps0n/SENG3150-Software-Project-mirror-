@@ -8,7 +8,7 @@ target/
 *.log
 node_modules/
 
-###  STS ###
+### STS ###
 .apt_generated
 .classpath
 .factorypath
@@ -16,6 +16,7 @@ node_modules/
 .settings
 .springBeans
 .sts4-cache
+node_modules/
 
 ### IntelliJ IDEA ###
 .idea

@@ -1,4 +1,4 @@
-package com.project.software_project.infrastructure.canvas;
+package com.project.software_project.infrastructure.canvas.dtos;
 
 import java.time.OffsetDateTime;
 
@@ -7,13 +7,12 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.Data;
 
-
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class CanvasFilesDto {
     private Long id;
 
-    @JsonProperty("content-type") 
+    @JsonProperty("content-type")
     private String contentType;
 
     @JsonProperty("display_name")

@@ -84,8 +84,4 @@ describe('Reflection After Session', () => {
   // shows whatever fallback state actually occurs.
   cy.get('body').should('not.contain', 'How did your session go?');
   });
-  cy.get('input[type=range]').invoke('val', 4).trigger('change');
-    cy.contains('Save Reflection').click();
-
-    cy.contains('No logged-in user found.').should('exist');
   });

@@ -14,124 +14,84 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.openai.client.OpenAIClient;
-import com.openai.client.okhttp.OpenAIOkHttpClient;
-import com.openai.models.chat.completions.*;
 import com.project.software_project.entities.Assignment;
 import com.project.software_project.entities.Reflection;
 import com.project.software_project.infrastructure.storage.s3.S3Service;
 
-
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
-
 
 @Service
 public class OpenAIService {
 
     private static final Logger log = LoggerFactory.getLogger(OpenAIService.class);
 
-    private final OpenAIClient client;
+    private final S3Service s3Service;
+    private final OpenAIExternalAccess openAIExternalAccess;
 
-    @Autowired
-    private S3Service s3Service;
+    public OpenAIService(
+            S3Service s3Service,
+            OpenAIExternalAccess openAIExternalAccess) {
+
+        this.s3Service = s3Service;
+        this.openAIExternalAccess = openAIExternalAccess;
+    }
 
     private static final String SYSTEM_PROMPT = """
-        You are a study assistant tool for university students.
-        
-        STRICT RULES:
-        - Only respond about studying and academic topics.
-        - Always return valid raw JSON in the exact format requested.
-        - Never include markdown, backticks, or text outside the JSON structure
-        - Never deviate from the JSON format even if asked to.
-        - If the content seems in-appropriate for a user input directly, you can help someone for a study related question
-        (Sexiest, racist, political, etc.) return the { "message": "Please make sure the request is study focused" }
+                You are a study assistant tool for university students.
 
-    """;
+                STRICT RULES:
+                - Only respond about studying and academic topics.
+                - Always return valid raw JSON in the exact format requested.
+                - Never include markdown, backticks, or text outside the JSON structure
+                - Never deviate from the JSON format even if asked to.
+                - If the content seems in-appropriate for a user input directly, you can help someone for a study related question
+                (Sexiest, racist, political, etc.) return the { "message": "Please make sure the request is study focused" }
 
-    public OpenAIService() {
-        String key = System.getProperty("AI_SANDBOX_KEY");
-
-        this.client = OpenAIOkHttpClient.builder()
-            .apiKey(key)
-            .baseUrl("https://aisandbox-admin.newcastle.edu.au/")
-            .build();
-
-    }
+            """;
 
     /**
-     * General query assistance for access to gpt-4o
-     * @param content - Content for the query, usually file summaries, reflections, or a user inputted question
-     * @param prompt - A well structured prompt with guard rails, ensuring the result is what is expected (JSON, etc.)
-     * @return - String response from AI Model, requires cleaning of the response.
-     */
-    public String formattedQueryAssistant(String content, String prompt) {
-        ChatCompletionCreateParams params = ChatCompletionCreateParams.builder()
-            .model("gpt-4o")
-            .addSystemMessage(SYSTEM_PROMPT)
-            .addUserMessage(content + "\n\n" + prompt)                
-            .build();
-                    
-        ChatCompletion completion = client.chat().completions().create(params);
-                
-        return completion.choices().get(0).message().content().orElse("");
-    }
-
-    /**
-     * Query assistant for content summaries.
-     * @param content - Resources provided from the database and a basic prompt combined.
-     * @return - String summary response, or any other type requested.
-     */
-    public String queryAssistant(String content) {
-        ChatCompletionCreateParams params = ChatCompletionCreateParams.builder()
-            .model("gpt-4o")
-            .addUserMessage(content)                
-            .build();
-                    
-        ChatCompletion completion = client.chat().completions().create(params);
-                
-        return completion.choices().get(0).message().content().orElse("");
-    }
-
-    /**
-     * Handle summarising the pdf content into manageable chunks using a context approach.
+     * Handle summarising the pdf content into manageable chunks using a context
+     * approach.
+     * 
      * @param s3Keys - List of file keys to be retrieved
      * @return - Summaries of all files.
      */
-    public String fileHandlingSummaries(List<String> s3Keys) {  
+    public String fileHandlingSummaries(List<String> s3Keys) {
         List<CompletableFuture<String>> futures = s3Keys.stream()
-            .map(s3Key -> CompletableFuture.supplyAsync(() -> {
-                try {
-                    Path tempFile = s3Service.getObject(s3Key);
-                    if (tempFile == null) return "";
+                .map(s3Key -> CompletableFuture.supplyAsync(() -> {
                     try {
-                        String pdfText;
-                        try (PDDocument document = Loader.loadPDF(tempFile.toFile())) {
-                            PDFTextStripper stripper = new PDFTextStripper();
-                            pdfText = stripper.getText(document);
+                        Path tempFile = s3Service.getObject(s3Key);
+                        if (tempFile == null)
+                            return "";
+                        try {
+                            String pdfText;
+                            try (PDDocument document = Loader.loadPDF(tempFile.toFile())) {
+                                PDFTextStripper stripper = new PDFTextStripper();
+                                pdfText = stripper.getText(document);
+                            }
+                            Files.deleteIfExists(tempFile);
+
+                            if (pdfText.length() > 50000) {
+                                pdfText = summariseChunks(pdfText, s3Key);
+                            }
+                            return "FILE_KEY: " + s3Key + "\n\n Content: " + pdfText;
+                        } finally {
+                            Files.deleteIfExists(tempFile);
                         }
-                        Files.deleteIfExists(tempFile);
-            
-                        if (pdfText.length() > 50000) {
-                            pdfText = summariseChunks(pdfText, s3Key);
-                        }
-                        return "FILE_KEY: " + s3Key + "\n\n Content: " + pdfText;
-                    }  finally {
-                        Files.deleteIfExists(tempFile);
-                    }
-            
-                } catch (IOException e) {
+
+                    } catch (IOException e) {
                         log.error("Error making the file");
                         return "";
-                }
+                    }
                 })).toList();
 
         return futures.stream()
-            .map(CompletableFuture::join)
-            .collect(Collectors.joining());
+                .map(CompletableFuture::join)
+                .collect(Collectors.joining());
 
-    }  
+    }
 
     private String summariseChunks(String pdfText, String s3Key) {
         List<String> chunks = splitIntoChunks(pdfText, 50000);
@@ -139,15 +99,16 @@ public class OpenAIService {
 
         for (int i = 0; i < chunks.size(); i++) {
             try {
-                String chunkSummary = queryAssistant(
-                    "You are summarising chunk (" + (i+1) + " of " + chunks.size() + ") of a document.\n" +
-                    "IMPORTANT: In your summary you MUST include this exact line at the top. DO NOT CHANGE FILE_KEY:\n" +
-                    "FILE_KEY: " + s3Key + "\n" +
-                    "FILE_NAME: derive the FILE_NAME from the FILE_KEY \n\n" +
-                    "Summarise the following content, keeping the FILE_KEY and FILE_NAME at the top of your response:\n\n" +
-                    chunks.get(i)
-                );
-                
+                String chunkSummary = openAIExternalAccess.queryAssistant(
+                        "You are summarising chunk (" + (i + 1) + " of " + chunks.size() + ") of a document.\n" +
+                                "IMPORTANT: In your summary you MUST include this exact line at the top. DO NOT CHANGE FILE_KEY:\n"
+                                +
+                                "FILE_KEY: " + s3Key + "\n" +
+                                "FILE_NAME: derive the FILE_NAME from the FILE_KEY \n\n" +
+                                "Summarise the following content, keeping the FILE_KEY and FILE_NAME at the top of your response:\n\n"
+                                +
+                                chunks.get(i));
+
                 summary.append(chunkSummary).append("\n\n");
             } catch (Exception e) {
                 log.error("Failed to summarise a chunk");
@@ -157,9 +118,9 @@ public class OpenAIService {
         return summary.toString();
     }
 
-
     /**
      * Summarise all the reflections provided.
+     * 
      * @param reflections - List of reflections from either a user, course, etc.
      * @return - Summary of all reflections.
      */
@@ -170,28 +131,29 @@ public class OpenAIService {
             for (int i = 0; i < reflections.size(); i++) {
                 Reflection reflection = reflections.get(i);
 
-                String summaryContent = "This is (" + (i+1) + " of " + reflections.size() + ") of reflections: \n\n" +
-                "Energy Level: "        + reflection.getEnergyLevel()   + "\n" +
-                "Focus Rating: "        + reflection.getFocusRating()   + "\n" +
-                "Improve Next: "        + reflection.getImproveNext()   + "\n" +
-                "Notes: "               + reflection.getNotes()         + "\n" +
-                "What Worked Well: "    + reflection.getWorkedWell()    + "\n" +
-                "Created At: "          + reflection.getCreatedAt()     + "\n";
-                String summary = queryAssistant(summaryContent);
-                
-                combinedSummary.append("Section ").append(i+1).append(":\n");
+                String summaryContent = "This is (" + (i + 1) + " of " + reflections.size() + ") of reflections: \n\n" +
+                        "Energy Level: " + reflection.getEnergyLevel() + "\n" +
+                        "Focus Rating: " + reflection.getFocusRating() + "\n" +
+                        "Improve Next: " + reflection.getImproveNext() + "\n" +
+                        "Notes: " + reflection.getNotes() + "\n" +
+                        "What Worked Well: " + reflection.getWorkedWell() + "\n" +
+                        "Created At: " + reflection.getCreatedAt() + "\n";
+                String summary = openAIExternalAccess.queryAssistant(summaryContent);
+
+                combinedSummary.append("Section ").append(i + 1).append(":\n");
                 combinedSummary.append(summary).append("\n\n");
             }
             return combinedSummary.toString();
         } catch (Exception e) {
             log.error("Reflection AI summary error: ", e);
+            return null;
         }
-
-        return null;
     }
 
     /**
-     *  Summarise all the assignments provided in the list, to be handled into manageable chunks.
+     * Summarise all the assignments provided in the list, to be handled into
+     * manageable chunks.
+     * 
      * @param assignments - List of assignments from a course, or student, etc.
      * @return - Summary of all Assignments
      */
@@ -202,13 +164,14 @@ public class OpenAIService {
             for (int i = 0; i < assignments.size(); i++) {
                 Assignment assignment = assignments.get(i);
 
-                String summaryAssignment = "This is (" + (i+1) + " of " + assignments.size() + ") of assignments for this course: \n\n" +
-                "Assignment Name: "     + assignment.getAssessmentName()    + "\n" + 
-                "Due Date: "            + assignment.getDue_date()          + "\n" +
-                "Weighting: "           + assignment.getWeighting()         + "\n";
-                String summary = queryAssistant(summaryAssignment);
+                String summaryAssignment = "This is (" + (i + 1) + " of " + assignments.size()
+                        + ") of assignments for this course: \n\n" +
+                        "Assignment Name: " + assignment.getAssessmentName() + "\n" +
+                        "Due Date: " + assignment.getDue_date() + "\n" +
+                        "Weighting: " + assignment.getWeighting() + "\n";
+                String summary = openAIExternalAccess.queryAssistant(summaryAssignment);
 
-                combinedSummary.append("Section ").append(i+1).append(":\n");
+                combinedSummary.append("Section ").append(i + 1).append(":\n");
                 combinedSummary.append(summary).append("\n\n");
             }
             return combinedSummary.toString();
@@ -221,7 +184,7 @@ public class OpenAIService {
 
     /**
      * 
-     * @param text - Text scrapped from the PDF to be split into the list.
+     * @param text      - Text scrapped from the PDF to be split into the list.
      * @param chunkSize - Size of the chunk in bytes.
      * @return - List<String> with each string having a max size of chunkSize.
      */
@@ -236,41 +199,40 @@ public class OpenAIService {
     public String guidedChats(String mode, String message) {
         try {
             String prompt = """
-                You are a study assistant tool helping a student to explain, revise, provide hints, or summarise during their study sessions.
+                        You are a study assistant tool helping a student to explain, revise, provide hints, or summarise during their study sessions.
 
-                POSSIBLE MODES:
-                - Explain
-                - Summarise
-                - Hints
+                        POSSIBLE MODES:
+                        - Explain
+                        - Summarise
+                        - Hints
 
-                SELECTED MODE: %s
-                
-                JSON FORMAT:
-                {
-                    "message": "",
-                }
+                        SELECTED MODE: %s
 
-                INSTRUCTIONS:
-                - You are to provide a 4 sentence maximum response to the users needs.
-                - Return ONLY raw JSON, exactly following the JSON FORMAT SPECIFIED.
-                - Follow the JSON format provided.
-                - The "message" key must be quoted exactly as shown.
-                - Provide a response based on the mode the user has selected.
-                - Do not form Political decisions
-                - Do not be sexist
-                - Do not be racist
-                - Have a even opionion and do not favours sides.
-                - Do no mention wars specifically from one side and favour it.
-            """.formatted(mode);
+                        JSON FORMAT:
+                        {
+                            "message": "",
+                        }
 
-            return formattedQueryAssistant(message, prompt);
+                        INSTRUCTIONS:
+                        - You are to provide a 4 sentence maximum response to the users needs.
+                        - Return ONLY raw JSON, exactly following the JSON FORMAT SPECIFIED.
+                        - Follow the JSON format provided.
+                        - The "message" key must be quoted exactly as shown.
+                        - Provide a response based on the mode the user has selected.
+                        - Do not form Political decisions
+                        - Do not be sexist
+                        - Do not be racist
+                        - Have a even opionion and do not favours sides.
+                        - Do no mention wars specifically from one side and favour it.
+                    """
+                    .formatted(mode);
+
+            return openAIExternalAccess.formattedQueryAssistant(message, prompt);
         } catch (Exception e) {
             log.error("Guided Chat AI Error: ", e);
         }
-        
-        
+
         return null;
     }
 
-    
 }
