@@ -1,0 +1,168 @@
+package com.project.software_project.infrastructure.canvas;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.sql.Date;
+import java.time.OffsetDateTime;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.client.ClientHttpResponse;
+import org.springframework.web.client.ResponseExtractor;
+
+import com.project.software_project.entities.Course;
+import com.project.software_project.entities.CourseContent;
+import com.project.software_project.entities.University;
+import com.project.software_project.infrastructure.canvas.dtos.CanvasFilesDto;
+import com.project.software_project.infrastructure.storage.s3.S3Service;
+import com.project.software_project.repositories.AssignmentRepository;
+import com.project.software_project.repositories.CourseContentRepository;
+import com.project.software_project.repositories.UserEnrollmentReposistory;
+import com.project.software_project.repositories.UserInfoRepository;
+import com.project.software_project.repositories.UserRepository;
+
+@ExtendWith(MockitoExtension.class)
+class CanvasSyncingTest {
+    @Mock
+    private AssignmentRepository assignmentRepository;
+
+    @Mock
+    private UserEnrollmentReposistory userEnrollmentReposistory;
+
+    @Mock
+    private UserInfoRepository userInfoRepository;
+
+    @Mock
+    private UserRepository userRespository;
+
+    @Mock
+    private CanvasService canvasService;
+
+    @Mock
+    private S3Service s3Service;
+
+    @Mock
+    private CourseContentRepository courseContentRepository;
+
+    @InjectMocks
+    private CanvasSyncing canvasSyncing;
+
+    private Course course;
+
+    @BeforeEach
+    void setUp() {
+        course = mock(Course.class);
+        lenient().when(course.getCourse_id()).thenReturn(1L);
+    }
+
+    private static final OffsetDateTime T1 = OffsetDateTime.parse("2026-09-01T10:00:00Z");
+    private static final OffsetDateTime T2 = OffsetDateTime.parse("2026-09-02T10:00:00Z");
+
+    private CanvasFilesDto fileDto(long id, OffsetDateTime updated) {
+        CanvasFilesDto dto = mock(CanvasFilesDto.class);
+        lenient().when(dto.getId()).thenReturn(id);
+        lenient().when(dto.getFilename()).thenReturn("week3.pdf");
+        lenient().when(dto.getDisplayName()).thenReturn("Week 3");
+        lenient().when(dto.getUrl()).thenReturn("http://canvas/file/" + id);
+        lenient().when(dto.getUpdatedAt()).thenReturn(updated);
+        lenient().when(dto.getCreatedAt()).thenReturn(T1);
+        return dto;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void stubDownload(String body) {
+        when(canvasService.<Void>downloadCourseFile(anyString(), any()))
+                .thenAnswer(inv -> {
+                    ClientHttpResponse response = mock(ClientHttpResponse.class);
+                    HttpHeaders headers = new HttpHeaders();
+                    headers.setContentLength(body.length());
+                    lenient().doReturn(new ByteArrayInputStream(body.getBytes())).when(response).getBody();
+                    lenient().doReturn(headers).when(response).getHeaders();
+                    return ((ResponseExtractor<Void>) inv.getArgument(1)).extractData(response);
+                });
+    }
+
+    @Test
+    void syncCanvasFiles_withCourseFiles() {
+        CanvasFilesDto canvasFilDto = fileDto(100L, T1);
+        when(canvasService.ListCourseFiles("1")).thenReturn(List.of(canvasFilDto));
+        when(courseContentRepository.findAllCourseById(1L)).thenReturn(List.of());
+        stubDownload("pdf-test-bytes");
+
+        canvasSyncing.syncCanvasFiles(course);
+
+        ArgumentCaptor<String> key = ArgumentCaptor.forClass(String.class);
+        verify(s3Service).putObject(any(CourseContent.class), any(InputStream.class), key.capture());
+        assertTrue(key.getValue().endsWith("-week3.pdf"));
+
+        ArgumentCaptor<CourseContent> savedCourseContent = ArgumentCaptor.forClass(CourseContent.class);
+        verify(courseContentRepository).save(savedCourseContent.capture());
+        assertEquals(key.getValue(), savedCourseContent.getValue().getS3Key());
+        assertEquals(100L, savedCourseContent.getValue().getCanvas_id());
+    }
+
+    @Test
+    void syncCanvasFiles_unchangedFile_doesNothing() {
+        CourseContent existing = new CourseContent();
+        existing.setCanvas_id(100L);
+        existing.setUpdatedAt(T1.toLocalDateTime());
+
+        CanvasFilesDto dto = fileDto(100L, T1);
+        when(canvasService.ListCourseFiles("1")).thenReturn(List.of(dto));
+        when(courseContentRepository.findAllCourseById(1L)).thenReturn(List.of(existing));
+
+        canvasSyncing.syncCanvasFiles(course);
+
+        verify(canvasService, never()).downloadCourseFile(anyString(), any());
+        verify(courseContentRepository, never()).save(any());
+    }
+
+    @Test
+    void syncCanvasFiles_updatedFile_reusesIdAndS3Key() {
+        CourseContent existing = new CourseContent();
+        existing.setCanvas_id(100L);
+        existing.setCourse_content_id(7L);
+        existing.setS3Key("old-key.pdf");
+        existing.setUpdatedAt(T1.toLocalDateTime());
+
+        CanvasFilesDto dto = fileDto(100L, T2);
+        when(canvasService.ListCourseFiles("1")).thenReturn(List.of(dto));
+        when(courseContentRepository.findAllCourseById(1L)).thenReturn(List.of(existing));
+        stubDownload("new-bytes");
+
+        canvasSyncing.syncCanvasFiles(course);
+
+        verify(s3Service).putObject(any(), any(InputStream.class), eq("old-key.pdf"));
+        ArgumentCaptor<CourseContent> saved = ArgumentCaptor.forClass(CourseContent.class);
+        verify(courseContentRepository).save(saved.capture());
+        assertEquals(7L, saved.getValue().getCourse_content_id());
+    }
+
+    @Test
+    void syncCanvasFiles_s3Fails_doesNotSave() {
+        CanvasFilesDto canvasFilDto = fileDto(100L, T1);
+        when(canvasService.ListCourseFiles("1")).thenReturn(List.of(canvasFilDto));
+        when(courseContentRepository.findAllCourseById(1L)).thenReturn(List.of());
+        stubDownload("bytes");
+        doThrow(new RuntimeException("s3 down")).when(s3Service).putObject(any(), any(), anyString());
+
+        canvasSyncing.syncCanvasFiles(course);
+
+        verify(courseContentRepository, never()).save(any());
+    }
+}
