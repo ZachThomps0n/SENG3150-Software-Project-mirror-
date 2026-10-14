@@ -1,11 +1,13 @@
 package com.project.software_project.service;
 
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 
 import java.util.Optional;
@@ -27,7 +29,6 @@ import com.project.software_project.repositories.StudySessionRepository;
 
 @ExtendWith(MockitoExtension.class)
 public class StudyActivityServiceTest {
-
     @Mock
     private SessionActivityRepository sessionActivityRepository;
 
@@ -173,11 +174,124 @@ public class StudyActivityServiceTest {
         assertEquals("Study session not found", response.getBody());
     }
 
-    // @Test
-    // void validRequest_updateActivity_saved() {
-    // SessionActivityDto.UpdateRequest request = new
-    // SessionActivityDto.UpdateRequest();
-    // request.se
-    // }
+    private SessionActivity existingActivity() {
+        StudySession session = StudySession.builder().sessionId(1L).build();
+        return SessionActivity.builder()
+                .sessionActivityId(50L)
+                .studySession(session)
+                .activityName("Old name")
+                .durationMinutes(20)
+                .activityOrder(2)
+                .note("Old note")
+                .isCompleted(false)
+                .build();
+    }
+
+    private SessionActivityDto.UpdateRequest updateRequest() {
+        SessionActivityDto.UpdateRequest request = new SessionActivityDto.UpdateRequest();
+        request.setSessionActivityId(50L);
+        return request;
+    }
+
+    @Test
+    void validRequest_updateAllFields_updatesAndSaved() {
+        SessionActivity existing = existingActivity();
+        SessionActivityDto.UpdateRequest request = updateRequest();
+        request.setActivityName("Updated Activity Name");
+        request.setNote("Updated Note");
+        request.setIsCompleted(true);
+        request.setDurationMinutes(50);
+        request.setActivityOrder(3);
+
+        when(sessionActivityRepository.findById(50L)).thenReturn(Optional.of(existing));
+        when(sessionActivityRepository.save(any(SessionActivity.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = sessionActivityService.updateActivity(request);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        SessionActivityDto.Response body = assertInstanceOf(SessionActivityDto.Response.class, response.getBody());
+        assertEquals(50L, body.getSessionActivityId());
+        assertEquals(1L, body.getSessionId());
+        assertEquals("Updated Activity Name", body.getActivityName());
+        assertEquals(50, body.getDurationMinutes());
+        assertEquals(3, body.getActivityOrder());
+        assertEquals("Updated Note", body.getNote());
+        assertTrue(body.getIsCompleted());
+        verify(sessionActivityRepository).save(existing);
+    }
+
+    @Test
+    void validRequest_updateActivityName_saved() {
+        SessionActivity existing = existingActivity();
+        SessionActivityDto.UpdateRequest request = updateRequest();
+        request.setActivityName("New name");
+
+        when(sessionActivityRepository.findById(50L)).thenReturn(Optional.of(existing));
+        when(sessionActivityRepository.save(any(SessionActivity.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = sessionActivityService.updateActivity(request);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        SessionActivityDto.Response body = assertInstanceOf(SessionActivityDto.Response.class, response.getBody());
+        assertEquals("New name", existing.getActivityName());
+        assertEquals(20, existing.getDurationMinutes());
+        assertEquals(2, existing.getActivityOrder());
+        assertEquals("Old note", existing.getNote());
+        assertFalse(existing.getIsCompleted());
+    }
+
+    @Test
+    void updateActivity_noActivityFound_badRequest() {
+        SessionActivityDto.UpdateRequest request = updateRequest();
+        request.setSessionActivityId(2L);
+
+        when(sessionActivityRepository.findById(2L)).thenReturn(Optional.empty());
+
+        ResponseEntity<?> response = sessionActivityService.updateActivity(request);
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+        assertEquals("Session activity not found", response.getBody());
+        verify(sessionActivityRepository, never()).save(any());
+    }
+
+    @Test
+    void invalidRequest_noActivityId_badRequest() {
+        SessionActivityDto.UpdateRequest request = updateRequest();
+        request.setSessionActivityId(null);
+
+        ResponseEntity<?> response = sessionActivityService.updateActivity(request);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertEquals("Session activity ID is required", response.getBody());
+    }
+
+    @Test
+    void invalidRequest_negativeDuration_badRequest() {
+        SessionActivity existing = existingActivity();
+        SessionActivityDto.UpdateRequest request = updateRequest();
+        request.setDurationMinutes(-1);
+
+        when(sessionActivityRepository.findById(50L)).thenReturn(Optional.of(existing));
+
+        ResponseEntity<?> response = sessionActivityService.updateActivity(request);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertEquals("Duration must be greater than 0", response.getBody());
+    }
+
+    @Test
+    void invalidRequest_negativeActivityOrder_badRequest() {
+        SessionActivity existing = existingActivity();
+        SessionActivityDto.UpdateRequest request = updateRequest();
+        request.setActivityOrder(-1);
+
+        when(sessionActivityRepository.findById(50L)).thenReturn(Optional.of(existing));
+
+        ResponseEntity<?> response = sessionActivityService.updateActivity(request);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertEquals("Activity order must be greater than 0", response.getBody());
+    }
 
 }
