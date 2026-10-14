@@ -31,7 +31,9 @@ import com.project.software_project.entities.Course;
 import com.project.software_project.entities.CourseContent;
 import com.project.software_project.entities.University;
 import com.project.software_project.infrastructure.canvas.dtos.CanvasAssessmentsDto;
+import com.project.software_project.infrastructure.canvas.dtos.CanvasEnrollmentDto;
 import com.project.software_project.infrastructure.canvas.dtos.CanvasFilesDto;
+import com.project.software_project.infrastructure.canvas.dtos.CanvasEnrollmentDto.CanvasUserInnerDto;
 import com.project.software_project.infrastructure.storage.s3.S3Service;
 import com.project.software_project.repositories.AssignmentRepository;
 import com.project.software_project.repositories.CourseContentRepository;
@@ -97,6 +99,28 @@ class CanvasSyncingTest {
         lenient().when(dto.getLockAt()).thenReturn(T2);
         lenient().when(dto.getPointsPossible()).thenReturn(30L); // match your type
         lenient().when(dto.getUpdatedAt()).thenReturn(updated);
+        return dto;
+    }
+
+    private CanvasEnrollmentDto enrollmentDto(long id, long courseId, long userId, OffsetDateTime updated) {
+        CanvasEnrollmentDto dto = mock(CanvasEnrollmentDto.class);
+        lenient().when(dto.getId()).thenReturn(id);
+        lenient().when(dto.getCourseId()).thenReturn(courseId);
+        lenient().when(dto.getUserId()).thenReturn(userId);
+        CanvasUserInnerDto innerUser = canvasUserInnerDto();
+        lenient().when(dto.getUser()).thenReturn(innerUser);
+        lenient().when(dto.getType()).thenReturn("StudentEnrollment");
+        lenient().when(dto.getEnrollment_state()).thenReturn("0");
+        lenient().when(dto.getCreatedAt()).thenReturn(T1);
+        lenient().when(dto.getUpdatedAt()).thenReturn(updated);
+
+        return dto;
+    }
+
+    private CanvasUserInnerDto canvasUserInnerDto() {
+        CanvasUserInnerDto dto = mock(CanvasUserInnerDto.class);
+        when(dto.getEmail()).thenReturn("test@newcastle.edu.au");
+        when(dto.getName()).thenReturn("Test User");
         return dto;
     }
 
