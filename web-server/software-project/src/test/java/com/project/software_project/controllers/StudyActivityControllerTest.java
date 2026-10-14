@@ -1,7 +1,9 @@
 package com.project.software_project.controllers;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -18,12 +20,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.http.MediaType;
 
 import com.project.software_project.BaseIntegrationTest;
+import com.project.software_project.entities.SessionActivity;
 import com.project.software_project.entities.StudySession;
 import com.project.software_project.entities.User;
 import com.project.software_project.repositories.SessionActivityRepository;
 import com.project.software_project.repositories.StudySessionRepository;
 import com.project.software_project.repositories.UserRepository;
 
+import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 
 @SpringBootTest
@@ -44,7 +48,11 @@ public class StudyActivityControllerTest extends BaseIntegrationTest {
     @Autowired
     private SessionActivityRepository sessionActivityRepository;
 
+    @Autowired
+    private EntityManager entityManager;
+
     private StudySession session;
+    private SessionActivity activity;
 
     @BeforeEach
     void seed() {
@@ -59,6 +67,15 @@ public class StudyActivityControllerTest extends BaseIntegrationTest {
                 .status("ACTIVE")
                 .startedAt(LocalDateTime.now())
                 .totalMinutes(60)
+                .build());
+
+        activity = sessionActivityRepository.save(SessionActivity.builder()
+                .studySession(session)
+                .activityName("Old name")
+                .durationMinutes(20)
+                .activityOrder(1)
+                .note("Old note")
+                .isCompleted(false)
                 .build());
     }
 
@@ -108,5 +125,59 @@ public class StudyActivityControllerTest extends BaseIntegrationTest {
                 .andExpect(content().string("Missing or invalid required fields"));
 
         assertEquals(existingActivityCount, sessionActivityRepository.count());
+    }
+
+    @Test
+    void updateActivity_validRequest_returns200_isSaved() throws Exception {
+        String json = """
+                {
+                  "activityName": "Updated Name",
+                  "durationMinutes": 45,
+                  "isCompleted": true
+                }
+                """;
+
+        mockMvc.perform(put("/api/session-activities/{id}", activity.getSessionActivityId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sessionActivityId").value(activity.getSessionActivityId()))
+                .andExpect(jsonPath("$.activityName").value("Updated Name"))
+                .andExpect(jsonPath("$.durationMinutes").value(45))
+                .andExpect(jsonPath("$.isCompleted").value(true))
+                .andExpect(jsonPath("$.note").value("Old note"));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        SessionActivity reloaded = sessionActivityRepository
+                .findById(activity.getSessionActivityId()).orElseThrow();
+        assertEquals("Updated Name", reloaded.getActivityName());
+        assertEquals(45, reloaded.getDurationMinutes());
+        assertTrue(reloaded.getIsCompleted());
+        assertEquals("Old note", reloaded.getNote());
+    }
+
+    @Test
+    void updateActivity_invalidDuration_returns400() throws Exception {
+        String json = """
+                {
+                  "durationMinutes": 0
+                }
+                """;
+
+        mockMvc.perform(put("/api/session-activities/{id}", activity.getSessionActivityId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string("Duration must be greater than 0"));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        SessionActivity reloaded = sessionActivityRepository
+                .findById(activity.getSessionActivityId()).orElseThrow();
+        assertEquals("Old name", reloaded.getActivityName());
+        assertEquals(20, reloaded.getDurationMinutes());
     }
 }

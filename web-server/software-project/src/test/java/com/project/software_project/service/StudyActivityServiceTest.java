@@ -2,14 +2,17 @@ package com.project.software_project.service;
 
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -292,6 +295,151 @@ public class StudyActivityServiceTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertEquals("Activity order must be greater than 0", response.getBody());
+    }
+
+    @Test
+    void validRequest_deleteActivity_removedFromPersistance() {
+        SessionActivity existing = existingActivity();
+
+        when(sessionActivityRepository.findById(50L)).thenReturn(Optional.of(existing));
+
+        ResponseEntity<?> response = sessionActivityService.deleteActivity(50L);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("Session activity deleted", response.getBody());
+        verify(sessionActivityRepository).delete(existing);
+    }
+
+    @Test
+    void invalidRequest_deleteActivity_activityNotFound() {
+        when(sessionActivityRepository.findById(50L)).thenReturn(Optional.empty());
+
+        ResponseEntity<?> response = sessionActivityService.deleteActivity(50L);
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+        assertEquals("Session activity not found", response.getBody());
+        verify(sessionActivityRepository, never()).delete(any());
+    }
+
+    @Test
+    void markActivityComplete_existing_setsCompletedAndSaves() {
+        SessionActivity existing = existingActivity();
+        when(sessionActivityRepository.findById(50L)).thenReturn(Optional.of(existing));
+        when(sessionActivityRepository.save(any(SessionActivity.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = sessionActivityService.markActivityComplete(50L);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        SessionActivityDto.Response body = assertInstanceOf(SessionActivityDto.Response.class, response.getBody());
+        assertTrue(body.getIsCompleted());
+        assertTrue(existing.getIsCompleted());
+        verify(sessionActivityRepository).save(existing);
+        verify(sessionActivityRepository, never()).delete(any());
+    }
+
+    @Test
+    void markActivityComplete_notFound_returnsNotFound() {
+        when(sessionActivityRepository.findById(50L)).thenReturn(Optional.empty());
+
+        ResponseEntity<?> response = sessionActivityService.markActivityComplete(50L);
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+        assertEquals("Session activity not found", response.getBody());
+        verify(sessionActivityRepository, never()).save(any());
+    }
+
+    @Test
+    void markActivityIncomplete_existing_setsIncompleteAndSaves() {
+        SessionActivity existing = existingActivity();
+        existing.setIsCompleted(true);
+        when(sessionActivityRepository.findById(50L)).thenReturn(Optional.of(existing));
+        when(sessionActivityRepository.save(any(SessionActivity.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = sessionActivityService.markActivityIncomplete(50L);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        SessionActivityDto.Response body = assertInstanceOf(SessionActivityDto.Response.class, response.getBody());
+        assertFalse(body.getIsCompleted());
+        assertFalse(existing.getIsCompleted());
+        verify(sessionActivityRepository).save(existing);
+    }
+
+    @Test
+    void markActivityIncomplete_notFound_returnsNotFound() {
+        when(sessionActivityRepository.findById(50L)).thenReturn(Optional.empty());
+
+        ResponseEntity<?> response = sessionActivityService.markActivityIncomplete(50L);
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+        assertEquals("Session activity not found", response.getBody());
+        verify(sessionActivityRepository, never()).save(any());
+    }
+
+    private SessionActivity activityWithOrder(long id, StudySession session, String name, int order) {
+        return SessionActivity.builder()
+                .sessionActivityId(id)
+                .studySession(session)
+                .activityName(name)
+                .durationMinutes(10)
+                .activityOrder(order)
+                .isCompleted(false)
+                .build();
+    }
+
+    @Test
+    void listActivities_sessionExists_returnOrderByAsc() {
+        StudySession session = StudySession.builder().sessionId(1L).build();
+        SessionActivity firstActivity = activityWithOrder(1L, session, "Review Notes", 1);
+        SessionActivity secondActivity = activityWithOrder(2L, session, "Practice Exam", 2);
+
+        when(studySessionRepository.findById(1L)).thenReturn(Optional.of(session));
+        when(sessionActivityRepository.findByStudySession_SessionIdOrderByActivityOrderAsc(1L))
+                .thenReturn(List.of(firstActivity, secondActivity));
+
+        ResponseEntity<List<SessionActivityDto.Response>> response = sessionActivityService
+                .listActivitiesForSession(1L);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        List<SessionActivityDto.Response> body = response.getBody();
+        assertNotNull(body);
+        assertEquals(2, body.size());
+
+        assertEquals(1L, body.get(0).getSessionId());
+        assertEquals(1L, body.get(0).getSessionActivityId());
+        assertEquals("Review Notes", body.get(0).getActivityName());
+        assertEquals(1, body.get(0).getActivityOrder());
+
+        assertEquals(2L, body.get(1).getSessionActivityId());
+        assertEquals("Practice Exam", body.get(1).getActivityName());
+    }
+
+    @Test
+    void listActivities_sessionExistsWithNoActivities_returnsEmptyList() {
+        StudySession session = StudySession.builder().sessionId(1L).build();
+
+        when(studySessionRepository.findById(1L)).thenReturn(Optional.of(session));
+        when(sessionActivityRepository.findByStudySession_SessionIdOrderByActivityOrderAsc(1L))
+                .thenReturn(List.of());
+
+        ResponseEntity<List<SessionActivityDto.Response>> response = sessionActivityService
+                .listActivitiesForSession(1L);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertTrue(response.getBody().isEmpty());
+    }
+
+    @Test
+    void listActivities_sessionDoesNotExist() {
+        when(studySessionRepository.findById(1L)).thenReturn(Optional.empty());
+
+        ResponseEntity<List<SessionActivityDto.Response>> response = sessionActivityService
+                .listActivitiesForSession(1L);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertTrue(response.getBody().isEmpty());
+        verifyNoInteractions(sessionActivityRepository);
     }
 
 }
