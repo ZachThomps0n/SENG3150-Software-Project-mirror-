@@ -1,9 +1,12 @@
 package com.project.software_project.controllers;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -180,4 +183,110 @@ public class StudyActivityControllerTest extends BaseIntegrationTest {
         assertEquals("Old name", reloaded.getActivityName());
         assertEquals(20, reloaded.getDurationMinutes());
     }
+
+    @Test
+    void deleteActivity_existing_returns200AndRemovesRow() throws Exception {
+        Long id = activity.getSessionActivityId();
+
+        mockMvc.perform(delete("/api/session-activities/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(content().string("Session activity deleted"));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        assertTrue(sessionActivityRepository.findById(id).isEmpty());
+    }
+
+    @Test
+    void deleteActivity_unknownId_returns404() throws Exception {
+        mockMvc.perform(delete("/api/session-activities/{id}", 999_999_999L))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string("Session activity not found"));
+    }
+
+    @Test
+    void listActivities_returns200WithActivitiesSortedByOrder() throws Exception {
+        sessionActivityRepository.save(SessionActivity.builder()
+                .studySession(session)
+                .activityName("Warm-up")
+                .durationMinutes(5)
+                .activityOrder(0)
+                .isCompleted(false)
+                .build());
+
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(get("/api/session-activities")
+                .param("sessionId", session.getSessionId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].activityName").value("Warm-up"))
+                .andExpect(jsonPath("$[0].activityOrder").value(0))
+                .andExpect(jsonPath("$[1].activityName").value("Old name"))
+                .andExpect(jsonPath("$[1].activityOrder").value(1));
+    }
+
+    @Test
+    void listActivities_unknownSession_returns200WithEmptyList() throws Exception {
+        mockMvc.perform(get("/api/session-activities").param("sessionId", "999999999"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void listActivities_missingSessionIdParam_returns400() throws Exception {
+        mockMvc.perform(get("/api/session-activities"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void markActivityComplete_returns200() throws Exception {
+        Long id = activity.getSessionActivityId();
+
+        mockMvc.perform(post("/api/session-activities/{id}/complete", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sessionActivityId").value(id))
+                .andExpect(jsonPath("$.isCompleted").value(true));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        assertTrue(sessionActivityRepository.findById(id).orElseThrow().getIsCompleted());
+    }
+
+    @Test
+    void markActivityComplete_returnsNotFound() throws Exception {
+        mockMvc.perform(post("/api/session-activities/{id}/complete", 999_999_999L))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string("Session activity not found"));
+    }
+
+    @Test
+    void markActivityIncomplete_returns200() throws Exception {
+        Long id = activity.getSessionActivityId();
+
+        activity.setIsCompleted(true);
+        sessionActivityRepository.save(activity);
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(post("/api/session-activities/{id}/incomplete", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.isCompleted").value(false));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        assertFalse(sessionActivityRepository.findById(id).orElseThrow().getIsCompleted());
+    }
+
+    @Test
+    void markActivityIncomplete_returnsNotFound() throws Exception {
+        mockMvc.perform(post("/api/session-activities/{id}/incomplete", 999_999_999L))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string("Session activity not found"));
+    }
+
 }
