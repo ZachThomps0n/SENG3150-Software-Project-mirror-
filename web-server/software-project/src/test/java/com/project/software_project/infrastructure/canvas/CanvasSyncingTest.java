@@ -2,6 +2,8 @@ package com.project.software_project.infrastructure.canvas;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -13,6 +15,7 @@ import java.io.InputStream;
 import java.sql.Date;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +33,9 @@ import com.project.software_project.entities.Assignment;
 import com.project.software_project.entities.Course;
 import com.project.software_project.entities.CourseContent;
 import com.project.software_project.entities.University;
+import com.project.software_project.entities.User;
+import com.project.software_project.entities.UserEnrollment;
+import com.project.software_project.entities.User_info;
 import com.project.software_project.infrastructure.canvas.dtos.CanvasAssessmentsDto;
 import com.project.software_project.infrastructure.canvas.dtos.CanvasEnrollmentDto;
 import com.project.software_project.infrastructure.canvas.dtos.CanvasFilesDto;
@@ -40,6 +46,8 @@ import com.project.software_project.repositories.CourseContentRepository;
 import com.project.software_project.repositories.UserEnrollmentReposistory;
 import com.project.software_project.repositories.UserInfoRepository;
 import com.project.software_project.repositories.UserRepository;
+
+import jakarta.persistence.EntityNotFoundException;
 
 @ExtendWith(MockitoExtension.class)
 class CanvasSyncingTest {
@@ -102,25 +110,24 @@ class CanvasSyncingTest {
         return dto;
     }
 
-    private CanvasEnrollmentDto enrollmentDto(long id, long courseId, long userId, OffsetDateTime updated) {
+    private CanvasEnrollmentDto enrollmentDto(long id, String type, String state,
+            String email, OffsetDateTime updated) {
+        CanvasUserInnerDto innerUser = canvasUserInnerDto(email);
+
         CanvasEnrollmentDto dto = mock(CanvasEnrollmentDto.class);
         lenient().when(dto.getId()).thenReturn(id);
-        lenient().when(dto.getCourseId()).thenReturn(courseId);
-        lenient().when(dto.getUserId()).thenReturn(userId);
-        CanvasUserInnerDto innerUser = canvasUserInnerDto();
+        lenient().when(dto.getType()).thenReturn(type);
+        lenient().when(dto.getEnrollment_state()).thenReturn(state);
         lenient().when(dto.getUser()).thenReturn(innerUser);
-        lenient().when(dto.getType()).thenReturn("StudentEnrollment");
-        lenient().when(dto.getEnrollment_state()).thenReturn("0");
         lenient().when(dto.getCreatedAt()).thenReturn(T1);
         lenient().when(dto.getUpdatedAt()).thenReturn(updated);
-
         return dto;
     }
 
-    private CanvasUserInnerDto canvasUserInnerDto() {
+    private CanvasUserInnerDto canvasUserInnerDto(String email) {
         CanvasUserInnerDto dto = mock(CanvasUserInnerDto.class);
-        when(dto.getEmail()).thenReturn("test@newcastle.edu.au");
-        when(dto.getName()).thenReturn("Test User");
+        lenient().when(dto.getEmail()).thenReturn(email);
+        lenient().when(dto.getName()).thenReturn("Test User");
         return dto;
     }
 
@@ -135,6 +142,14 @@ class CanvasSyncingTest {
                     lenient().doReturn(headers).when(response).getHeaders();
                     return ((ResponseExtractor<Void>) inv.getArgument(1)).extractData(response);
                 });
+    }
+
+    private void stubStudentInApp(String email, long userId) {
+        User_info info = mock(User_info.class);
+        lenient().when(info.getUserId()).thenReturn(userId);
+        lenient().when(userInfoRepository.findByEmail(email)).thenReturn(info);
+        lenient().when(userRespository.findById(userId))
+                .thenReturn(Optional.of(User.builder().userId(userId).build()));
     }
 
     @Test
@@ -263,7 +278,113 @@ class CanvasSyncingTest {
         when(assignmentRepository.findAllByCourseId(1L)).thenReturn(List.of());
 
         assertDoesNotThrow(() -> canvasSyncing.syncCanvasAssignments(course));
+
         verify(assignmentRepository).save(any());
+    }
+
+    @Test
+    void syncCanvasEnrollments_typeIsCaseInsensitive() {
+        stubStudentInApp("test@email.com", 5L);
+        CanvasEnrollmentDto dto = enrollmentDto(1L, "STUDENTENROLLMENT", "active", "test@email.com", T1);
+        when(canvasService.ListCourseEnrollments("1")).thenReturn(List.of(dto));
+        when(userEnrollmentReposistory.findAllByCourseId(1L)).thenReturn(List.of());
+
+        canvasSyncing.syncCanvasEnrollments(course);
+
+        verify(userEnrollmentReposistory).save(any(UserEnrollment.class));
+    }
+
+    @Test
+    void syncCanvasEnrollments_studentNotInApp_isSkipped() {
+        CanvasEnrollmentDto dto = enrollmentDto(1L, "StudentEnrollment", "active", "test@email.com", T1);
+        when(canvasService.ListCourseEnrollments("1")).thenReturn(List.of(dto));
+        when(userEnrollmentReposistory.findAllByCourseId(1L)).thenReturn(List.of());
+        when(userInfoRepository.findByEmail("test@email.com")).thenReturn(null);
+
+        canvasSyncing.syncCanvasEnrollments(course);
+
+        verify(userEnrollmentReposistory, never()).save(any());
+        verifyNoInteractions(userRespository);
+    }
+
+    @Test
+    void syncCanvasEnrollments_newActiveStudent_savedAsEnrolled() {
+        stubStudentInApp("test@email.com", 5L);
+        CanvasEnrollmentDto dto = enrollmentDto(1L, "StudentEnrollment", "active", "test@email.com", T1);
+        when(canvasService.ListCourseEnrollments("1")).thenReturn(List.of(dto));
+        when(userEnrollmentReposistory.findAllByCourseId(1L)).thenReturn(List.of());
+
+        canvasSyncing.syncCanvasEnrollments(course);
+
+        ArgumentCaptor<UserEnrollment> saved = ArgumentCaptor.forClass(UserEnrollment.class);
+        verify(userEnrollmentReposistory).save(saved.capture());
+        assertTrue(saved.getValue().getCurrentlyEnrolled());
+        assertEquals(5L, saved.getValue().getUser().getUserId());
+        assertEquals(1L, saved.getValue().getCanvasId());
+    }
+
+    @Test
+    void syncCanvasEnrollments_newCompletedStudent_savedAsNotEnrolled() {
+        stubStudentInApp("test@email.com", 5L);
+        CanvasEnrollmentDto dto = enrollmentDto(1L, "StudentEnrollment", "completed", "test@email.com", T1);
+        when(canvasService.ListCourseEnrollments("1")).thenReturn(List.of(dto));
+        when(userEnrollmentReposistory.findAllByCourseId(1L)).thenReturn(List.of());
+
+        canvasSyncing.syncCanvasEnrollments(course);
+
+        ArgumentCaptor<UserEnrollment> saved = ArgumentCaptor.forClass(UserEnrollment.class);
+        verify(userEnrollmentReposistory).save(saved.capture());
+        assertFalse(saved.getValue().getCurrentlyEnrolled());
+    }
+
+    @Test
+    void syncCanvasEnrollments_existingNewerUpdate_updatesPresentRecord() {
+        stubStudentInApp("test@email.com", 5L);
+        UserEnrollment existing = new UserEnrollment();
+        existing.setCanvasId(1L);
+        existing.setCurrentlyEnrolled(true);
+        existing.setUpdatedAt(T1.toLocalDateTime());
+
+        CanvasEnrollmentDto dto = enrollmentDto(1L, "StudentEnrollment", "completed", "test@email.com", T2);
+        when(canvasService.ListCourseEnrollments("1")).thenReturn(List.of(dto));
+        when(userEnrollmentReposistory.findAllByCourseId(1L)).thenReturn(List.of(existing));
+
+        canvasSyncing.syncCanvasEnrollments(course);
+
+        verify(userEnrollmentReposistory).save(existing); // same object, mutated
+        assertFalse(existing.getCurrentlyEnrolled());
+        assertEquals(T2.toLocalDateTime(), existing.getUpdatedAt());
+    }
+
+    @Test
+    void syncCanvasEnrollments_existingUnchanged_isNotSaved() {
+        stubStudentInApp("test@email.com", 5L);
+        UserEnrollment existing = new UserEnrollment();
+        existing.setCanvasId(1L);
+        existing.setUpdatedAt(T1.toLocalDateTime());
+
+        CanvasEnrollmentDto dto = enrollmentDto(1L, "StudentEnrollment", "active", "test@email.com", T1);
+        when(canvasService.ListCourseEnrollments("1")).thenReturn(List.of(dto));
+        when(userEnrollmentReposistory.findAllByCourseId(1L)).thenReturn(List.of(existing));
+
+        canvasSyncing.syncCanvasEnrollments(course);
+
+        verify(userEnrollmentReposistory, never()).save(any());
+    }
+
+    @Test
+    void syncCanvasEnrollments_userMissingInDb_throws() {
+        User_info info = mock(User_info.class);
+        when(info.getUserId()).thenReturn(5L);
+        when(userInfoRepository.findByEmail("test@email.com")).thenReturn(info);
+        when(userRespository.findById(5L)).thenReturn(Optional.empty());
+
+        CanvasEnrollmentDto dto = enrollmentDto(1L, "StudentEnrollment", "active", "test@email.com", T1);
+        when(canvasService.ListCourseEnrollments("1")).thenReturn(List.of(dto));
+        when(userEnrollmentReposistory.findAllByCourseId(1L)).thenReturn(List.of());
+
+        assertThrows(EntityNotFoundException.class,
+                () -> canvasSyncing.syncCanvasEnrollments(course));
     }
 
 }
