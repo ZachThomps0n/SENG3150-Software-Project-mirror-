@@ -1,6 +1,8 @@
 package com.project.software_project.infrastructure.canvas;
 
 import java.io.InputStream;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -90,9 +92,7 @@ public class CanvasSyncing {
             if (present == null) {
                 String key;
 
-                do {
-                    key = UUID.randomUUID().toString() + "-" + c.getFileName();
-                } while (false); // Check for Dup Key
+                key = UUID.randomUUID().toString() + "-" + c.getFileName();
 
                 canvasService.<Void>downloadCourseFile(incoming.getUrl(), (ClientHttpResponse response) -> {
 
@@ -149,28 +149,35 @@ public class CanvasSyncing {
         List<Assignment> currentAssignments = assignmentRepository.findAllByCourseId(course.getCourse_id());
 
         Map<Long, Assignment> dbMap = currentAssignments.stream()
-                .collect(Collectors.toMap(Assignment::getAssignmentId, a -> a));
+                .filter(a -> a.getCanvasId() != null)
+                .collect(Collectors.toMap(Assignment::getCanvasId, a -> a));
 
         for (CanvasAssessmentsDto incoming : incomingAssignments) {
             Assignment a = new Assignment();
             a.setCourse(course);
             a.setAssessmentName(incoming.getName());
             a.setCanvasId(incoming.getId());
-            a.setDue_date(incoming.getDueDate().toLocalDateTime());
-            a.setUnlock_at(incoming.getUnlockAt().toLocalDateTime());
-            a.setLock_at(incoming.getLockAt().toLocalDateTime());
+            a.setDue_date(toLocalTime(incoming.getDueDate()));
+            a.setUnlock_at(toLocalTime(incoming.getUnlockAt()));
+            a.setLock_at(toLocalTime(incoming.getLockAt()));
             a.setWeighting(incoming.getPointsPossible());
-            a.setUpdatedAt(incoming.getUpdatedAt().toLocalDateTime());
+            a.setUpdatedAt(toLocalTime(incoming.getUpdatedAt()));
 
             Assignment present = dbMap.get(a.getCanvasId());
 
             if (present == null) {
                 assignmentRepository.save(a);
-            } else if (a.getUpdatedAt().isAfter(present.getUpdatedAt())) {
-                assignmentRepository.save(a); // Saves the new version
+            } else if (a.getUpdatedAt() != null
+                    && (present.getUpdatedAt() == null || a.getUpdatedAt().isAfter(present.getUpdatedAt()))) {
+                a.setAssignmentId(present.getAssignmentId());
+                a.setCreatedAt(present.getCreatedAt());
+                assignmentRepository.save(a);
             }
-
         }
+    }
+
+    public static LocalDateTime toLocalTime(OffsetDateTime t) {
+        return t == null ? null : t.toLocalDateTime();
     }
 
     /**
