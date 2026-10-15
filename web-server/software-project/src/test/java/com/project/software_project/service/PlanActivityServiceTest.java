@@ -241,7 +241,7 @@ public class PlanActivityServiceTest {
         ResponseEntity<?> response = planActivityService.deleteActivity(50L);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals("Session activity deleted", response.getBody());
+        assertEquals("Plan activity deleted", response.getBody());
         verify(planActivityRepository).delete(existing);
     }
 
@@ -252,7 +252,7 @@ public class PlanActivityServiceTest {
         ResponseEntity<?> response = planActivityService.deleteActivity(50L);
 
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
-        assertEquals("Session activity not found", response.getBody());
+        assertEquals("Plan activity not found", response.getBody());
         verify(planActivityRepository, never()).delete(any());
     }
 
