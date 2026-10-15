@@ -1,7 +1,6 @@
 package com.project.software_project.controllers;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -24,14 +23,10 @@ import org.springframework.http.MediaType;
 
 import com.project.software_project.BaseIntegrationTest;
 import com.project.software_project.entities.PlanActivity;
-import com.project.software_project.entities.SessionActivity;
 import com.project.software_project.entities.StudyPlan;
-import com.project.software_project.entities.StudySession;
 import com.project.software_project.entities.User;
 import com.project.software_project.repositories.PlanActivityRepository;
-import com.project.software_project.repositories.SessionActivityRepository;
 import com.project.software_project.repositories.StudyPlanRepository;
-import com.project.software_project.repositories.StudySessionRepository;
 import com.project.software_project.repositories.UserRepository;
 
 import jakarta.persistence.EntityManager;
