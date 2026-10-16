@@ -128,7 +128,11 @@ function goToAiSuggestions() {
             Use AI Suggestions
           </button>
 
-          <button class="btn-ghost" @click="createManualSession">
+          <button
+            class="btn-ghost"
+            data-cy="create-manual-session"
+            @click="createManualSession"
+          >
             Create Manually
           </button>
         </div>

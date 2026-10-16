@@ -136,7 +136,8 @@ async function startSessionFromPlan() {
     router.push(`/sessions/${createdSession.sessionId}/edit`);
   } catch (e: unknown) {
     console.error(e);
-    error.value = e instanceof Error ? e.message : "Failed to start session from plan.";
+    error.value =
+      e instanceof Error ? e.message : "Failed to start session from plan.";
   }
 }
 
@@ -154,7 +155,7 @@ onMounted(loadPlan);
 
     <div v-if="loading" class="info" aria-busy="true">Loading plan...</div>
 
-    <div v-else-if="error" class="error" role="alert">
+    <div v-else-if="error" class="error" role="alert" data-cy="plan-error">
       {{ error }}
     </div>
 
@@ -215,6 +216,7 @@ onMounted(loadPlan);
             class="btn-primary"
             type="button"
             @click="startSessionFromPlan"
+            data-cy="start-plan-session"
           >
             Start Session
           </button>
