@@ -124,12 +124,17 @@ async function saveSession() {
       totalMinutes: totalMinutes.value,
     };
 
+    if (sortedActivities.value.length == 0) {
+      success.value = "Please add at least one activity before saving.";
+      return;
+    }
+
     const res = await axios.put(
       `http://localhost:8080/api/study-sessions/${sessionId.value}`,
       parameters,
     );
 
-    if (saveSessionAsPlan) saveAsPlan();
+    if (saveSessionAsPlan.value) saveAsPlan();
 
     success.value = "Session saved.";
   } catch (e: unknown) {
@@ -367,6 +372,7 @@ onMounted(async () => {
             class="input"
             type="text"
             placeholder="Session title"
+            data-cy="session-title"
           />
         </div>
 
@@ -405,15 +411,15 @@ onMounted(async () => {
               saveSessionAsPlan ? "Yes" : "No"
             }}</span>
           </div>
-          <!-- <input
-            class="btn-secondary"
-            type="checkbox"
-            v-model="saveSessionAsPlan"
-          /> -->
         </div>
 
         <div class="actions">
-          <button class="btn-secondary" type="button" @click="saveSession">
+          <button
+            class="btn-secondary"
+            type="button"
+            @click="saveSession"
+            data-cy="save-session"
+          >
             Save Session
           </button>
           <button class="btn-primary" type="button" @click="startFocusMode">
@@ -438,6 +444,7 @@ onMounted(async () => {
             class="input input-dark"
             type="text"
             placeholder="For example: Flashcards"
+            data-cy="new-activity-name"
           />
         </div>
 
@@ -448,6 +455,7 @@ onMounted(async () => {
             class="input input-dark"
             type="number"
             min="1"
+            data-cy="new-activity-minutes"
           />
         </div>
 
@@ -462,7 +470,12 @@ onMounted(async () => {
         </div>
 
         <div class="card-actions single-action">
-          <button type="button" class="btn-primary" @click="addActivity">
+          <button
+            type="button"
+            class="btn-primary"
+            @click="addActivity"
+            data-cy="add-activity"
+          >
             Add Activity
           </button>
         </div>
@@ -481,6 +494,7 @@ onMounted(async () => {
             v-for="(block, index) in sortedActivities"
             :key="block.sessionActivityId"
             class="activity-item"
+            data-cy="activity-item"
           >
             <div class="activity-main">
               <div class="activity-name">
