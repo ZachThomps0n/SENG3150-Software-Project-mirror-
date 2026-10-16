@@ -115,7 +115,7 @@ onMounted(loadPlans);
 
       <div v-if="loading" class="info">Loading plans...</div>
 
-      <div v-else-if="error" class="error" role="alert">
+      <div v-else-if="error" class="error" role="alert" data-cy="plan-error">
         {{ error }}
       </div>
 
@@ -138,6 +138,7 @@ onMounted(loadPlans);
               class="btn-small"
               type="button"
               @click="startPlan(plan.planId)"
+              data-cy="start-plan-session"
             >
               Start Session
             </button>

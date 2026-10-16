@@ -497,7 +497,7 @@ onMounted(async () => {
             data-cy="activity-item"
           >
             <div class="activity-main">
-              <div class="activity-name">
+              <div class="activity-name" data-cy="activity-name">
                 {{ index + 1 }}. {{ block.activityName }}
               </div>
               <div class="activity-meta">{{ block.durationMinutes }} min</div>
