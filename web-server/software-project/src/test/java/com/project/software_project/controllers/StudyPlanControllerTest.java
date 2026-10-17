@@ -52,7 +52,8 @@ public class StudyPlanControllerTest extends BaseIntegrationTest {
                 .andDo(print())
                 .andExpect(status().isOk())
                 .andExpect(status().isOk()).andExpect(jsonPath("$.planId").exists())
-                .andExpect(jsonPath("$.userId").value(1)).andExpect(jsonPath("$.title").value("Study Mock Tests"))
+                .andExpect(jsonPath("$.userId").value(user.getUserId()))
+                .andExpect(jsonPath("$.title").value("Study Mock Tests"))
                 .andExpect(jsonPath("$.goal").value("Improve testing"))
                 .andExpect(jsonPath("$.note").value("Break the key tests up"))
                 .andExpect(jsonPath("$.totalMinutes").value(120));
