@@ -399,9 +399,10 @@ onMounted(async () => {
         </div>
 
         <div class="field">
-          <label>Save as Plan</label>
+          <label style="color: black">Save as Plan</label>
           <div
             class="toggle-wrapper"
+            data-cy="save-as-plan-toggle"
             @click="saveSessionAsPlan = !saveSessionAsPlan"
           >
             <div class="toggle" :class="{ active: saveSessionAsPlan }">

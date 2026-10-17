@@ -243,7 +243,12 @@ function editDraft() {
         <button class="btn-ghost" type="button" @click="generate">
           Regenerate
         </button>
-        <button class="btn-primary" to="/session/edit" @click="editDraft">
+        <button
+          class="btn-primary"
+          to="/session/edit"
+          @click="editDraft"
+          data-cy="edit-draft-plans"
+        >
           Edit draft Plan
         </button>
       </div>
