@@ -34,7 +34,12 @@ const ramp = (peak) => [
 
 export const options = {
   scenarios: {
-    happy_path: {
+    steadyStudySessionPaths: {
+      executor: "ramping-vus",
+      exec: "valid_session_creation_and_updating",
+      stages: ramp(16),
+    },
+    StudySessionPaths: {
       executor: "ramping-vus",
       exec: "valid_session_creation_and_updating",
       stages: ramp(16),

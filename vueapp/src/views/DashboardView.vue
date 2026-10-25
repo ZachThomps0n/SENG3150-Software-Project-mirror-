@@ -289,22 +289,6 @@ function goToUploadFile() {
 <template>
   <main v-if="!showCourseContent" class="page dashboard-page">
     <h1 class="title">Dashboard</h1>
-    <!-- Notification toast  -->
-    <!-- <div
-      v-if="notice"
-      style="
-        margin: 14px 0 20px;
-        padding: 14px 18px;
-        border-radius: 14px;
-        font-weight: 800;
-        max-width: 520px;
-        background: #22c55e;
-        color: white;
-        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
-      "
-    >
-      {{ notice.message }}
-    </div> -->
     <div class="dash-layout">
       <!-- LEFT column -->
       <div class="left-col">
@@ -321,6 +305,7 @@ function goToUploadFile() {
               class="btn-primary hero-btn"
               type="button"
               @click="goToNewSession"
+              data-cy="new-session"
             >
               New Session
             </button>

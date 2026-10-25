@@ -81,7 +81,7 @@ public class SessionGenerator {
          */
         public ResponseEntity<StudySessionGenerationDto.AIGenerationResponse> generateSessionSuggestion(
                         @RequestBody StudySessionDto.GenerateSessionRequest request) {
-
+                System.out.println("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n\n\njhasgfjlsahgflisaghfjhasgf");
                 List<CourseContent> courseContent = courseContentRepository.findAllCourseById(request.getCourseId());
                 List<UserContent> userContent = userContentRepository.findByUserIDAndCourseId(request.getUserId(),
                                 request.getCourseId());

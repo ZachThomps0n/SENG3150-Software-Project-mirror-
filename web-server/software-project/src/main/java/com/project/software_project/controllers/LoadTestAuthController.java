@@ -17,7 +17,6 @@ public class LoadTestAuthController {
 
     @PostMapping("/loadtest/token")
     public String token(@RequestParam Long userId) {
-        System.out.println("Request tok" + userId);
         return jwtService.generateToken(userId);
     }
 }
