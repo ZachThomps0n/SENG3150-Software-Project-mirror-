@@ -45,7 +45,7 @@ public class S3ServiceTest {
     void setUp() {
         System.setProperty("AWS_BUCKET", "test-bucket");
         originalUserDir = System.getProperty("user.dir");
-        service = new S3Service(s3Client, presigner); // built AFTER the property is set
+        service = new S3Service(s3Client, presigner, false); // built AFTER the property is set
     }
 
     @AfterEach

@@ -28,6 +28,7 @@ public class SoftwareProjectApplication {
 		System.setProperty("AWS_SECRET_ACCESS_KEY", env.get("AWS_SECRET_ACCESS_KEY"));
 		System.setProperty("AWS_REGION", env.get("AWS_REGION"));
 		System.setProperty("AWS_BUCKET", env.get("AWS_BUCKET"));
+		System.setProperty("AWS_DISABLED", env.get("AWS_DISABLED"));
 
 		System.setProperty("GOOGLE_CLIENT_ID", env.get("GOOGLE_CLIENT_ID"));
 
@@ -35,7 +36,7 @@ public class SoftwareProjectApplication {
 
 		System.setProperty("AI_SANDBOX_KEY", env.get("AI_SANDBOX_KEY"));
 		System.setProperty("jwt.secret", env.get("JWT_SECRET"));
-		
+
 		SpringApplication.run(SoftwareProjectApplication.class, args);
 	}
 

@@ -19,6 +19,7 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.project.software_project.entities.CourseContent;
@@ -33,10 +34,13 @@ public class S3Service {
 
     private final S3Client s3Client;
     private final S3Presigner presigner;
+    private final boolean aws_disabled;
 
-    public S3Service(S3Client s3Client, S3Presigner presigner) {
+    public S3Service(S3Client s3Client, S3Presigner presigner,
+            @Value("${aws.disabled:true}") boolean aws_disabled) {
         this.s3Client = s3Client;
         this.presigner = presigner;
+        this.aws_disabled = aws_disabled;
     }
 
     /**
@@ -91,6 +95,10 @@ public class S3Service {
      * @return - Path of where the temp file is stored.
      */
     public Path getObject(String key) {
+        if (aws_disabled) {
+            return null;
+        }
+
         try {
             Path tempDir = Path.of(
                     System.getProperty("user.dir")
@@ -125,6 +133,9 @@ public class S3Service {
      * @param key         - The key generated from creating an object
      */
     public void putObject(CourseContent object, InputStream inputStream, String key) {
+        if (aws_disabled) {
+            return;
+        }
         PutObjectRequest putObjRequest = PutObjectRequest.builder()
                 .bucket(bucket)
                 .key(key)
@@ -142,6 +153,9 @@ public class S3Service {
      * @return - True/False if succed or failed.s
      */
     public boolean removeObject(String key) {
+        if (aws_disabled) {
+            return false;
+        }
         DeleteObjectRequest object = DeleteObjectRequest.builder()
                 .bucket(bucket)
                 .key(key)
