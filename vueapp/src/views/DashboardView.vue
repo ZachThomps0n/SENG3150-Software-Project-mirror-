@@ -328,7 +328,7 @@ function goToUploadFile() {
 
           <div v-else class="simple-list">
             <article
-              v-for="plan in plans.slice(0, 3)"
+              v-for="(plan, index) in plans.slice(0, 3)"
               :key="plan.planId"
               class="simple-item"
             >
@@ -340,6 +340,7 @@ function goToUploadFile() {
               <button
                 class="small-btn"
                 type="button"
+                :data-cy="`open_plan_${index}`"
                 @click="openPlan(plan.planId)"
               >
                 Open
