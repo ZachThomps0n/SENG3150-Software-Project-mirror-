@@ -5,7 +5,6 @@ const BASE_URL = "http://localhost:8080";
 const BASE = `${BASE_URL}/api/study-sessions`;
 const USER_ID = 1;
 const COURSE_ID = 2;
-const SCALE = 1;
 
 const HEADERS = { "Content-Type": "application/json" };
 
@@ -26,37 +25,36 @@ const getToken = () => {
   return token;
 };
 
-const ramp = (peak) => [
-  { duration: "30s", target: Math.ceil(peak * SCALE) },
-  { duration: "2m", target: Math.ceil(peak * SCALE) },
+const ramp = () => [
+  { duration: "1m", target: 10 },
+  { duration: "3m", target: 10 },
+  { duration: "1m", target: 25 },
+  { duration: "3m", target: 25 },
+  { duration: "1m", target: 50 },
+  { duration: "3m", target: 50 },
+  { duration: "1m", target: 100 },
+  { duration: "1m", target: 150 },
+  { duration: "3m", target: 100 },
   { duration: "30s", target: 0 },
 ];
 
 export const options = {
   scenarios: {
     steadyStudySessionPaths: {
-      executor: "ramping-vus",
+      executor: "ramping-arrival-rate",
       exec: "valid_session_creation_and_updating",
-      stages: ramp(16),
+      startRate: 0,
+      timeUnit: "1s",
+      preAllocatedVUs: 100,
+      maxVUs: 300,
+      stages: ramp(),
     },
-    StudySessionPaths: {
-      executor: "ramping-vus",
-      exec: "valid_session_creation_and_updating",
-      stages: ramp(16),
-    },
-    // validation_paths: {
-    //   executor: "ramping-vus",
-    //   exec: "validationPaths",
-    //   stages: ramp(4),
-    // },
   },
   thresholds: {
     http_req_failed: ["rate < 0.01"],
     checks: ["rate > 0.99"],
     "http_req_duration{test:valid_post}": ["p(95) < 600"],
     "http_req_duration{test:valid_put}": ["p(95) < 600"],
-    "http_req_duration{test:invalid_post}": ["p(95) < 200"],
-    "http_req_duration{test:put_missing_user}": ["p(95) < 200"],
   },
 };
 
