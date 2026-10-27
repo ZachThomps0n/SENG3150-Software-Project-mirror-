@@ -16,18 +16,19 @@ const corsHeaders = {
 
 export const options = {
   scenarios: {
-    createStudySession: {
-      executor: "per-vu-iterations",
-      vus: 5, // Limit for My Laptop
-      iterations: 1,
-      options: { browser: { type: "chromium" } },
-    },
+    // createStudySession: {
+    //   executor: "per-vu-iterations",
+    //   vus: 5, // Limit for My Laptop
+    //   iterations: 1,
+    //   options: { browser: { type: "chromium" } },
+    // },
     createStudySession: {
       executor: "ramping-vus",
-      startVUs: 1,
+      startVUs: 2,
       stages: [
         { duration: "20s", target: 1 },
         { duration: "40s", target: 3 },
+        { duration: "120s", target: 3 },
         { duration: "20s", target: 2 },
       ],
       gracefulRampDown: "30s",
