@@ -87,6 +87,7 @@ export default async function (data) {
     });
   });
 
+  const title = `k6-e2e-tewst-${__VU}_${__ITER}-${Date.now()}`; // Custom title for cleanup
   try {
     await page.goto(`${FRONTEND_URL}/sessions/new`, {
       waitUntil: "domcontentloaded",
@@ -98,17 +99,55 @@ export default async function (data) {
     await page.locator('[data-cy="use-ai-suggestions"]').click();
 
     await page.getByText("Suggested plan").waitFor();
+
     await page.locator('[data-cy="edit-draft-plans"]').click();
 
-    await page.locator('[data-cy="session-title"]').fill("Review Questions");
+    await page.locator('[data-cy="session-title"]').fill(title);
     await page.locator('[data-cy="save-as-plan-toggle"]').click();
+    const planResponse = page.waitForResponse(
+      (res) =>
+        res.request().method() === "POST" &&
+        res.url().includes("/save-as-plan"),
+    );
     await page.locator('[data-cy="save-session"]').click();
+    await planResponse;
 
     await page.getByText("Session saved.").waitFor();
     const saved = await page.getByText("Session saved.").isVisible();
     check(saved, { "session saved message visible": (v) => v === true });
   } finally {
-    await page.close();
-    await context.close();
+    // Perform clean up so db isn't filled up
+    try {
+      const auth = { headers: { Authorization: `Bearer ${data.token}` } };
+
+      const sessions = http
+        .get(`${API_URL}/api/study-sessions?userId=${USER_ID}`, auth)
+        .json();
+
+      const createdSession = sessions.find((s) => s.title === title);
+
+      const plans = http
+        .get(`${API_URL}/api/plans?userId=${USER_ID}`, auth)
+        .json();
+      const createdPlan = plans.find((p) => p.title === title);
+
+      if (createdPlan) {
+        http.del(
+          `${API_URL}/api/plans/${createdPlan.planId}?userId=${USER_ID}`,
+          null,
+          auth,
+        );
+      }
+      if (createdSession) {
+        http.del(
+          `${API_URL}/api/study-sessions/${createdSession.sessionId}?userId=${USER_ID}`,
+          null,
+          auth,
+        );
+      }
+    } finally {
+      await page.close();
+      await context.close();
+    }
   }
 }
