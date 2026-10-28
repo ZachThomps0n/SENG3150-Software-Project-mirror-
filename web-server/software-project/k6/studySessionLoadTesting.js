@@ -25,19 +25,27 @@ const getToken = () => {
   return token;
 };
 
-const ramp = () => [
-  { duration: "1m", target: 10 },
-  { duration: "3m", target: 10 },
-  { duration: "1m", target: 25 },
-  { duration: "3m", target: 25 },
-  { duration: "1m", target: 50 },
-  { duration: "3m", target: 50 },
+const thresholdRamp = () => [
+  { duration: "2m", target: 50 },
+  { duration: "2m", target: 50 },
   { duration: "1m", target: 100 },
-  { duration: "1m", target: 150 },
   { duration: "3m", target: 100 },
-  { duration: "30s", target: 0 },
+  { duration: "1m", target: 125 },
+  { duration: "3m", target: 125 },
+  { duration: "1m", target: 150 },
+  { duration: "3m", target: 150 },
+  { duration: "1m", target: 175 },
+  { duration: "3m", target: 175 },
+  { duration: "1m", target: 200 },
+  { duration: "3m", target: 200 },
+  { duration: "1m", target: 225 },
+  { duration: "3m", target: 225 },
+  { duration: "1m", target: 250 },
+  { duration: "3m", target: 250 },
+  { duration: "1m", target: 0 },
 ];
 
+// Toggle steady ramping and fixed rate based on what we are testing,
 export const options = {
   scenarios: {
     steadyStudySessionPaths: {
@@ -46,8 +54,20 @@ export const options = {
       startRate: 0,
       timeUnit: "1s",
       preAllocatedVUs: 100,
-      maxVUs: 300,
-      stages: ramp(),
+      maxVUs: 4000,
+      stages: thresholdRamp(),
+    },
+    fixedRate: {
+      // Short burst of consistent load
+      // Set as current safe load
+      executor: "constant-arrival-rate",
+      exec: "valid_session_creation_and_updating",
+      rate: 300,
+      timeUnit: "1s",
+      duration: "5m",
+      preAllocatedVUs: 100,
+      maxVUs: 4000,
+      gracefulStop: "30s",
     },
   },
   thresholds: {
@@ -86,9 +106,7 @@ export function valid_session_creation_and_updating(data) {
   );
 
   let body = null;
-  try {
-    body = created.json();
-  } catch (e) {}
+  body = created.json();
 
   const createdOk = check(created, {
     "valid POST: 200": (r) => r.status === 200,
