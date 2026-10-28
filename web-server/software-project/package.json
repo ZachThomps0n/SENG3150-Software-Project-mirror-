@@ -4,6 +4,7 @@
   },
   "scripts": {
     "k6:studySessionBackend": "k6 run -e USER_ID=1 -e COURSE_ID=1 k6/studySessionLoadTesting.js",
-    "k6:studySessionE2E": "k6 run -e USER_ID=1 -e COURSE_ID=1 k6/studySessionE2E.js"
+    "k6:studySessionE2E": "k6 run -e USER_ID=1 -e COURSE_ID=1 k6/studySessionE2E.js",
+    "k6:startSavedPlan": "k6 run -e USER_ID=1 -e COURSE_ID=1 k6/startSavedPlanBackendLoadTesting.js"
   }
 }
