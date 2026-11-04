@@ -88,6 +88,7 @@ public class APIController {
 
     @PostMapping("/generate-session-suggestion")
     public ResponseEntity<?> generateSessionSuggestion(@RequestBody StudySessionDto.GenerateSessionRequest request) {
+        System.out.println("Start generation");
         return sessionGenerator.generateSessionSuggestion(request);
     }
 

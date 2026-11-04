@@ -423,7 +423,12 @@ onMounted(async () => {
           >
             Save Session
           </button>
-          <button class="btn-primary" type="button" @click="startFocusMode">
+          <button
+            class="btn-primary"
+            type="button"
+            @click="startFocusMode"
+            data-cy="start-focus-mode"
+          >
             Start Focus Mode
           </button>
         </div>
